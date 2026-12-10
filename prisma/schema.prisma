@@ -1,0 +1,123 @@
+// Techsoul database schema.
+// Source of truth for product rules: docs/TECHSOUL_BLUEPRINT.md (Part E).
+// Phase 0 contains the foundation only: the configurable taxonomy and the audit log.
+// Later phases add users, problems, solutions, etc. following Blueprint E.4.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────────────────────
+// Taxonomy (v1 §3: "Domains and tags must be database-driven")
+// ─────────────────────────────────────────────────────────────
+
+/// How prominently a domain is presented at launch (Blueprint C4).
+enum DomainLaunchStatus {
+  FEATURED     // Launch focus: polished templates, featured placement
+  STANDARD
+  EARLY_ACCESS // Live, but labelled "Early access"
+}
+
+/// Primary technical domain, e.g. "Artificial Intelligence & Machine Learning".
+model Domain {
+  id           String             @id @default(cuid())
+  slug         String             @unique
+  name         String
+  description  String
+  /// Name of a lucide icon rendered by the UI (kept as data, not code).
+  icon         String?
+  launchStatus DomainLaunchStatus @default(STANDARD)
+  sortOrder    Int                @default(0)
+  isActive     Boolean            @default(true)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  technologies DomainTechnology[]
+
+  @@map("domains")
+}
+
+/// Problem type (v1 §6.1), e.g. "Bug / Error". v1 §20.1 calls this entity "Category".
+/// A type is related to, but independent from, a domain (a bug can occur in any domain).
+model Category {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String
+  icon        String?
+  /// Domain suggested when this type is picked; the creator can change it.
+  suggestedDomainSlug String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("categories")
+}
+
+enum TechnologyKind {
+  LANGUAGE
+  FRAMEWORK
+  LIBRARY
+  DATABASE
+  PLATFORM
+  TOOL
+  HARDWARE
+  MODEL
+  OTHER
+}
+
+/// Technology tag, e.g. Python, React, YOLO, Docker, PostgreSQL, ESP32.
+model Technology {
+  id         String         @id @default(cuid())
+  slug       String         @unique
+  name       String
+  kind       TechnologyKind @default(OTHER)
+  /// User-suggested tags stay unapproved until a moderator approves them (Blueprint D.2).
+  isApproved Boolean        @default(true)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  domains DomainTechnology[]
+
+  @@index([name])
+  @@map("technologies")
+}
+
+/// Which technologies are commonly suggested for a domain (used for autocomplete ranking).
+model DomainTechnology {
+  domainId     String
+  technologyId String
+
+  domain     Domain     @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  technology Technology @relation(fields: [technologyId], references: [id], onDelete: Cascade)
+
+  @@id([domainId, technologyId])
+  @@map("domain_technologies")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Audit log (v1 §17.3, §18.4 — administrative actions are logged)
+// ─────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  /// User who performed the action. Becomes a relation to User in Phase 1. Null = system.
+  actorId    String?
+  /// Dotted action name, e.g. "taxonomy.domain.update", "moderation.problem.remove".
+  action     String
+  targetType String?
+  targetId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

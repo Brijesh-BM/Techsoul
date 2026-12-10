@@ -1,26 +1,97 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Techsoul design tokens (v1 §21). Predominantly white / near-black / gray,
+ * with one restrained green accent used only for meaningful actions and positive states.
+ * Use these token classes (bg-surface, text-muted, border-border, text-accent …),
+ * never raw hex values in components.
+ */
+@theme {
+  /* Neutrals */
+  --color-background: #ffffff;
+  --color-foreground: #171717;
+  --color-muted: #737373;
+  --color-subtle: #a3a3a3;
+  --color-border: #e5e5e5;
+  --color-border-strong: #d4d4d4;
+  --color-surface: #f7f7f7;
+  --color-surface-hover: #f0f0f0;
+
+  /* The one accent */
+  --color-accent: #527d5b;
+  --color-accent-hover: #46704f;
+  --color-accent-surface: #f0f7f1;
+  --color-accent-border: #cfe3d3;
+  --color-success: #3f7650;
+
+  /* Restrained feedback colors (errors/warnings only) */
+  --color-danger: #a33a2f;
+  --color-danger-surface: #fbf1ef;
+  --color-danger-border: #f0d4cf;
+  --color-warning: #8a6a1f;
+  --color-warning-surface: #faf6ea;
+  --color-warning-border: #ecdfb9;
+
+  /* Typography */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Small corner radii (v1 §21.3) */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Minimal shadows */
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.04);
+  --shadow-overlay: 0 12px 32px -8px rgb(0 0 0 / 0.16), 0 2px 6px -2px rgb(0 0 0 / 0.06);
+
+  /* Layout widths */
+  --container-content: 72rem;
+  --container-prose: 44rem;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-surface);
+    color: var(--color-foreground);
+  }
+
+  /* Visible, consistent keyboard focus everywhere */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+  }
+
+  dialog::backdrop {
+    background-color: rgb(23 23 23 / 0.32);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }

@@ -1,0 +1,50 @@
+# Local development services for Techsoul.
+# Start:  npm run services:up      Stop: npm run services:down
+# These credentials are for local development only. Never reuse them anywhere else.
+
+name: techsoul
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: techsoul
+      POSTGRES_PASSWORD: techsoul_dev_password
+      POSTGRES_DB: techsoul
+    ports:
+      - "5433:5432" # host 5433 avoids clashing with any locally installed PostgreSQL
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U techsoul -d techsoul"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # S3-compatible object storage for uploads (blueprint E.9). S3 API: http://localhost:8333
+  # (MinIO no longer publishes public Docker images, so SeaweedFS is used locally.
+  #  Production uses a managed S3-compatible service; the app only speaks the S3 API.)
+  storage:
+    image: chrislusf/seaweedfs:latest
+    restart: unless-stopped
+    command: server -dir=/data -s3 -s3.port=8333
+    environment:
+      AWS_ACCESS_KEY_ID: techsoul
+      AWS_SECRET_ACCESS_KEY: techsoul_dev_password
+    ports:
+      - "8333:8333"
+    volumes:
+      - storage-data:/data
+
+  # Catches all outgoing email in development (verification, password reset). UI: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  postgres-data:
+  storage-data:

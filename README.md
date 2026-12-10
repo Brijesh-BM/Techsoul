@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Techsoul
 
-## Getting Started
+A universal technical problem-solving platform: problems become workspaces, and solutions become structured, reviewable packages.
 
-First, run the development server:
+- **Product blueprint (source of truth):** [docs/TECHSOUL_BLUEPRINT.md](docs/TECHSOUL_BLUEPRINT.md)
+- **Original PRD (v1):** [docs/ORIGINAL_PRD_v1.md](docs/ORIGINAL_PRD_v1.md)
+- **Build progress:** [docs/PROGRESS.md](docs/PROGRESS.md)
+
+## Stack
+
+Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · Tailwind CSS 4 · PostgreSQL 17 + Prisma 7 · Zod · Vitest.
+Local services run in Docker: PostgreSQL, SeaweedFS (S3-compatible storage) and Mailpit (email catcher).
+
+## Getting started
+
+Requirements: Node.js 22+ and Docker Desktop.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install                 # also generates the Prisma client
+cp .env.example .env        # local defaults match docker-compose.yml
+npm run services:up         # PostgreSQL :5433, storage :8333, Mailpit :8025
+npm run db:migrate          # apply migrations
+npm run db:seed             # domains, problem types, technologies
+npm run dev                 # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Useful URLs in development:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| URL | What |
+|---|---|
+| http://localhost:3000 | Landing page |
+| http://localhost:3000/home | Application shell |
+| http://localhost:3000/styleguide | Design system reference (development only) |
+| http://localhost:3000/api/health | Health check (database connectivity) |
+| http://localhost:8025 | Mailpit — emails sent by the app |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+| Script | Purpose |
+|---|---|
+| `npm run dev` / `build` / `start` | Develop, build and run |
+| `npm run check` | Lint + typecheck + unit tests (run before every commit) |
+| `npm run services:up` / `services:down` | Start / stop local Docker services |
+| `npm run db:migrate` | Create/apply a migration after editing `prisma/schema.prisma` |
+| `npm run db:seed` | Seed the taxonomy (idempotent) |
+| `npm run db:studio` | Browse the database |
+| `npm run db:reset` | Drop, re-migrate and re-seed the local database |
 
-To learn more about Next.js, take a look at the following resources:
+## Project structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+docs/                     Blueprint, original PRD, progress log
+prisma/                   Schema, migrations, seed (+ seed-data/)
+src/
+  app/
+    (public)/             Landing, login, signup — public pages
+    (app)/                Authenticated application (sidebar shell)
+    api/                  Route handlers (e.g. /api/health)
+  components/
+    ui/                   Design-system primitives (button, form, badge, card, tabs, dialog, states…)
+    layout/               App shell, navigation, logo
+  config/                 Site and navigation configuration
+  lib/                    env validation, db client, helpers
+  modules/<name>/         Domain modules (service layer): taxonomy, audit, system, …
+  generated/prisma/       Generated Prisma client (git-ignored)
+tests/                    Test stubs and future integration tests
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Conventions
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Modular monolith.** Business logic lives in `src/modules/<module>`; pages and route handlers call module services, never Prisma directly.
+- **Validate every input with Zod** and enforce permissions on the server.
+- **Design tokens only.** Use `bg-surface`, `text-muted`, `border-border`, `text-accent` and friends — no raw hex values. Build screens from `src/components/ui`.
+- **Taxonomy is data.** Domains, problem types and technologies live in the database, never hardcoded in components.
+- **Cache Components is on.** Request-time data (database reads, cookies, headers) must sit inside a `<Suspense>` boundary.
+- **Never execute uploaded code** on the application server.
