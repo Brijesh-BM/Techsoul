@@ -6,8 +6,8 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 |---|---|
 | 0 — Foundation | ✅ Complete (10 Dec 2026) |
 | 1 — Auth & Profiles | ✅ Complete (10 Dec 2026) |
-| 2 — Problem creation | Next |
-| 3 — Discovery | — |
+| 2 — Problem creation | ✅ Complete (10 Dec 2026) |
+| 3 — Discovery | Next |
 | 4 — Workspace | — |
 | 5 — Solutions | — |
 | 6 — Review | — |
@@ -122,3 +122,95 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 - **In-house database sessions instead of Auth.js.** Auth.js cannot use database sessions with email-and-password sign-in, and "log out of all devices" and instant suspension (Phase 8) need them. The design follows the widely used Lucia pattern. Blueprint E.10 is updated.
 - **Profile-picture storage moved forward from Phase 5**, because profiles need pictures. It uses the same storage layer the solution files will use.
 - **Terms and Privacy are drafts.** They must be reviewed by a lawyer before public launch (Part F).
+
+---
+
+## Phase 2 — Problem Creation ✅
+
+**Completion condition (v1 §24):** users can create complete structured problems with attachments and domain-specific details.
+
+### Delivered
+- **Post a Problem wizard (Blueprint D.2):** five steps with a progress bar.
+  1. **Problem type:** 12 type cards, then a primary domain (suggested from the type, changeable) and up to 15 technology tags.
+  2. **Describe:**
+     - Title (15–150 characters) with a live **similar-problems panel**.
+     - Summary (30–280 characters).
+     - "What is the problem?" in a Markdown editor with Write/Preview.
+     - Current vs expected behavior, and "What have you already tried?" (required, including AI tools — C5).
+     - Constraints, difficulty, and a required **estimated effort** (C2).
+  3. **Domain details:** fields from the domain's **template** (E.5), rendered generically from JSON — 8 templates seeded, one per domain, following v1 §6.3. **Cybersecurity** (the type, or anything in the security domain) also requires an authorization and scope statement plus a confirmation.
+  4. **Outcome, criteria and resources:**
+     - Expected outcome.
+     - 1–10 **acceptance criteria** (the future review scorecard).
+     - Help level. **Complete implementation** is locked until trust level 2.
+     - Optional deadline.
+     - File and link resources.
+  5. **Preview and publish:**
+     - The real problem page as preview.
+     - **Automatic quality checklist:** required items block publishing; suggestions don't.
+     - **Secret warning** for API keys, tokens, private keys, passwords and connection strings.
+     - Confirmation of the guidelines and license terms.
+- **Drafts:**
+  - Saved at every step and **autosaved** 2.5 s after typing stops.
+  - Can be resumed from My Problems.
+  - Deletable until first published, with a confirmation.
+- **First-post moderation (C10):**
+  - A user's first problem becomes `PENDING_REVIEW`; after one approval, later problems publish directly. Moderators and admins publish directly.
+  - The moderation queue (`/moderation`) lists problems oldest first. The moderator approves, or returns the problem to draft with feedback from a kind template; the feedback must replace the template's placeholder.
+  - The creator is emailed on approval and on return, and can withdraw a pending problem to keep editing it.
+- **Publishing (D.2):**
+  - The status becomes `OPEN`.
+  - **Requirement revision 1** is stored (E.3).
+  - A `PROBLEM_CREATED` activity is recorded, and so is an audit entry.
+  - PostgreSQL full-text search indexes the problem automatically (a generated `tsvector` column).
+- **Editing a live problem (v1 §6.5, E.3):**
+  - All sections on one page, with a required "What changed?" summary.
+  - A real change creates revision N+1, a `PROBLEM_UPDATED` activity and a "revision N" note on the page. Saving without changes is refused ("Nothing changed").
+  - Type and domain are fixed after publishing.
+- **Resources (v1 §6.2 D, E.9):**
+  - Files up to 25 MB each and 100 MB per problem, at most 20 resources.
+  - **Allowlist by extension *and* content check (magic bytes):**
+    - Executables and installers are refused even when renamed.
+    - SVGs containing scripts are refused.
+    - Pickle-based model files carry a "may execute code" warning.
+  - Stored under random keys.
+  - **Downloads:** need a verified account (E.6) and go through an authorization check, then a **5-minute signed storage URL** that always downloads as an attachment. Links can be added with a kind and label.
+- **Problem page (`/problems/[id]`):** the Overview of the workspace.
+  - Shows status, type, domain, effort, difficulty, help level, deadline, technologies, creator, the Markdown description, details, authorization, outcome, criteria and resources.
+  - The Solutions, Discussion and Activity tabs honestly say which phase brings them.
+  - Visibility follows E.6: drafts are visible to the creator only; pending problems to the creator and moderators; public statuses to everyone.
+- **Markdown safety:** raw HTML is never rendered, `javascript:` links are removed, and links are `nofollow ugc`.
+- **My Problems:** drafts, pending and published problems with status badges. The full dashboard is Phase 7.
+- **Trust level 2 (E.8):** recomputed when it matters (one approved problem plus an account at least 7 days old). Daily publish limits are 2 at level 1, 10 at level 2 and 20 at level 3.
+- **Database:** migration `problems` adds:
+  - Problem, ProblemTechnology, AcceptanceCriterion, ProblemTemplate, ProblemRevision, ProblemActivity, ProblemModeration, FileObject, ProblemResource.
+  - Enums for status (E.1), difficulty, effort, help level, visibility and resource kind.
+- **Tooling:** `npm run user:role -- <email> <ROLE>` grants the moderator or admin role (audited) until the admin area exists.
+
+### Verified
+- `npm run lint`, `npm run typecheck` and `npm test` (81 unit tests) pass, and `npm run build` succeeds.
+- `npm run test:e2e`: 9 Playwright tests in Edge, all passing. The new Phase 2 test runs two users end to end:
+  - All five wizard steps, autosave included.
+  - Upload rules: a renamed `.exe` is refused and a log is accepted.
+  - Secret warning and Markdown XSS safety.
+  - First-post moderation: return with feedback, re-submit, approve, with both emails checked in Mailpit.
+  - A pending problem is invisible to the public (not-found page, `noindex`, no content in the HTML).
+  - Signed-out visitors can't download; verified users get a 5-minute signed attachment URL.
+  - Live edit: "Nothing changed", then revision 2.
+  - Similar-problems panel, direct publishing of a second problem, and My Problems.
+- Visual check of every wizard step, the preview, the moderation panel, the problem page (desktop and mobile) and My Problems.
+- Bugs found by the tests and fixed:
+  - PostgreSQL reorders JSON keys, so the "did anything change?" check saw changes that didn't exist. This also re-versioned templates on every seed run. Both now compare JSON with sorted keys.
+  - A timing flaw in the Phase 1 login rate-limit test.
+
+### Deviations and deferrals
+- **Notifications deferred to the phases that build them:**
+  - "Notify users whose interests match" on publish → Phase 7 (notifications).
+  - "Notify participants when requirements change" → Phase 4 (participation). Revisions are already recorded, so nothing changes silently.
+  - Moderation emails are sent now.
+- **Suggesting new technology tags** (D.2 step 1, moderated) is deferred to the admin area (Phase 8); for now creators pick from the 97 seeded technologies.
+- **Malware scanning** stays in Phase 8 as planned (E.9). Files that pass the allowlist and content check are marked `CLEAN`; flagged files can never be downloaded.
+- **SVG:** unsafe SVGs are refused rather than sanitized — simpler and stricter.
+- **Uploads go through the app** (a route handler; files up to 25 MB are held in memory) rather than direct-to-storage uploads. This keeps validation in one place; it can move to presigned uploads if load requires.
+- **Hidden problems return the not-found page with HTTP 200** because the page streams (Cache Components). The page is marked `noindex` and its content is never sent.
+- The **Resources** tab of the workspace is shown inside Overview until the workspace phase (4).

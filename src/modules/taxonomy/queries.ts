@@ -22,6 +22,6 @@ export async function listActiveCategories() {
   return db.category.findMany({
     where: { isActive: true },
     orderBy: [{ sortOrder: "asc" }],
-    select: { id: true, slug: true, name: true, description: true, icon: true },
+    select: { id: true, slug: true, name: true, description: true, icon: true, suggestedDomainSlug: true },
   });
 }

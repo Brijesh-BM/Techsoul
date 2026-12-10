@@ -1,4 +1,4 @@
-import { LogOut, Settings } from "lucide-react";
+import { LogOut, Settings, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
@@ -30,6 +30,11 @@ export async function SidebarAccount() {
           <span className="truncate font-mono text-xs text-muted">@{user.username}</span>
         </span>
       </Link>
+      {(user.role === "MODERATOR" || user.role === "ADMIN") && (
+        <Link href="/moderation" className="flex items-center gap-3 rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface hover:text-foreground">
+          <ShieldCheck className="size-4 text-subtle" aria-hidden /> Moderation
+        </Link>
+      )}
       <Link href="/settings" className="flex items-center gap-3 rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface hover:text-foreground">
         <Settings className="size-4 text-subtle" aria-hidden /> Settings
       </Link>

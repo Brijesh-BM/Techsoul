@@ -30,7 +30,9 @@ export function TechnologyPicker({
   defaultSelected,
   max,
   error,
+  hint = "Languages, frameworks, tools and hardware you work with.",
 }: {
+  hint?: string;
   name: string;
   options: TechnologyOption[];
   defaultSelected: string[];
@@ -61,7 +63,7 @@ export function TechnologyPicker({
           Technologies <span className="font-normal text-muted">({selected.length}/{max})</span>
         </label>
       </div>
-      <p className="-mt-1 text-[13px] text-muted">Languages, frameworks, tools and hardware you work with.</p>
+      <p className="-mt-1 text-[13px] text-muted">{hint}</p>
 
       {selected.map((id) => (
         <input key={id} type="hidden" name={name} value={id} />

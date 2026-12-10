@@ -164,8 +164,10 @@ test("repeated wrong logins for one email are rate-limited", async ({ page }) =>
   for (let i = 0; i < 11; i++) {
     await page.locator("#email").fill(victim);
     await page.locator("#password").fill(`wrong password ${i}`);
-    await page.getByRole("button", { name: "Log in" }).click();
+    // Wait for each attempt to finish (React clears the password field afterwards) before the next.
+    await Promise.all([page.waitForResponse((r) => r.request().method() === "POST"), page.getByRole("button", { name: "Log in" }).click()]);
     await expect(page.getByText(/Incorrect email or password\.|Too many attempts/)).toBeVisible();
+    await expect(page.locator("#password")).toHaveValue("");
   }
   await expect(page.getByText(/Too many attempts/)).toBeVisible();
 });

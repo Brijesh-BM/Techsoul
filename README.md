@@ -21,7 +21,7 @@ cp .env.example .env        # local defaults match docker-compose.yml
 npm run services:up         # PostgreSQL :5433, storage :8333, Mailpit :8025
 npm run storage:init        # create the storage bucket (once)
 npm run db:migrate          # apply migrations
-npm run db:seed             # domains, problem types, technologies
+npm run db:seed             # domains, problem types, technologies, templates
 npm run dev                 # http://localhost:3000
 ```
 
@@ -32,6 +32,9 @@ Useful URLs in development:
 | http://localhost:3000 | Landing page |
 | http://localhost:3000/signup | Create an account (the verification email appears in Mailpit) |
 | http://localhost:3000/home | Application home (requires sign-in) |
+| http://localhost:3000/problems/new | Post a Problem (requires a verified email) |
+| http://localhost:3000/my-problems | Your drafts and problems |
+| http://localhost:3000/moderation | First-problem moderation queue (moderators only) |
 | http://localhost:3000/styleguide | Design system reference (development only) |
 | http://localhost:3000/api/health | Health check (database connectivity) |
 | http://localhost:8025 | Mailpit — emails sent by the app |
@@ -44,6 +47,7 @@ Useful URLs in development:
 | `npm run check` | Lint + typecheck + unit tests (run before every commit) |
 | `npm run test:e2e` | Browser tests in Microsoft Edge against a production build (run `npm run build` and `services:up` first) |
 | `npm run storage:init` | Create the storage bucket and check it works |
+| `npm run user:role -- <email> <USER\|MODERATOR\|ADMIN>` | Grant a staff role (audited) until the admin area exists |
 | `npm run services:up` / `services:down` | Start / stop local Docker services |
 | `npm run db:migrate` | Create/apply a migration after editing `prisma/schema.prisma` |
 | `npm run db:seed` | Seed the taxonomy (idempotent) |
@@ -65,10 +69,10 @@ src/
   components/
     ui/                   Design-system primitives (button, form, badge, card, tabs, dialog, states…)
     layout/               App shell, navigation, logo
-    auth/, profile/, settings/, forms/   Feature components
+    auth/, profile/, problems/, settings/, forms/   Feature components
   config/                 Site and navigation configuration
   lib/                    env validation, db client, helpers
-  modules/<name>/         Domain modules (service layer): auth, profiles, files, email, rate-limit, taxonomy, audit, system
+  modules/<name>/         Domain modules (service layer): auth, profiles, problems, files, email, rate-limit, taxonomy, audit, system
   generated/prisma/       Generated Prisma client (git-ignored)
 e2e/                      Playwright end-to-end tests
 tests/                    Test stubs
@@ -81,5 +85,6 @@ tests/                    Test stubs
 - **Design tokens only.** Use `bg-surface`, `text-muted`, `border-border`, `text-accent` and friends — no raw hex values. Build screens from `src/components/ui`.
 - **Taxonomy is data.** Domains, problem types and technologies live in the database, never hardcoded in components.
 - **Cache Components is on.** Request-time data (database reads, cookies, headers) must sit inside a `<Suspense>` boundary.
-- **Never execute uploaded code** on the application server.
+- **Never execute uploaded code** on the application server. Uploads are checked by extension *and* content (`src/modules/files/validation.ts`) and downloaded only through short-lived signed URLs.
+- **Problem rules live in pure modules** (`quality.ts`, `secrets.ts`, `template-fields.ts`) so the UI, server actions and tests share them.
 - **Auth checks live on the server.** `src/proxy.ts` only does a quick redirect; every page and action checks the session itself through `getCurrentUser()` / `requireUser()` in `src/modules/auth/dal.ts`.

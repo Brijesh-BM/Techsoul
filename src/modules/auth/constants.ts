@@ -13,8 +13,12 @@ export const PROTECTED_PREFIXES = [
   "/problems/new",
   "/settings",
   "/onboarding",
+  "/moderation",
 ] as const;
 
+/** Problem editor: /problems/<id>/edit (the problem page itself is public). */
+const PROBLEM_EDIT = /^\/problems\/[^/]+\/edit\/?$/;
+
 export function isProtectedPath(pathname: string): boolean {
-  return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`)) || PROBLEM_EDIT.test(pathname);
 }

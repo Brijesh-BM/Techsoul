@@ -56,3 +56,25 @@ export function passwordChangedEmail(to: string, name: string, settingsUrl: stri
     html: layout({ heading: "Password changed", intro, actionLabel: "Review account", actionUrl: settingsUrl, outro }),
   };
 }
+
+export function problemApprovedEmail(to: string, name: string, title: string, url: string): EmailMessage {
+  const intro = `Hi ${name}, a moderator approved your problem "${title}". It is now public and open for solvers.`;
+  const outro = "Your next problems will be published directly, without waiting for review.";
+  return {
+    to,
+    subject: "Your problem is live on Techsoul",
+    text: `${intro}\n\nView it: ${url}\n\n${outro}`,
+    html: layout({ heading: "Your problem is live", intro, actionLabel: "View problem", actionUrl: url, outro }),
+  };
+}
+
+export function problemReturnedEmail(to: string, name: string, title: string, note: string, url: string): EmailMessage {
+  const intro = `Hi ${name}, a moderator looked at your problem "${title}" and has a few suggestions before it goes public: ${note}`;
+  const outro = "Your draft is saved. Update it and publish again whenever you're ready.";
+  return {
+    to,
+    subject: "A few changes before your problem goes live",
+    text: `${intro}\n\nEdit your problem: ${url}\n\n${outro}`,
+    html: layout({ heading: "Needs a little clarification", intro, actionLabel: "Edit problem", actionUrl: url, outro }),
+  };
+}

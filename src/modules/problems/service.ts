@@ -1,0 +1,177 @@
+import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
+import type { ProblemStatus } from "@/generated/prisma/enums";
+import { db } from "@/lib/db";
+import { canonicalJson } from "@/lib/json";
+import { recordAudit } from "@/modules/audit/service";
+import { ACTIVE_STATUSES, requiresAuthorization } from "./constants";
+import { evaluateProblem, type ProblemDraft, type QualityReport } from "./quality";
+import { parseTemplateFields, type TemplateField } from "./template-fields";
+
+/** Everything needed to edit, evaluate or snapshot a problem. */
+export const problemEditInclude = {
+  category: { select: { id: true, slug: true, name: true } },
+  domain: { select: { id: true, slug: true, name: true } },
+  template: { select: { id: true, version: true, fields: true } },
+  technologies: { select: { technologyId: true } },
+  criteria: { orderBy: { order: "asc" }, select: { id: true, text: true } },
+  resources: {
+    orderBy: [{ order: "asc" }, { createdAt: "asc" }],
+    include: { file: { select: { id: true, originalName: true, extension: true, size: true, scanStatus: true } } },
+  },
+} satisfies Prisma.ProblemInclude;
+
+export type EditableProblem = Prisma.ProblemGetPayload<{ include: typeof problemEditInclude }>;
+
+export async function getOwnedProblem(problemId: string, userId: string): Promise<EditableProblem | null> {
+  if (!problemId || problemId.length > 40) return null;
+  return db.problem.findFirst({ where: { id: problemId, creatorId: userId }, include: problemEditInclude });
+}
+
+/** The active template for a domain (Blueprint E.5), if any. */
+export async function getTemplateForDomain(domainId: string) {
+  return db.problemTemplate.findFirst({
+    where: { domainId, isActive: true },
+    orderBy: { version: "desc" },
+    select: { id: true, version: true, fields: true },
+  });
+}
+
+export function templateFieldsOf(problem: Pick<EditableProblem, "template">): TemplateField[] {
+  return problem.template ? parseTemplateFields(problem.template.fields) : [];
+}
+
+export function templateDataOf(problem: Pick<EditableProblem, "templateData">): Record<string, unknown> {
+  const data = problem.templateData;
+  return data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
+}
+
+export function toDraft(problem: EditableProblem): ProblemDraft {
+  return {
+    title: problem.title,
+    summary: problem.summary,
+    description: problem.description,
+    currentBehavior: problem.currentBehavior,
+    expectedBehavior: problem.expectedBehavior,
+    attempted: problem.attempted,
+    constraints: problem.constraints,
+    difficulty: problem.difficulty,
+    estimatedEffort: problem.estimatedEffort,
+    templateData: templateDataOf(problem),
+    authorizationStatement: problem.authorizationStatement,
+    authorizationConfirmedAt: problem.authorizationConfirmedAt,
+    expectedOutcome: problem.expectedOutcome,
+    helpLevel: problem.helpLevel,
+    deadlineAt: problem.deadlineAt,
+    criteria: problem.criteria.map((c) => c.text),
+    technologyCount: problem.technologies.length,
+    resourceCount: problem.resources.length,
+  };
+}
+
+export function evaluate(problem: EditableProblem, trustLevel: number): QualityReport {
+  return evaluateProblem(toDraft(problem), {
+    templateFields: templateFieldsOf(problem),
+    needsAuthorization: requiresAuthorization(problem.category.slug, problem.domain.slug),
+    trustLevel,
+  });
+}
+
+/**
+ * The requirement-defining content of a problem (Blueprint E.3). Two equal snapshots mean
+ * no meaningful change; a different snapshot becomes a new ProblemRevision.
+ */
+export function snapshotOf(problem: EditableProblem) {
+  return {
+    title: problem.title,
+    summary: problem.summary,
+    description: problem.description,
+    currentBehavior: problem.currentBehavior,
+    expectedBehavior: problem.expectedBehavior,
+    attempted: problem.attempted,
+    constraints: problem.constraints,
+    difficulty: problem.difficulty,
+    estimatedEffort: problem.estimatedEffort,
+    category: problem.category.slug,
+    domain: problem.domain.slug,
+    technologyIds: problem.technologies.map((t) => t.technologyId).sort(),
+    templateVersion: problem.templateVersion,
+    templateData: templateDataOf(problem),
+    authorizationStatement: problem.authorizationStatement,
+    expectedOutcome: problem.expectedOutcome,
+    helpLevel: problem.helpLevel,
+    deadlineAt: problem.deadlineAt?.toISOString() ?? null,
+    criteria: problem.criteria.map((c) => c.text),
+  };
+}
+
+export type ProblemSnapshot = ReturnType<typeof snapshotOf>;
+
+/** Fields of the snapshot that differ, for the activity record and change notices. */
+export function changedFields(before: ProblemSnapshot, after: ProblemSnapshot): string[] {
+  return (Object.keys(after) as (keyof ProblemSnapshot)[]).filter(
+    (k) => canonicalJson(before[k]) !== canonicalJson(after[k]),
+  );
+}
+
+/** Validates referenced taxonomy ids (active / approved only). */
+export async function taxonomyExists(input: { categoryId: string; domainId: string; technologyIds: string[] }) {
+  const [category, domain, techCount] = await Promise.all([
+    db.category.findFirst({ where: { id: input.categoryId, isActive: true }, select: { id: true } }),
+    db.domain.findFirst({ where: { id: input.domainId, isActive: true }, select: { id: true } }),
+    db.technology.count({ where: { id: { in: input.technologyIds }, isApproved: true } }),
+  ]);
+  return Boolean(category && domain && techCount === input.technologyIds.length);
+}
+
+/**
+ * First-post moderation (Blueprint C10): a user's problems go to the queue until one has been
+ * approved. Moderators and admins publish directly.
+ */
+export async function needsModeration(userId: string, role: string): Promise<boolean> {
+  if (role === "MODERATOR" || role === "ADMIN") return false;
+  const approved = await db.problem.count({ where: { creatorId: userId, publishedAt: { not: null } } });
+  return approved === 0;
+}
+
+/** Make a problem public: revision 1, PROBLEM_CREATED activity, status OPEN (Blueprint D.2). */
+export async function goLive(
+  tx: Prisma.TransactionClient,
+  problem: EditableProblem,
+  actorId: string,
+) {
+  const now = new Date();
+  await tx.problem.update({
+    where: { id: problem.id },
+    data: { status: "OPEN", publishedAt: now, lastActivityAt: now, currentRevision: 1, moderationNote: null },
+  });
+  await tx.problemRevision.create({
+    data: {
+      problemId: problem.id,
+      number: 1,
+      authorId: problem.creatorId,
+      changeSummary: "Published",
+      snapshot: snapshotOf(problem) as Prisma.InputJsonValue,
+    },
+  });
+  await tx.problemActivity.create({
+    data: { problemId: problem.id, actorId: problem.creatorId, type: "PROBLEM_CREATED", createdAt: now },
+  });
+  await recordAudit(
+    { actorId, action: "problems.problem.publish", targetType: "Problem", targetId: problem.id },
+    tx,
+  );
+}
+
+export function isActive(status: ProblemStatus) {
+  return ACTIVE_STATUSES.includes(status);
+}
+
+/** Total stored bytes of a problem's uploaded resources (E.9 per-problem limit). */
+export async function resourceBytes(problemId: string): Promise<number> {
+  const result = await db.fileObject.aggregate({
+    where: { problemResources: { some: { problemId } } },
+    _sum: { size: true },
+  });
+  return result._sum.size ?? 0;
+}

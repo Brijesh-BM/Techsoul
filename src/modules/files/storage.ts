@@ -7,11 +7,13 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "@/lib/env";
 
 /**
  * Thin wrapper over any S3-compatible object store (SeaweedFS locally, managed S3/R2 in production).
- * Buckets are private; the app streams objects to authorized users (Blueprint E.9).
+ * Buckets are private. Avatars are streamed by the app; other files are downloaded through
+ * short-lived signed URLs issued after an authorization check (Blueprint E.9).
  */
 let client: S3Client | null = null;
 
@@ -55,6 +57,28 @@ export async function getObject(key: string) {
     if (error instanceof Error && (error.name === "NoSuchKey" || error.name === "NotFound")) return null;
     throw error;
   }
+}
+
+/** Signed links live 5 minutes (E.9). */
+export const SIGNED_URL_SECONDS = 300;
+
+/**
+ * A short-lived download link. The response is always an attachment with a neutral content
+ * type, so no uploaded file is ever rendered inline by a browser (E.9).
+ */
+export async function signedDownloadUrl(key: string, fileName: string): Promise<string> {
+  const ascii = fileName.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
+  return getSignedUrl(
+    getClient(),
+    new GetObjectCommand({
+      Bucket: config().bucket,
+      Key: key,
+      ResponseContentDisposition: `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+      ResponseContentType: "application/octet-stream",
+      ResponseCacheControl: "private, no-store",
+    }),
+    { expiresIn: SIGNED_URL_SECONDS },
+  );
 }
 
 export async function deleteObject(key: string) {
