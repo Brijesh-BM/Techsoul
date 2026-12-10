@@ -9,6 +9,7 @@ export default function Page() {
     <ComingInPhase
       title="My Solutions"
       icon={FileCheck2}
+      protectedPath="/my-solutions"
       phase={7}
       description="Solutions you have submitted and where each one stands."
       detail="Drafts, submissions, review feedback, revisions and accepted work in one place."

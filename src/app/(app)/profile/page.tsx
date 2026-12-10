@@ -1,17 +1,19 @@
-import type { Metadata } from "next";
-import { UserRound } from "lucide-react";
-import { ComingInPhase } from "@/components/layout/coming-soon";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { Skeleton } from "@/components/ui/states";
+import { requireUser } from "@/modules/auth/dal";
 
-export const metadata: Metadata = { title: "Profile" };
-
-export default function Page() {
+/** /profile → the signed-in user's public profile. */
+export default function MyProfilePage() {
   return (
-    <ComingInPhase
-      title="Profile"
-      icon={UserRound}
-      phase={1}
-      description="Your technical profile, skills and contributions."
-      detail="Profiles, skills and the Reward placeholder arrive with accounts. Reputation, tiers and the accepted-solutions portfolio follow in Phase 7."
-    />
+    <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+      <RedirectToProfile />
+    </Suspense>
   );
+}
+
+async function RedirectToProfile(): Promise<null> {
+  const user = await requireUser("/profile");
+  redirect(`/u/${user.username}`);
+  return null;
 }

@@ -716,7 +716,7 @@ Admins can override any level.
 | Styling/UI | **Tailwind CSS** + our own component library (shadcn/ui-style primitives) | v1 §21 design system |
 | Database | **PostgreSQL + Prisma** | v1 §19.3 |
 | Validation | **Zod**, with shared schemas for client and server | Every input validated (v1 §27.2) |
-| Auth | **Auth.js (NextAuth)** with email and password (Argon2id), email verification and password reset; GitHub and Google OAuth later | v1 §19.3, C13 |
+| Auth | **In-house database sessions** (Lucia-style: random token in an httpOnly cookie, SHA-256 hash stored in PostgreSQL) with email and password (Argon2id), email verification and password reset; GitHub and Google OAuth later. *Changed from Auth.js in Phase 1: Auth.js cannot keep database sessions for email-and-password sign-in, and "log out of all devices" and account suspension need them.* | v1 §19.3, C13 |
 | Files | **S3-compatible storage** (SeaweedFS locally — MinIO no longer publishes public images; a managed S3/R2 in production) | v1 §19.3, E.9 |
 | Search | PostgreSQL full-text search (tsvector) in the MVP; a dedicated search engine later | Simple, no extra infrastructure |
 | Background jobs | **pg-boss** (Postgres-backed queue) for notifications, reminders, stale checks and scans | No extra infrastructure |

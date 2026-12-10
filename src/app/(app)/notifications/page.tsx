@@ -9,6 +9,7 @@ export default function Page() {
     <ComingInPhase
       title="Notifications"
       icon={Bell}
+      protectedPath="/notifications"
       phase={7}
       description="Updates on your problems, solutions and mentions."
       detail="Unread counts, mark-as-read and links straight to the related problem or solution."

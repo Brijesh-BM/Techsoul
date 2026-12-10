@@ -21,6 +21,8 @@ const serverEnvSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().positive().optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
 });
 

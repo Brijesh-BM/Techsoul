@@ -9,6 +9,7 @@ export default function Page() {
     <ComingInPhase
       title="My Problems"
       icon={FolderKanban}
+      protectedPath="/my-problems"
       phase={7}
       description="Problems you have posted and the solutions they have received."
       detail="Track each problem's status, review queue and creator track record."

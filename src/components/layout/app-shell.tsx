@@ -2,14 +2,17 @@ import { Plus } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 import { postProblemHref } from "@/config/navigation";
 import { ButtonLink } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/states";
+import { MobileAccount, SidebarAccount, VerifyEmailBanner } from "./account-menu";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
 import { NavList } from "./nav-list";
 import { SidebarNav } from "./sidebar-nav";
 
 /**
- * Authenticated application frame (v1 §5): sidebar navigation on desktop,
+ * Application frame (v1 §5): sidebar navigation on desktop,
  * compact top bar + drawer on mobile, and "Post a Problem" always within reach.
+ * Everything that reads the session streams in behind <Suspense> (Cache Components).
  */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -26,9 +29,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SidebarNav />
           </Suspense>
         </nav>
-        <p className="px-3 text-xs leading-relaxed text-subtle">
-          Techsoul — early build
-        </p>
+        <Suspense fallback={<Skeleton className="h-24" />}>
+          <SidebarAccount />
+        </Suspense>
       </aside>
 
       <div className="flex min-w-0 flex-col">
@@ -40,13 +43,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Suspense>
             <Logo href="/home" />
           </div>
-          <ButtonLink href={postProblemHref} size="sm">
-            <Plus aria-hidden />
-            Post
-          </ButtonLink>
+          <div className="flex items-center gap-2">
+            <ButtonLink href={postProblemHref} size="sm">
+              <Plus aria-hidden />
+              Post
+            </ButtonLink>
+            <Suspense fallback={<div className="size-8" />}>
+              <MobileAccount />
+            </Suspense>
+          </div>
         </header>
 
         <main id="main" className="mx-auto w-full max-w-content flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+          <Suspense fallback={null}>
+            <VerifyEmailBanner />
+          </Suspense>
           {children}
         </main>
       </div>

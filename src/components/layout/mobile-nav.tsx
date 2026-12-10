@@ -1,6 +1,7 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { Menu, Settings, X } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { postProblemHref } from "@/config/navigation";
@@ -61,6 +62,13 @@ export function MobileNav() {
           <nav aria-label="Main">
             <NavList pathname={pathname} onNavigate={close} />
           </nav>
+          <Link
+            href="/settings"
+            onClick={close}
+            className="mt-auto flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted hover:bg-surface hover:text-foreground"
+          >
+            <Settings className="size-4 text-subtle" aria-hidden /> Settings
+          </Link>
         </div>
       </dialog>
     </>

@@ -12,6 +12,13 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  experimental: {
+    serverActions: {
+      // Avatars are limited to 2 MB (Blueprint E.9) + multipart overhead. Larger uploads
+      // (problem resources, solution artifacts) will use direct-to-storage uploads, not Server Actions.
+      bodySizeLimit: "2200kb",
+    },
+  },
   turbopack: {
     rules: {
       "*.css": {

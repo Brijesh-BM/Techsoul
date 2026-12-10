@@ -9,6 +9,7 @@ export default function Page() {
     <ComingInPhase
       title="Bookmarks"
       icon={Bookmark}
+      protectedPath="/bookmarks"
       phase={3}
       description="Problems you saved to come back to later."
       detail="Bookmarking saves a problem without joining it — it is separate from participation."

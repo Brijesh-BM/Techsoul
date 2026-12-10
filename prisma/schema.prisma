@@ -18,7 +18,7 @@ datasource db {
 
 /// How prominently a domain is presented at launch (Blueprint C4).
 enum DomainLaunchStatus {
-  FEATURED     // Launch focus: polished templates, featured placement
+  FEATURED // Launch focus: polished templates, featured placement
   STANDARD
   EARLY_ACCESS // Live, but labelled "Early access"
 }
@@ -38,6 +38,7 @@ model Domain {
   updatedAt    DateTime           @updatedAt
 
   technologies DomainTechnology[]
+  users        UserDomain[]
 
   @@map("domains")
 }
@@ -45,17 +46,17 @@ model Domain {
 /// Problem type (v1 §6.1), e.g. "Bug / Error". v1 §20.1 calls this entity "Category".
 /// A type is related to, but independent from, a domain (a bug can occur in any domain).
 model Category {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  name        String
-  description String
-  icon        String?
+  id                  String   @id @default(cuid())
+  slug                String   @unique
+  name                String
+  description         String
+  icon                String?
   /// Domain suggested when this type is picked; the creator can change it.
   suggestedDomainSlug String?
-  sortOrder   Int      @default(0)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  sortOrder           Int      @default(0)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   @@map("categories")
 }
@@ -84,6 +85,7 @@ model Technology {
   updatedAt  DateTime       @updatedAt
 
   domains DomainTechnology[]
+  users   UserTechnology[]
 
   @@index([name])
   @@map("technologies")
@@ -107,8 +109,9 @@ model DomainTechnology {
 
 model AuditLog {
   id         String   @id @default(cuid())
-  /// User who performed the action. Becomes a relation to User in Phase 1. Null = system.
+  /// User who performed the action. Null = system.
   actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
   /// Dotted action name, e.g. "taxonomy.domain.update", "moderation.problem.remove".
   action     String
   targetType String?
@@ -120,4 +123,177 @@ model AuditLog {
   @@index([targetType, targetId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Accounts (Phase 1 — v1 §4, Blueprint C12–C14, E.8)
+// ─────────────────────────────────────────────────────────────
+
+enum UserRole {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+/// Authentication identity. One account can both create and solve problems (v1 §4.1).
+model User {
+  id                    String     @id @default(cuid())
+  /// Always stored lowercased and trimmed.
+  email                 String     @unique
+  emailVerifiedAt       DateTime?
+  passwordHash          String
+  /// Display form chosen by the user; `usernameKey` (lowercase) enforces uniqueness.
+  username              String
+  usernameKey           String     @unique
+  role                  UserRole   @default(USER)
+  status                UserStatus @default(ACTIVE)
+  /// Blueprint E.8: 0 = unverified, 1 = verified, 2+ = earned through activity.
+  trustLevel            Int        @default(0)
+  /// Blueprint B.13: v1 is 18+ only. Time the user confirmed their age.
+  ageConfirmedAt        DateTime
+  termsAcceptedAt       DateTime
+  termsVersion          String
+  onboardingCompletedAt DateTime?
+  lastLoginAt           DateTime?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  profile            UserProfile?
+  sessions           Session[]
+  emailVerifications EmailVerificationToken[]
+  passwordResets     PasswordResetToken[]
+  domains            UserDomain[]
+  technologies       UserTechnology[]
+  skills             UserSkill[]
+  auditLogs          AuditLog[]
+
+  @@map("users")
+}
+
+/// Public-facing profile (v1 §4.2). Created together with the user.
+model UserProfile {
+  userId       String   @id
+  displayName  String
+  /// One-line introduction shown under the name.
+  headline     String?
+  /// Longer experience description (optional, v1 §4.2).
+  bio          String?
+  location     String?
+  websiteUrl   String?
+  githubUrl    String?
+  linkedinUrl  String?
+  /// Object-storage key of the processed avatar image.
+  avatarKey    String?
+  /// Privacy controls (v1 §18.4): what is shown on the public profile.
+  showLocation Boolean  @default(true)
+  showLinks    Boolean  @default(true)
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+enum UserDomainKind {
+  EXPERTISE // "Technical domains" the user works in
+  INTEREST // "Areas of interest"
+}
+
+model UserDomain {
+  userId   String
+  domainId String
+  kind     UserDomainKind
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  domain Domain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@id([userId, domainId, kind])
+  @@index([domainId])
+  @@map("user_domains")
+}
+
+/// Languages, frameworks, tools… — grouped on the profile by Technology.kind.
+model UserTechnology {
+  userId       String
+  technologyId String
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  technology Technology @relation(fields: [technologyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, technologyId])
+  @@index([technologyId])
+  @@map("user_technologies")
+}
+
+/// Free-text skills that are not technologies, e.g. "Computer vision", "Debugging" (v1 §20.1 UserSkill).
+model UserSkill {
+  id     String @id @default(cuid())
+  userId String
+  name   String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@map("user_skills")
+}
+
+/// Server-side session. `id` is the SHA-256 hash of the token held in the cookie,
+/// so a database leak does not reveal usable session tokens.
+model Session {
+  id         String   @id
+  userId     String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  userAgent  String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+/// Single-use email verification link. `id` is the SHA-256 hash of the emailed token.
+model EmailVerificationToken {
+  id        String   @id
+  userId    String
+  email     String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_verification_tokens")
+}
+
+/// Single-use password reset link. `id` is the SHA-256 hash of the emailed token.
+model PasswordResetToken {
+  id        String    @id
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+/// Fixed-window rate-limit counters (login, signup, email sends…).
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+  @@map("rate_limit_buckets")
 }
