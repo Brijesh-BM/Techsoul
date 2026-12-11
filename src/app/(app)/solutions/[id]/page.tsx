@@ -15,6 +15,12 @@ import { avatarUrl } from "@/modules/profiles/avatar-url";
 import { createRevisionAction, withdrawSolutionAction } from "@/modules/solutions/actions";
 import { canTransition } from "@/modules/solutions/rules";
 import { getSolutionForViewer } from "@/modules/solutions/service";
+import { AppealForm, AppealResponseForm, HonorableMentionForm, PublishToggle, ReviewPanel } from "@/components/reviews/review-forms";
+import { ReviewHistory, WhatChanged } from "@/components/reviews/what-changed";
+import { formatDate } from "@/components/problems/problem-overview";
+import { markUnderReview } from "@/modules/reviews/actions";
+import { canAppeal } from "@/modules/reviews/rules";
+import { ACCEPTING_STATUSES } from "@/modules/solutions/rules";
 
 export const metadata: Metadata = { title: "Solution", robots: { index: false } };
 
@@ -30,6 +36,7 @@ export default function SolutionPage({ params, searchParams }: PageProps<"/solut
 
 async function SolutionDetailView({ params, searchParams }: PageProps<"/solutions/[id]">) {
   const [{ id }, query, user] = await Promise.all([params, searchParams, getCurrentUser()]);
+  if (user) await markUnderReview(id); // D.6: the creator opening it starts the review
   const solution = await getSolutionForViewer(id, user);
   if (!solution || solution.versions.length === 0) notFound();
 
@@ -37,6 +44,14 @@ async function SolutionDetailView({ params, searchParams }: PageProps<"/solution
   const version = solution.versions.find((v) => v.number === requested) ?? solution.versions[0];
   const draft = solution.isSolver ? solution.versions.find((v) => !v.submittedAt) : undefined;
   const name = solution.solver.profile?.displayName ?? solution.solver.username;
+  const latestSubmitted = solution.versions.find((v) => v.submittedAt);
+  const previous = solution.versions.find((v) => v.submittedAt && v.number < version.number);
+  const insider = solution.isSolver || solution.isCreator || solution.viewerIsStaff;
+  const problemActive = ACCEPTING_STATUSES.includes(solution.problem.status);
+  const reviewable = solution.isCreator && problemActive && ["SUBMITTED", "UNDER_REVIEW", "REVISED"].includes(solution.status) && latestSubmitted;
+  const rejectedAt = solution.events.findLast((e) => e.to === "REJECTED")?.createdAt;
+  const creatorScore = new Map(latestSubmitted?.assessments.filter((a) => a.by === "CREATOR").map((a) => [a.criterionIndex, a]) ?? []);
+  const selfRows = latestSubmitted?.assessments.filter((a) => a.by === "SOLVER") ?? [];
 
   return (
     <>
@@ -103,7 +118,53 @@ async function SolutionDetailView({ params, searchParams }: PageProps<"/solution
         </div>
       )}
 
+      {version.problemRevision !== null && version.submittedAt && version.problemRevision < solution.problem.currentRevision && insider && (
+        <Alert tone="warning" title="Requirements updated after this submission">
+          This version answers requirement revision {version.problemRevision}; the problem is now at revision {solution.problem.currentRevision}.
+          It is reviewed against the requirements it was submitted under.
+        </Alert>
+      )}
+
+      {solution.status === "ACCEPTED" && (
+        <Alert tone="success" title="Accepted solution">
+          The creator accepted this solution{solution.acceptedAt ? ` on ${formatDate(solution.acceptedAt)}` : ""}. The license chosen by the solver was granted.
+        </Alert>
+      )}
+
+      {reviewable && (
+        <ReviewPanel
+          solutionId={solution.id}
+          rows={selfRows.map((a) => ({
+            text: a.criterionText,
+            selfResult: a.result,
+            selfNote: a.note,
+            result: creatorScore.get(a.criterionIndex)?.result ?? null,
+            note: creatorScore.get(a.criterionIndex)?.note ?? null,
+          }))}
+        />
+      )}
+      {solution.isCreator && solution.status === "APPEALED" && solution.appeal?.status === "OPEN" && (
+        <AppealResponseForm solutionId={solution.id} reason={solution.appeal.reason} />
+      )}
+      {solution.isCreator && solution.firstSubmittedAt && !["ACCEPTED", "WITHDRAWN"].includes(solution.status) && (
+        <HonorableMentionForm solutionId={solution.id} given={solution.honorableMention} note={solution.honorableNote} />
+      )}
+      {!solution.isCreator && solution.honorableMention && (
+        <Alert tone="success" title="Honorable mention">{solution.honorableNote ?? "The creator recognised this solution."}</Alert>
+      )}
+      {solution.isSolver && solution.status === "REJECTED" && rejectedAt && canAppeal(rejectedAt, Boolean(solution.appeal)) && <AppealForm solutionId={solution.id} />}
+      {solution.isSolver && solution.appeal && (
+        <p className="text-[13px] text-muted">Appeal: {solution.appeal.status.replaceAll("_", " ").toLowerCase()}{solution.appeal.response ? ` — “${solution.appeal.response}”` : ""}</p>
+      )}
+      {solution.isSolver && ["ACCEPTED", "NOT_SELECTED"].includes(solution.status) && ["RESOLVED", "CLOSED"].includes(solution.problem.status) && (
+        <PublishToggle solutionId={solution.id} published={solution.isPublished} />
+      )}
+
       <VersionContent version={version} />
+
+      {previous && insider && <WhatChanged current={version} previous={previous} />}
+
+      {insider && <ReviewHistory reviews={solution.reviews} />}
 
       <section className="flex flex-col gap-3 border-t border-border pt-6">
         <h2 className="text-base font-semibold">Status history</h2>

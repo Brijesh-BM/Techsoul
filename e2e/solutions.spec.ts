@@ -109,8 +109,9 @@ test("solutions: draft, artifacts, checklist, sealed submission", async ({ brows
     await expect(creator.getByText("self-check: 2/2 met")).toBeVisible();
     await creator.getByRole("link", { name: "Partition pruning and batched upserts" }).click();
     await expect(creator.getByRole("heading", { name: "Partition pruning and batched upserts" })).toBeVisible();
-    await expect(creator.getByText("41 minutes on the sample")).toBeVisible();
-    await expect(creator.getByText("MIT License")).toBeVisible();
+    await expect(creator.getByText("41 minutes on the sample", { exact: true })).toBeVisible();
+    await expect(creator.getByRole("heading", { name: "Your review" })).toBeVisible(); // Phase 6 panel
+    await expect(creator.getByText("MIT License", { exact: true })).toBeVisible();
     const href = await creator.getByRole("link", { name: "Download" }).getAttribute("href");
     expect((await creator.request.get(href!, { maxRedirects: 0 })).status()).toBe(303);
     expect((await other.request.get(href!, { maxRedirects: 0 })).status()).toBe(404);

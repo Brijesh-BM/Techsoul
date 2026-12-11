@@ -10,8 +10,8 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 | 3 — Discovery | ✅ Complete (11 Dec 2026) |
 | 4 — Workspace | ✅ Complete (11 Dec 2026) |
 | 5 — Solutions | ✅ Complete (11 Dec 2026) |
-| 6 — Review | Next |
-| 7 — Notifications, dashboards, reputation | — |
+| 6 — Review | ✅ Complete (11 Dec 2026) |
+| 7 — Notifications, dashboards, reputation | Next |
 | 8 — Admin & security | — |
 
 ---
@@ -382,3 +382,58 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 
 ### Notes
 - One solution per solver per problem; improvements are new versions of it. Many solvers can each submit their own (v1 §8.3).
+
+---
+
+## Phase 6 — Review ✅
+
+**Completion condition (v1 §24):** creators can review, request changes, reject and accept; accepted solutions are clearly identified and problems resolve.
+
+### Delivered
+- **Review (D.6):**
+  - Opening a submitted or revised solution marks it **Under review** and tells the solver.
+  - The creator fills a **scorecard** (Met / Partially / Not met plus a comment per criterion), shown next to the solver's self-check. The scorecard uses the **criteria the version was submitted under** (E.3); a notice appears when requirements changed after submission.
+  - **Decisions:**
+
+    | Decision | Requires |
+    |---|---|
+    | Accept | Complete scorecard |
+    | Request changes | Written feedback |
+    | Reject | 30+ characters of feedback and at least one "Not met" (C11) |
+
+  - Every decision is a `Review` record, shown to the solver and creator.
+- **Revisions (D.7):** the solver creates v(n+1) from the feedback and must add a change note; resubmitting makes the solution **Revised**. A **"What changed" view** shows a line diff of explanation and instructions, artifacts added or removed, and scorecard changes.
+- **Acceptance (D.8):**
+  - Solution **Accepted**, problem **Resolved**, and the **license grant frozen** in the review (id, name, summary, URL, date).
+  - Every other pending solution becomes **Not selected**, with a kind email; honorable mentions are kept.
+  - An **"Accepted solution" banner** on the problem shows the title and summary to everyone (C16); the full content stays private unless published.
+  - Activity: solution accepted, problem resolved.
+- **Honorable mention** for any submitted, non-accepted solution, with an optional note (+25 reputation, given once).
+- **Appeals (D.10):**
+  - One per solution, within 7 days of a rejection, with a reason of 30+ characters.
+  - The creator **upholds**, **requests changes instead** or **accepts**, with a written response; recorded in history and the timeline.
+- **Close and reopen (D.11, E.1):** close with a reason (solved elsewhere, no longer needed, requirements changed, other); pending solutions become Not selected and their solvers are told. Closed problems can be reopened.
+- **Publishing (D.8.6):** after resolution or closing, accepted and not-selected solvers can **publish** (default private). Published solutions are readable by anyone; review feedback stays private.
+- **Compare view (D.6):** 2–3 solutions side by side, with a criteria matrix (self-check vs. your score), artifacts, evidence, AI use and license.
+- **E.1 review state:** a problem is Under review while any solution waits (submitted, under review, revised, appealed). Otherwise it is back to In progress, or Open.
+- **Reputation ledger (E.7) started early:**
+  - `ReputationEvent` rows with a unique key, so every award is idempotent.
+  - Awards: accepted +100 (solver), resolved +15 (creator), honorable mention +25, published +10.
+- **Profile activity:** real counts of solutions submitted, accepted solutions and discussion replies.
+- **Database:** migrations `review` (Review, Appeal, close fields, activity types) and `reputation` (ReputationEvent).
+
+### Verified
+- 111 unit tests, including the decision rules, the appeal window and the line and artifact diffs. Lint, typecheck and build are clean.
+- 13 Playwright tests, all passing. The new review test uses five users and checks:
+  - Opening a solution starts the review; request changes (feedback required, solver emailed).
+  - Revision v2 with a change note → Revised; the creator sees the diff.
+  - Rejection rules enforced; appeal → Appealed → upheld; a second appeal isn't possible.
+  - Honorable mention, and the compare view with 3 columns.
+  - Accept: scorecard required → Accepted, license grant recorded, problem Resolved, banner shown, others Not selected (mention kept), rejected solution unchanged, emails sent.
+  - The public sees the summary only; after publishing, the full solution without review feedback.
+  - Close with a reason → pending solution Not selected → reopen; timeline entries.
+- **Security fix found during the build:** `markUnderReview` was first written to take the viewer id as an argument. Exports of a `"use server"` file are callable endpoints, so it now reads the user from the session. All other exported actions were checked.
+
+### Deviations
+- **Reopening a resolved problem within 7 days (E.1) is not offered.** Acceptance grants a license and awards reputation, and undoing those safely needs an admin flow. Closed problems can be reopened.
+- **The 14-day "Awaiting creator response" badge, the 30-day stale status and unanswered appeals** need the scheduled jobs, which arrive in Phase 7.

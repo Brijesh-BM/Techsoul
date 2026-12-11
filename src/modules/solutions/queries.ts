@@ -61,3 +61,21 @@ export async function listMySolutions(userId: string) {
     },
   });
 }
+
+/**
+ * The accepted solution of a resolved problem (D.8): pinned at the top of the workspace. Its title
+ * and summary are public (C16); the full content only if the solver published it.
+ */
+export async function getAcceptedSolution(problemId: string, solutionId: string | null) {
+  if (!solutionId) return null;
+  return db.solution.findFirst({
+    where: { id: solutionId, problemId, status: "ACCEPTED" },
+    select: {
+      id: true,
+      acceptedAt: true,
+      isPublished: true,
+      solver: { select: { username: true, profile: { select: { displayName: true, avatarKey: true } } } },
+      versions: { where: { submittedAt: { not: null } }, orderBy: { number: "desc" }, take: 1, select: { title: true, summary: true } },
+    },
+  });
+}

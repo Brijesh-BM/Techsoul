@@ -79,16 +79,13 @@ export async function listTechnologyOptions() {
   });
 }
 
-/**
- * Platform activity for the profile (v1 §4.2). Problems count public ones only; solutions and
- * replies arrive in Phases 4–5. This function is the single place to extend.
- */
+/** Platform activity for the profile (v1 §4.2). Counts public, non-deleted activity only. */
 export async function getActivitySummary(userId: string) {
-  const problemsCreated = await db.problem.count({ where: { creatorId: userId, status: { in: PUBLIC_STATUSES } } });
-  return {
-    problemsCreated,
-    solutionsSubmitted: 0,
-    acceptedSolutions: 0,
-    discussionReplies: 0,
-  };
+  const [problemsCreated, solutionsSubmitted, acceptedSolutions, discussionReplies] = await Promise.all([
+    db.problem.count({ where: { creatorId: userId, status: { in: PUBLIC_STATUSES } } }),
+    db.solution.count({ where: { solverId: userId, firstSubmittedAt: { not: null } } }),
+    db.solution.count({ where: { solverId: userId, status: "ACCEPTED" } }),
+    db.comment.count({ where: { authorId: userId, deletedAt: null, problem: { status: { in: PUBLIC_STATUSES } } } }),
+  ]);
+  return { problemsCreated, solutionsSubmitted, acceptedSolutions, discussionReplies };
 }

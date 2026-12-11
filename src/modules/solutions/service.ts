@@ -39,6 +39,8 @@ export const solutionDetailInclude = {
     orderBy: { createdAt: "asc" },
     include: { actor: { select: { username: true, profile: { select: { displayName: true } } } } },
   },
+  reviews: { orderBy: { createdAt: "desc" }, include: { version: { select: { number: true } } } },
+  appeal: true,
 } satisfies Prisma.SolutionInclude;
 
 export type SolutionDetail = Prisma.SolutionGetPayload<{ include: typeof solutionDetailInclude }>;
@@ -118,3 +120,23 @@ export async function getEditableVersion(solutionId: string, solverId: string) {
 }
 
 export type EditableSolution = NonNullable<Awaited<ReturnType<typeof getEditableVersion>>>;
+
+/** Solutions waiting on the creator (D.9 clock, E.1 "under review"). */
+export const AWAITING_REVIEW: SolutionStatus[] = ["SUBMITTED", "UNDER_REVIEW", "REVISED", "APPEALED"];
+
+/**
+ * E.1: a problem is Under review while any solution waits for the creator. When none waits
+ * any more (and nothing was accepted), it returns to In progress — or Open if nobody is working.
+ */
+export async function refreshReviewState(tx: Tx, problemId: string) {
+  const problem = await tx.problem.findUniqueOrThrow({ where: { id: problemId }, select: { status: true } });
+  const waiting = await tx.solution.count({ where: { problemId, status: { in: AWAITING_REVIEW } } });
+  if (waiting > 0 && (problem.status === "OPEN" || problem.status === "IN_PROGRESS")) {
+    await tx.problem.update({ where: { id: problemId }, data: { status: "UNDER_REVIEW" } });
+  } else if (waiting === 0 && problem.status === "UNDER_REVIEW") {
+    const workers = await tx.workspaceParticipant.count({
+      where: { problemId, kind: "WORKING", leftAt: null, lastActivityAt: { gte: new Date(Date.now() - 21 * 24 * 3600 * 1000) } },
+    });
+    await tx.problem.update({ where: { id: problemId }, data: { status: workers > 0 ? "IN_PROGRESS" : "OPEN" } });
+  }
+}

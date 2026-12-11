@@ -10,7 +10,9 @@ import { ParticipationPanel } from "@/components/workspace/participation-panel";
 import { ActivityTimeline, Clarifications, ParticipantList } from "@/components/workspace/workspace-sections";
 import { getWorkspace } from "@/modules/workspace/queries";
 import { SolutionsTab } from "@/components/solutions/solutions-tab";
-import { listProblemSolutions } from "@/modules/solutions/queries";
+import { getAcceptedSolution, listProblemSolutions } from "@/modules/solutions/queries";
+import { AcceptedSolutionBanner, ClosedBanner } from "@/components/reviews/problem-outcome";
+import { CloseProblemForm, ReopenProblemForm } from "@/components/reviews/review-forms";
 import { ACCEPTING_STATUSES } from "@/modules/solutions/rules";
 import { WORKSPACE_OPEN_STATUSES } from "@/modules/workspace/rules";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -62,9 +64,10 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
 
   const isPublic = PUBLIC_STATUSES.includes(problem.status);
   const joinable = WORKSPACE_OPEN_STATUSES.includes(problem.status);
-  const [workspace, solutions] = isPublic
-    ? await Promise.all([getWorkspace(problem, user), listProblemSolutions(problem.id, user)])
-    : [null, []];
+  const [workspace, solutions, accepted] = isPublic
+    ? await Promise.all([getWorkspace(problem, user), listProblemSolutions(problem.id, user), getAcceptedSolution(problem.id, problem.resolvedSolutionId)])
+    : [null, [], null];
+  const submittedCount = solutions.filter((s) => s.firstSubmittedAt).length;
   const tab = typeof query.tab === "string" && ["overview", "solutions", "discussion", "resources", "activity"].includes(query.tab) ? query.tab : "overview";
   const canDownload = Boolean(user?.emailVerified);
 
@@ -83,6 +86,15 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
           </ButtonLink>
         )}
       </div>
+
+      {accepted && (
+        <AcceptedSolutionBanner
+          solution={accepted}
+          canOpen={accepted.isPublished || problem.isCreator || user?.username === accepted.solver.username || problem.viewerIsModerator}
+        />
+      )}
+      {problem.status === "CLOSED" && <ClosedBanner reason={problem.closeReason} note={problem.closeNote} closedAt={problem.closedAt} />}
+      {problem.isCreator && problem.status === "CLOSED" && <ReopenProblemForm problemId={problem.id} />}
 
       {workspace && (
         <ParticipationPanel
@@ -112,6 +124,7 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
                   afterCriteria={workspace && workspace.clarifications.length > 0 ? <Clarifications items={workspace.clarifications} mentions={workspace.knownMentions} /> : null}
                 />
                 {workspace && <ParticipantList working={workspace.working} isCreator={problem.isCreator} />}
+                {problem.isCreator && ACCEPTING_STATUSES.includes(problem.status) && <CloseProblemForm problemId={problem.id} />}
               </div>
             ),
           },
@@ -127,6 +140,13 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
                 isCreator={problem.isCreator}
                 accepting={ACCEPTING_STATUSES.includes(problem.status)}
                 deadlinePassed={Boolean(problem.deadlineAt && problem.deadlineAt < new Date())}
+                compareSlot={
+                  problem.isCreator && submittedCount >= 2 ? (
+                    <ButtonLink href={`/problems/${problem.id}/compare`} variant="secondary" size="sm" className="self-start">
+                      Compare solutions side by side
+                    </ButtonLink>
+                  ) : null
+                }
               />
             ) : (
               <p className="py-10 text-center text-sm text-muted">Solutions open once the problem is public.</p>

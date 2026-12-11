@@ -16,7 +16,7 @@ import { isHttpUrl } from "@/modules/problems/template-fields";
 import { consumeRateLimit, formatRetryAfter } from "@/modules/rate-limit/service";
 import { refreshProblemCounters, touchParticipant } from "@/modules/workspace/service";
 import { ACCEPTING_STATUSES, evaluateSolution, SOLUTION_LIMITS as L } from "./rules";
-import { getEditableVersion, refreshSolutionCount, transition, type EditableSolution } from "./service";
+import { getEditableVersion, refreshReviewState, refreshSolutionCount, transition, type EditableSolution } from "./service";
 
 const editUrl = (id: string) => `/solutions/${id}/edit`;
 
@@ -272,6 +272,7 @@ export async function withdrawSolutionAction(formData: FormData): Promise<void> 
     await transition(tx, solution, "WITHDRAWN", user.id, "Withdrawn by the solver", { withdrawnAt: new Date() });
     await tx.problemActivity.create({ data: { problemId: solution.problemId, actorId: user.id, type: "SOLUTION_WITHDRAWN", data: { solutionId: solution.id } } });
     await refreshSolutionCount(tx, solution.problemId);
+    await refreshReviewState(tx, solution.problemId);
   });
   refresh(solution.id, solution.problemId);
   redirect(`/solutions/${solution.id}`);

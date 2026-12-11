@@ -76,7 +76,7 @@ export function splitMentions(text: string, known: Set<string>): ({ text: string
   return parts;
 }
 
-type ActivityData = { revision?: number; summary?: string; fields?: string[]; excerpt?: string; version?: number } | null;
+type ActivityData = { revision?: number; summary?: string; fields?: string[]; excerpt?: string; version?: number; reason?: string } | null;
 
 /** Human sentence for a timeline entry (v1 §8.7). The actor's name is prefixed by the UI. */
 export function describeActivity(type: ProblemActivityType, data: ActivityData): string {
@@ -101,6 +101,22 @@ export function describeActivity(type: ProblemActivityType, data: ActivityData):
       return `submitted a revised solution (version ${data?.version ?? "?"})`;
     case "SOLUTION_WITHDRAWN":
       return "withdrew their solution";
+    case "CHANGES_REQUESTED":
+      return "requested changes to a solution";
+    case "SOLUTION_REJECTED":
+      return "declined a solution";
+    case "SOLUTION_ACCEPTED":
+      return "accepted a solution";
+    case "PROBLEM_RESOLVED":
+      return "marked the problem resolved";
+    case "PROBLEM_CLOSED":
+      return data?.reason ? `closed the problem (${data.reason})` : "closed the problem";
+    case "PROBLEM_REOPENED":
+      return "reopened the problem";
+    case "APPEAL_OPENED":
+      return "appealed a review decision";
+    case "APPEAL_DECIDED":
+      return "responded to an appeal";
   }
 }
 
