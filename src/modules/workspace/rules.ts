@@ -76,7 +76,7 @@ export function splitMentions(text: string, known: Set<string>): ({ text: string
   return parts;
 }
 
-type ActivityData = { revision?: number; summary?: string; fields?: string[]; excerpt?: string } | null;
+type ActivityData = { revision?: number; summary?: string; fields?: string[]; excerpt?: string; version?: number } | null;
 
 /** Human sentence for a timeline entry (v1 §8.7). The actor's name is prefixed by the UI. */
 export function describeActivity(type: ProblemActivityType, data: ActivityData): string {
@@ -95,6 +95,12 @@ export function describeActivity(type: ProblemActivityType, data: ActivityData):
       return `pinned a clarification (revision ${data?.revision ?? "?"})`;
     case "CLARIFICATION_UNPINNED":
       return `unpinned a clarification (revision ${data?.revision ?? "?"})`;
+    case "SOLUTION_SUBMITTED":
+      return "submitted a solution";
+    case "SOLUTION_REVISED":
+      return `submitted a revised solution (version ${data?.version ?? "?"})`;
+    case "SOLUTION_WITHDRAWN":
+      return "withdrew their solution";
   }
 }
 

@@ -7,6 +7,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { categories, domains, slugify, technologies } from "./seed-data/taxonomy";
 import { templates } from "./seed-data/templates";
+import { licenses } from "./seed-data/licenses";
 import { canonicalJson } from "../src/lib/json";
 import { templateFieldsSchema } from "../src/modules/problems/template-fields";
 
@@ -68,6 +69,14 @@ async function main() {
         data: { name: template.name, domainId, fields, version: { increment: 1 } },
       });
     }
+  }
+
+  for (const [index, license] of licenses.entries()) {
+    await prisma.license.upsert({
+      where: { id: license.id },
+      update: { name: license.name, summary: license.summary, url: license.url, sortOrder: index },
+      create: { ...license, sortOrder: index },
+    });
   }
 
   const [d, c, t, pt] = await Promise.all([

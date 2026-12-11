@@ -78,6 +78,7 @@ type ProblemFixture = {
   comments?: number;
   participants?: number;
   publishedDaysAgo?: number;
+  criteria?: string[];
 };
 
 /** Insert a problem directly (local database only), for discovery tests that need many problems. */
@@ -103,6 +104,9 @@ export async function insertProblem(f: ProblemFixture): Promise<string> {
         published, published ? 1 : 0, f.solutions ?? 0, f.comments ?? 0, f.participants ?? 0,
       ],
     );
+    for (const [order, text] of (f.criteria ?? ["Works as described in the expected outcome"]).entries()) {
+      await client.query(`INSERT INTO acceptance_criteria (id, "problemId", "order", text) VALUES ($1, $2, $3, $4)`, [`${id}c${order}`, id, order, text]);
+    }
     for (const slug of f.tech ?? []) {
       await client.query(
         `INSERT INTO problem_technologies ("problemId", "technologyId") VALUES ($1, (SELECT id FROM technologies WHERE slug = $2))`,

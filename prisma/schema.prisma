@@ -185,6 +185,8 @@ model User {
   participations       WorkspaceParticipant[]
   comments             Comment[]                @relation("CommentAuthor")
   pinnedClarifications Clarification[]          @relation("ClarificationPinnedBy")
+  solutions            Solution[]               @relation("Solver")
+  solutionEvents       SolutionStatusEvent[]
 
   @@map("users")
 }
@@ -429,6 +431,7 @@ model Problem {
   participants   WorkspaceParticipant[]
   comments       Comment[]
   clarifications Clarification[]
+  solutions      Solution[]
 
   @@index([creatorId, status])
   @@index([status, publishedAt])
@@ -513,6 +516,9 @@ enum ProblemActivityType {
   DISCUSSION_STARTED
   CLARIFICATION_PINNED
   CLARIFICATION_UNPINNED
+  SOLUTION_SUBMITTED
+  SOLUTION_REVISED
+  SOLUTION_WITHDRAWN
 }
 
 /// Public activity timeline of a problem (v1 §8.7). Phase 4 adds more event types.
@@ -576,8 +582,9 @@ model FileObject {
   scanStatus   FileScanStatus @default(PENDING)
   createdAt    DateTime       @default(now())
 
-  owner            User?             @relation("FileOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  problemResources ProblemResource[]
+  owner             User?              @relation("FileOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  problemResources  ProblemResource[]
+  solutionArtifacts SolutionArtifact[]
 
   @@index([ownerId])
   @@index([sha256])
@@ -721,4 +728,201 @@ model Clarification {
 
   @@index([problemId, unpinnedAt])
   @@map("clarifications")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Solutions (Phase 5 — v1 §9, Blueprint D.5, E.2, E.4, E.6)
+// ─────────────────────────────────────────────────────────────
+
+/// Blueprint E.2.
+enum SolutionStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  CHANGES_REQUESTED
+  REVISED
+  ACCEPTED
+  REJECTED
+  APPEALED
+  NOT_SELECTED
+  WITHDRAWN
+}
+
+/// Blueprint C5: required on every submission.
+enum AiDisclosure {
+  NONE
+  ASSISTED
+  SUBSTANTIAL
+}
+
+/// v1 §9.2 B artifact families. Extensible: add values as needed.
+enum ArtifactFamily {
+  CODE
+  PROJECT
+  DOCUMENT
+  DATA
+  AI_ML
+  INFRASTRUCTURE
+  API
+  DESIGN_HARDWARE
+  MEDIA_EVIDENCE
+}
+
+/// v1 §9.3: upload, external link, or pasted code snippet.
+enum ArtifactSource {
+  FILE
+  LINK
+  SNIPPET
+}
+
+enum CriterionResult {
+  MET
+  PARTIAL
+  NOT_MET
+}
+
+enum AssessmentBy {
+  SOLVER
+  CREATOR
+}
+
+/// License catalog (Blueprint C3, E.4). The solver picks one; it is granted on acceptance.
+model License {
+  id        String   @id
+  name      String
+  summary   String
+  url       String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  versions SolutionVersion[]
+
+  @@map("licenses")
+}
+
+/// One solver's solution to one problem (v1 §9.1). Content lives in versions (v1 §9.4).
+model Solution {
+  id               String         @id @default(cuid())
+  problemId        String
+  solverId         String
+  status           SolutionStatus @default(DRAFT)
+  /// Number of the latest version (may be a draft).
+  currentVersion   Int            @default(1)
+  /// Number of the latest submitted version.
+  submittedVersion Int?
+  /// Server timestamp of the first submission: proves submission order (D.5).
+  firstSubmittedAt DateTime?
+  lastSubmittedAt  DateTime?
+  acceptedAt       DateTime?
+  withdrawnAt      DateTime?
+  /// Honorable mention (Phase 6) and public publishing after resolution (D.8).
+  honorableMention Boolean        @default(false)
+  honorableNote    String?
+  isPublished      Boolean        @default(false)
+  publishedAt      DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  problem  Problem               @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  solver   User                  @relation("Solver", fields: [solverId], references: [id], onDelete: Cascade)
+  versions SolutionVersion[]
+  events   SolutionStatusEvent[]
+
+  @@unique([problemId, solverId])
+  @@index([problemId, status])
+  @@index([solverId, status])
+  @@map("solutions")
+}
+
+/// A version of a solution. Submitted versions are read-only (v1 §9.4, D.7).
+model SolutionVersion {
+  id               String        @id @default(cuid())
+  solutionId       String
+  number           Int
+  title            String        @default("")
+  summary          String        @default("")
+  /// Markdown: approach, decisions, limitations (v1 §9.2 A).
+  explanation      String        @default("")
+  /// Markdown: dependencies, install, run, test, expected output (v1 §9.5).
+  instructions     String?
+  /// Why no evidence is possible, when the help level would require it (C5).
+  noEvidenceReason String?
+  aiDisclosure     AiDisclosure?
+  licenseId        String?
+  /// What changed since the previous version (required from v2, D.7).
+  changeNote       String?
+  /// Problem revision this version answers (E.3).
+  problemRevision  Int?
+  /// Terms version accepted when submitting; never changed afterwards (E.6).
+  termsVersion     String?
+  submittedAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  solution    Solution              @relation(fields: [solutionId], references: [id], onDelete: Cascade)
+  license     License?              @relation(fields: [licenseId], references: [id], onDelete: Restrict)
+  artifacts   SolutionArtifact[]
+  assessments CriterionAssessment[]
+
+  @@unique([solutionId, number])
+  @@map("solution_versions")
+}
+
+/// One deliverable of a version (v1 §9.1). Exactly one of fileId / url / snippet is set.
+model SolutionArtifact {
+  id         String         @id @default(cuid())
+  versionId  String
+  family     ArtifactFamily
+  source     ArtifactSource
+  label      String
+  url        String?
+  fileId     String?
+  snippet    String?
+  language   String?
+  /// Counts as evidence (test output, metrics, screenshot, demo) — Blueprint C5.
+  isEvidence Boolean        @default(false)
+  order      Int            @default(0)
+  createdAt  DateTime       @default(now())
+
+  version SolutionVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  file    FileObject?     @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([versionId, order])
+  @@index([fileId])
+  @@map("solution_artifacts")
+}
+
+/// Self-check (by the solver) or scorecard row (by the creator) for one acceptance criterion.
+/// The criterion text is copied, so later requirement edits never rewrite history (E.3).
+model CriterionAssessment {
+  id             String          @id @default(cuid())
+  versionId      String
+  by             AssessmentBy
+  criterionIndex Int
+  criterionText  String
+  result         CriterionResult
+  note           String?
+  createdAt      DateTime        @default(now())
+
+  version SolutionVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@unique([versionId, by, criterionIndex])
+  @@map("criterion_assessments")
+}
+
+/// Every solution status change (E.2). History is never overwritten.
+model SolutionStatusEvent {
+  id         String          @id @default(cuid())
+  solutionId String
+  from       SolutionStatus?
+  to         SolutionStatus
+  actorId    String?
+  note       String?
+  createdAt  DateTime        @default(now())
+
+  solution Solution @relation(fields: [solutionId], references: [id], onDelete: Cascade)
+  actor    User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([solutionId, createdAt])
+  @@map("solution_status_events")
 }

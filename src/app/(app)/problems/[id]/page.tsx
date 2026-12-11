@@ -9,6 +9,9 @@ import { Discussion } from "@/components/workspace/discussion";
 import { ParticipationPanel } from "@/components/workspace/participation-panel";
 import { ActivityTimeline, Clarifications, ParticipantList } from "@/components/workspace/workspace-sections";
 import { getWorkspace } from "@/modules/workspace/queries";
+import { SolutionsTab } from "@/components/solutions/solutions-tab";
+import { listProblemSolutions } from "@/modules/solutions/queries";
+import { ACCEPTING_STATUSES } from "@/modules/solutions/rules";
 import { WORKSPACE_OPEN_STATUSES } from "@/modules/workspace/rules";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Alert, Skeleton } from "@/components/ui/states";
@@ -59,7 +62,9 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
 
   const isPublic = PUBLIC_STATUSES.includes(problem.status);
   const joinable = WORKSPACE_OPEN_STATUSES.includes(problem.status);
-  const workspace = isPublic ? await getWorkspace(problem, user) : null;
+  const [workspace, solutions] = isPublic
+    ? await Promise.all([getWorkspace(problem, user), listProblemSolutions(problem.id, user)])
+    : [null, []];
   const tab = typeof query.tab === "string" && ["overview", "solutions", "discussion", "resources", "activity"].includes(query.tab) ? query.tab : "overview";
   const canDownload = Boolean(user?.emailVerified);
 
@@ -113,7 +118,19 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
           {
             id: "solutions",
             label: "Solutions",
-            content: <p className="py-10 text-center text-sm text-muted">Submitting and reviewing solutions arrives in Phase 5 of the build.</p>,
+            count: problem.solutionCount,
+            content: isPublic ? (
+              <SolutionsTab
+                problemId={problem.id}
+                solutions={solutions}
+                viewer={user ? { id: user.id, verified: user.emailVerified } : null}
+                isCreator={problem.isCreator}
+                accepting={ACCEPTING_STATUSES.includes(problem.status)}
+                deadlinePassed={Boolean(problem.deadlineAt && problem.deadlineAt < new Date())}
+              />
+            ) : (
+              <p className="py-10 text-center text-sm text-muted">Solutions open once the problem is public.</p>
+            ),
           },
           {
             id: "discussion",

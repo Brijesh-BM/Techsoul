@@ -96,3 +96,22 @@ export function requirementsChangedEmail(
     html: layout({ heading: "Requirements updated", intro, actionLabel: "View the changes", actionUrl: url, outro }),
   };
 }
+
+/** Generic notification email (solutions, reviews, reminders). Plain and HTML parts, all text escaped. */
+export function noticeEmail(m: {
+  to: string;
+  subject: string;
+  heading: string;
+  intro: string;
+  actionLabel: string;
+  url: string;
+  outro?: string;
+}): EmailMessage {
+  const outro = m.outro ?? "You can change which emails you receive in Settings.";
+  return {
+    to: m.to,
+    subject: m.subject,
+    text: `${m.intro}\n\n${m.actionLabel}: ${m.url}\n\n${outro}`,
+    html: layout({ heading: m.heading, intro: m.intro, actionLabel: m.actionLabel, actionUrl: m.url, outro }),
+  };
+}

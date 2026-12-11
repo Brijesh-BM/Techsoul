@@ -9,8 +9,8 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 | 2 — Problem creation | ✅ Complete (10 Dec 2026) |
 | 3 — Discovery | ✅ Complete (11 Dec 2026) |
 | 4 — Workspace | ✅ Complete (11 Dec 2026) |
-| 5 — Solutions | Next |
-| 6 — Review | — |
+| 5 — Solutions | ✅ Complete (11 Dec 2026) |
+| 6 — Review | Next |
 | 7 — Notifications, dashboards, reputation | — |
 | 8 — Admin & security | — |
 
@@ -331,3 +331,54 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 - **Solutions-related rules** ("Requirements updated after submissions", reviewing against the submitted revision) arrive with solutions in Phases 5–6. Revisions are already recorded for them.
 - **Interested users are shown only as a count**, not by name. Only people working are listed publicly.
 - **Known upstream warning:** Prisma 7.10.1 (latest) runs some internal queries in parallel on a transaction connection, and pg 8.23 logs a deprecation warning about it. It is harmless on pg 8, which `package.json` pins with `^8`; re-check when Prisma updates.
+
+---
+
+## Phase 5 — Solutions ✅
+
+**Completion condition (v1 §24):** solvers can submit structured, multi-artifact, versioned solutions.
+
+### Delivered
+- **Solution editor (D.5, v1 §9.2):**
+  - Content: title, summary, Markdown explanation (approach, decisions, limitations), and run/reproduction instructions (required for Complete Implementation).
+  - A **criteria self-check** (Met / Partially / Not met plus a note for every acceptance criterion), an **AI-use disclosure** (none / assisted / substantially generated) and a **license for acceptance** (MIT default; CC BY 4.0, Apache-2.0 or the creator-only license), each explained in plain words.
+  - A live **submission checklist** using the same rules the server enforces. Evidence, or a reason why there is none, is required for Technical Solution and Complete Implementation; deliverables are required for Complete Implementation.
+  - The draft autosaves and is private to the solver.
+  - Starting a solution also marks the solver as working (D.4).
+- **Artifacts (v1 §9.1–9.3):**
+  - **Uploads** (25 MB per file, 100 MB per version), **external links** and **code snippets** with a language.
+  - Nine artifact families; any artifact can be marked as **evidence**.
+  - Uploads share one validation path with problem resources (`src/modules/files/upload.ts`), including a malware-scan hook.
+- **Submitting (D.5):**
+  - Status becomes Submitted, with the server timestamp, the requirement revision answered and the terms version stored (E.3, E.6).
+  - The problem moves to Under review (E.1), the activity is recorded, and the creator gets an email.
+  - Daily limits by trust level (E.8).
+- **Sealed visibility (E.6):**
+  - Contents (all versions, artifacts, downloads) are visible only to the solver, the problem creator and staff.
+  - Everyone else sees a stub: solver, title, date, status and artifact count.
+  - Drafts are the solver's only. Published solutions (Phase 6) become public.
+- **Versions (v1 §9.4, D.7):**
+  - Submitted versions are read-only.
+  - **Create revision** copies the latest version into an editable draft, keeping artifacts and self-check, and needs a change note.
+  - A version picker shows every version.
+- **Status machine (E.2)** as a tested transition table, with every change written to `SolutionStatusEvent` and shown as a status history.
+- **Withdraw** at any time before acceptance; discarding a never-submitted draft deletes it and its files.
+- **Pages:**
+  - The workspace **Solutions** tab: your own solution, solution cards, and the self-check summary for the creator.
+  - `/solutions/[id]` (detail) and `/solutions/[id]/edit` (editor).
+  - **My Solutions**: needs attention, waiting for review, finished.
+- **Notifications groundwork:** one `notify()` entry point (email for now; Phase 7 adds in-app).
+- **Database:** migration `solutions` adds License (seeded: MIT, CC-BY-4.0, Apache-2.0, CREATOR-ONLY), Solution, SolutionVersion, SolutionArtifact, CriterionAssessment and SolutionStatusEvent. Criterion text is copied into assessments, so later requirement edits never rewrite history.
+
+### Verified
+- 105 unit tests, including the E.2 transition table and the submission checklist. Lint, typecheck and build are clean.
+- 12 Playwright tests, all passing. The new solutions test checks:
+  - Start → private draft and autosave.
+  - Snippet, link and evidence upload; a renamed `.exe` is refused.
+  - The checklist gates submitting, and the confirmation is required.
+  - Submit → Under review, with an email to the creator.
+  - Sealed visibility: another user sees a stub and a 404 on the solution and its file; the creator sees the self-check and downloads.
+  - Withdraw, with the status history.
+
+### Notes
+- One solution per solver per problem; improvements are new versions of it. Many solvers can each submit their own (v1 §8.3).
