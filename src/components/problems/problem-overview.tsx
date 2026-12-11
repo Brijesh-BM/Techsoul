@@ -24,9 +24,12 @@ export function ProblemOverview({
   problem,
   canDownload,
   trackRecord,
+  afterCriteria,
 }: {
   problem: ProblemView;
   canDownload: boolean;
+  /** Rendered after the acceptance criteria — pinned clarifications (Blueprint D.4). */
+  afterCriteria?: ReactNode;
   /** Creator track record (Blueprint C2); omitted in the creator's own preview. */
   trackRecord?: TrackRecord;
 }) {
@@ -150,43 +153,10 @@ export function ProblemOverview({
         )}
       </Section>
 
+      {afterCriteria}
+
       <Section title="Resources">
-        {problem.resources.length ? (
-          <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
-            {problem.resources.map((r) => (
-              <li key={r.id} className="flex items-center gap-3 px-3 py-2.5">
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-medium">{r.label}</span>
-                  <span className="truncate text-xs text-muted">
-                    {RESOURCE_KIND_LABELS[r.kind]}
-                    {r.file ? ` · ${r.file.originalName} · ${formatBytes(r.file.size)}` : r.url ? ` · ${new URL(r.url).hostname}` : ""}
-                  </span>
-                  {r.file && mayExecuteCode(r.file.extension) && (
-                    <span className="mt-0.5 flex items-center gap-1 text-xs text-warning">
-                      <TriangleAlert className="size-3" aria-hidden /> Pickle-based file: it may execute code when loaded. Open only in a sandbox.
-                    </span>
-                  )}
-                </div>
-                {r.file ? (
-                  canDownload && r.file.scanStatus !== "FLAGGED" ? (
-                    <a href={`/api/files/${r.file.id}`} className="inline-flex items-center gap-1.5 text-[13px] font-medium hover:underline" rel="nofollow">
-                      <Download className="size-3.5" aria-hidden /> Download
-                    </a>
-                  ) : null
-                ) : r.url ? (
-                  <a href={r.url} target="_blank" rel="nofollow noopener noreferrer ugc" className="inline-flex items-center gap-1.5 text-[13px] font-medium hover:underline">
-                    <ExternalLink className="size-3.5" aria-hidden /> Open
-                  </a>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted">No resources attached.</p>
-        )}
-        {!canDownload && problem.resources.some((r) => r.file) && (
-          <p className="mt-2 text-[13px] text-muted">Downloading files requires a signed-in account with a verified email.</p>
-        )}
+        <ResourceList resources={problem.resources} canDownload={canDownload} />
       </Section>
     </article>
   );
@@ -225,4 +195,51 @@ function Prose({ children, mono }: { children: ReactNode; mono?: boolean }) {
 
 function Empty() {
   return <span className="text-sm text-subtle">Not provided yet.</span>;
+}
+
+/**
+ * Creator-supplied resources (v1 §8.6), clearly separate from solver deliverables. File downloads
+ * require a verified account and go through an authorization check (Blueprint E.6, E.9).
+ */
+export function ResourceList({ resources, canDownload }: { resources: ProblemView["resources"]; canDownload: boolean }) {
+  return (
+    <>
+      {resources.length ? (
+        <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+          {resources.map((r) => (
+            <li key={r.id} className="flex items-center gap-3 px-3 py-2.5">
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-sm font-medium">{r.label}</span>
+                <span className="truncate text-xs text-muted">
+                  {RESOURCE_KIND_LABELS[r.kind]}
+                  {r.file ? ` · ${r.file.originalName} · ${formatBytes(r.file.size)}` : r.url ? ` · ${new URL(r.url).hostname}` : ""}
+                </span>
+                {r.file && mayExecuteCode(r.file.extension) && (
+                  <span className="mt-0.5 flex items-center gap-1 text-xs text-warning">
+                    <TriangleAlert className="size-3" aria-hidden /> Pickle-based file: it may execute code when loaded. Open only in a sandbox.
+                  </span>
+                )}
+              </div>
+              {r.file ? (
+                canDownload && r.file.scanStatus !== "FLAGGED" ? (
+                  <a href={`/api/files/${r.file.id}`} className="inline-flex items-center gap-1.5 text-[13px] font-medium hover:underline" rel="nofollow">
+                    <Download className="size-3.5" aria-hidden /> Download
+                  </a>
+                ) : null
+              ) : r.url ? (
+                <a href={r.url} target="_blank" rel="nofollow noopener noreferrer ugc" className="inline-flex items-center gap-1.5 text-[13px] font-medium hover:underline">
+                  <ExternalLink className="size-3.5" aria-hidden /> Open
+                </a>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted">No resources attached.</p>
+      )}
+      {!canDownload && resources.some((r) => r.file) && (
+        <p className="mt-2 text-[13px] text-muted">Downloading files requires a signed-in account with a verified email.</p>
+      )}
+    </>
+  );
 }

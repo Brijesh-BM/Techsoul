@@ -71,10 +71,10 @@ src/
   components/
     ui/                   Design-system primitives (button, form, badge, card, tabs, dialog, states…)
     layout/               App shell, navigation, logo
-    auth/, profile/, problems/, discovery/, settings/, forms/   Feature components
+    auth/, profile/, problems/, workspace/, discovery/, settings/, forms/   Feature components
   config/                 Site and navigation configuration
   lib/                    env validation, db client, helpers
-  modules/<name>/         Domain modules (service layer): auth, profiles, problems, discovery, bookmarks, files, email, rate-limit, taxonomy, audit, system
+  modules/<name>/         Domain modules (service layer): auth, profiles, problems, workspace, discovery, bookmarks, files, email, rate-limit, taxonomy, audit, system
   generated/prisma/       Generated Prisma client (git-ignored)
 e2e/                      Playwright end-to-end tests
 tests/                    Test stubs

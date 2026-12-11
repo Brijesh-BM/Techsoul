@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export type TabItem = {
@@ -20,16 +20,34 @@ export function Tabs({
   defaultTab,
   className,
   label,
+  urlParam,
 }: {
   items: TabItem[];
   defaultTab?: string;
   className?: string;
+  /** If set, the active tab is mirrored into this URL query parameter so it can be linked. */
+  urlParam?: string;
   /** Accessible name for the tab list. */
   label: string;
 }) {
   const baseId = useId();
-  const [active, setActive] = useState(defaultTab ?? items[0]?.id);
+  const [active, setActiveState] = useState(defaultTab ?? items[0]?.id);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  // Follow the URL when it changes (e.g. a link to ?tab=discussion on the same page).
+  useEffect(() => {
+    if (defaultTab) setActiveState(defaultTab); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [defaultTab]);
+
+  function setActive(id: string) {
+    setActiveState(id);
+    if (urlParam) {
+      const url = new URL(window.location.href);
+      if (id === items[0]?.id) url.searchParams.delete(urlParam);
+      else url.searchParams.set(urlParam, id);
+      window.history.replaceState(window.history.state, "", url);
+    }
+  }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const index = items.findIndex((item) => item.id === active);

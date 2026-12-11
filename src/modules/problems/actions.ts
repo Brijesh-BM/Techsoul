@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { env } from "@/lib/env";
 import { db } from "@/lib/db";
@@ -14,6 +15,7 @@ import { sendEmail } from "@/modules/email/mailer";
 import { problemApprovedEmail, problemReturnedEmail } from "@/modules/email/templates";
 import { deleteObject } from "@/modules/files/storage";
 import { consumeRateLimit, formatRetryAfter } from "@/modules/rate-limit/service";
+import { notifyRequirementsChanged } from "@/modules/workspace/notify";
 import { LIMITS, MODERATION_PLACEHOLDER, requiresAuthorization, type WizardStep } from "./constants";
 import { evaluateProblem } from "./quality";
 import {
@@ -378,7 +380,8 @@ export async function updateLiveProblemAction(_prev: FormState, formData: FormDa
       data: { problemId: problem.id, actorId: user.id, type: "PROBLEM_UPDATED", data: { revision: number, summary: summary.data, fields: changes }, createdAt: now },
     }),
   ]);
-  // Notifying participants about requirement changes arrives with participation (Phase 4).
+  // Tell people following the problem what changed (Blueprint D.4), after the response is sent.
+  after(() => notifyRequirementsChanged(problem.id, number, summary.data, user.id));
   revalidateProblem(problem.id);
   redirect(`/problems/${problem.id}?updated=${number}`);
 }

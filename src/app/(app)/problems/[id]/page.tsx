@@ -4,7 +4,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ModerationPanel } from "@/components/problems/moderation-panel";
-import { ProblemOverview } from "@/components/problems/problem-overview";
+import { ProblemOverview, ResourceList } from "@/components/problems/problem-overview";
+import { Discussion } from "@/components/workspace/discussion";
+import { ParticipationPanel } from "@/components/workspace/participation-panel";
+import { ActivityTimeline, Clarifications, ParticipantList } from "@/components/workspace/workspace-sections";
+import { getWorkspace } from "@/modules/workspace/queries";
+import { WORKSPACE_OPEN_STATUSES } from "@/modules/workspace/rules";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Alert, Skeleton } from "@/components/ui/states";
 import { Tabs } from "@/components/ui/tabs";
@@ -52,11 +57,11 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
     user ? isBookmarked(user.id, problem.id) : false,
   ]);
 
-  const later = (what: string, phase: number) => (
-    <p className="py-10 text-center text-sm text-muted">
-      {what} arrive in Phase {phase} of the build.
-    </p>
-  );
+  const isPublic = PUBLIC_STATUSES.includes(problem.status);
+  const joinable = WORKSPACE_OPEN_STATUSES.includes(problem.status);
+  const workspace = isPublic ? await getWorkspace(problem, user) : null;
+  const tab = typeof query.tab === "string" && ["overview", "solutions", "discussion", "resources", "activity"].includes(query.tab) ? query.tab : "overview";
+  const canDownload = Boolean(user?.emailVerified);
 
   return (
     <>
@@ -64,14 +69,8 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
       {problem.status === "PENDING_REVIEW" && problem.viewerIsModerator && !problem.isCreator && <ModerationPanel problemId={problem.id} />}
 
       <div className="flex justify-end gap-2">
-        {PUBLIC_STATUSES.includes(problem.status) && (
-          <BookmarkButton
-            problemId={problem.id}
-            initial={saved}
-            signedIn={Boolean(user)}
-            returnTo={`/problems/${problem.id}`}
-            withLabel
-          />
+        {isPublic && (
+          <BookmarkButton problemId={problem.id} initial={saved} signedIn={Boolean(user)} returnTo={`/problems/${problem.id}`} withLabel />
         )}
         {problem.isCreator && ACTIVE_STATUSES.includes(problem.status) && (
           <ButtonLink href={`/problems/${problem.id}/edit`} variant="secondary" size="sm">
@@ -80,13 +79,74 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
         )}
       </div>
 
+      {workspace && (
+        <ParticipationPanel
+          problemId={problem.id}
+          workingCount={workspace.working.length}
+          interestedCount={workspace.interestedCount}
+          participation={workspace.viewerParticipation}
+          viewer={!user ? "anonymous" : problem.isCreator ? "creator" : !user.emailVerified ? "unverified" : "member"}
+          joinable={joinable}
+        />
+      )}
+
       <Tabs
         label="Problem workspace"
+        defaultTab={tab}
+        urlParam="tab"
         items={[
-          { id: "overview", label: "Overview", content: <div className="pt-6"><ProblemOverview problem={problem} canDownload={Boolean(user?.emailVerified)} trackRecord={trackRecord} /></div> },
-          { id: "solutions", label: "Solutions", content: later("Solutions", 5) },
-          { id: "discussion", label: "Discussion", content: later("Discussions and clarifications", 4) },
-          { id: "activity", label: "Activity", content: later("The activity timeline and participants", 4) },
+          {
+            id: "overview",
+            label: "Overview",
+            content: (
+              <div className="flex flex-col gap-8 pt-6">
+                <ProblemOverview
+                  problem={problem}
+                  canDownload={canDownload}
+                  trackRecord={trackRecord}
+                  afterCriteria={workspace && workspace.clarifications.length > 0 ? <Clarifications items={workspace.clarifications} mentions={workspace.knownMentions} /> : null}
+                />
+                {workspace && <ParticipantList working={workspace.working} isCreator={problem.isCreator} />}
+              </div>
+            ),
+          },
+          {
+            id: "solutions",
+            label: "Solutions",
+            content: <p className="py-10 text-center text-sm text-muted">Submitting and reviewing solutions arrives in Phase 5 of the build.</p>,
+          },
+          {
+            id: "discussion",
+            label: "Discussion",
+            count: workspace?.commentCount,
+            content: workspace ? (
+              <Discussion
+                problemId={problem.id}
+                creatorId={problem.creatorId}
+                workspace={workspace}
+                viewer={user ? { id: user.id, verified: user.emailVerified } : null}
+                open={joinable}
+              />
+            ) : (
+              <p className="py-10 text-center text-sm text-muted">Discussion opens once the problem is public.</p>
+            ),
+          },
+          {
+            id: "resources",
+            label: "Resources",
+            count: problem.resources.length,
+            content: (
+              <div className="flex flex-col gap-3 pt-6">
+                <p className="text-[13px] text-muted">Supplied by the problem creator. Solver deliverables are part of solutions, not resources.</p>
+                <ResourceList resources={problem.resources} canDownload={canDownload} />
+              </div>
+            ),
+          },
+          {
+            id: "activity",
+            label: "Activity",
+            content: workspace ? <ActivityTimeline items={workspace.activities} /> : <p className="py-10 text-center text-sm text-muted">No public activity yet.</p>,
+          },
         ]}
       />
     </>

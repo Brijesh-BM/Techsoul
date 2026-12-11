@@ -8,8 +8,8 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 | 1 — Auth & Profiles | ✅ Complete (10 Dec 2026) |
 | 2 — Problem creation | ✅ Complete (10 Dec 2026) |
 | 3 — Discovery | ✅ Complete (11 Dec 2026) |
-| 4 — Workspace | Next |
-| 5 — Solutions | — |
+| 4 — Workspace | ✅ Complete (11 Dec 2026) |
+| 5 — Solutions | Next |
 | 6 — Review | — |
 | 7 — Notifications, dashboards, reputation | — |
 | 8 — Admin & security | — |
@@ -272,3 +272,62 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 - **Track record:** median time to first review isn't shown yet (it needs reviews, Phase 6). The acceptance rate counts resolved problems against problems closed without a solution.
 - **Metadata streaming:** Next.js 16 streams page metadata into the body for browsers and JavaScript-running crawlers such as Googlebot. HTML-only bots (link previews) get it in `<head>`. This is the framework's documented default; the test checks both.
 - "Matching your skills" recommendations and "Recently active" on Home belong to the dashboards (Phase 7).
+
+---
+
+## Phase 4 — Workspace ✅
+
+**Completion condition (v1 §24):** each problem has a usable workspace with participation, discussion, resources and an activity history.
+
+### Delivered
+- **Workspace tabs (v1 §8.1):** Overview · Solutions · Discussion · Resources · Activity.
+  - Linkable with `?tab=`; the active tab is kept in the URL.
+  - The Solutions tab says it arrives in Phase 5.
+- **Participation (v1 §8.3, D.4):**
+  - **"I'm interested"** follows the problem and its updates without counting as working.
+  - **"Start working"** declares a non-exclusive attempt with an optional estimated delivery date and a planned-approach note that **only the creator sees**.
+  - Participants can update their plan, **stop working** (they keep following) or unfollow. Rows are never deleted.
+  - The panel shows "N people working · M interested"; the Overview lists who is working, with start date and estimate.
+  - **Status rule (E.1):** the first attempt moves the problem from Open to In progress, and it returns to Open when nobody is working any more.
+  - **Inactivity (D.4):** 21 days without activity (comments count) drops an attempt from the working count, never deleting it. The solver sees an "I'm still working" button.
+  - A solver whose problem changed after they started sees "The requirements changed since you started".
+- **Discussion (v1 §8.5):**
+  - Comments, **questions** and **suggestions**, with one level of replies.
+  - Markdown, rendered safely as in Phase 2.
+  - **@mentions** link to profiles, only for people who exist and never inside code.
+  - Authors can edit (marked "edited") and delete their own comments. Deleted comments disappear, or leave a "deleted" placeholder when they have replies.
+  - "Creator" and "Working" badges on authors.
+  - A verified account is required (E.8), with 20 comments a day at trust level 1 and more at higher levels.
+- **Clarifications (D.4, E.3):**
+  - The creator can **pin any comment as a clarification**. It appears on the Overview under "Clarifications" and **becomes part of the requirements**: pinning or unpinning creates a new revision, since the revision snapshot now includes clarifications.
+  - Pinned comments can't be edited or deleted.
+- **Notifying followers (D.4):** when requirements change (live edit, pin, unpin), everyone interested or working gets a "Requirements updated" email with the change summary. Emails are sent after the response, so the creator isn't kept waiting. This was deferred from Phase 2 and is now done.
+- **Resources tab (v1 §8.6):** creator resources, separate from solver deliverables. Downloads keep the Phase 2 rules.
+- **Activity timeline (v1 §8.7):** published, requirements updated (with revision and summary), started and stopped working, discussion started (with excerpt), clarification pinned and unpinned.
+- **Counters:** participant and comment counts are kept exact in the same transaction, so Explore cards and the "most discussed" sort now show real numbers.
+- **Database:** migration `workspace` adds `WorkspaceParticipant`, `Comment`, `Clarification` and five activity types.
+
+### Verified
+- `npm run lint`, `npm run typecheck` and `npm test` (98 unit tests) pass, and `npm run build` succeeds.
+- `npm run test:e2e`: 11 Playwright tests in Edge, all passing. The new workspace test uses four users (creator, two solvers, a visitor) and checks:
+  - Signed-out prompts and tab URLs.
+  - Interested → working with an ETA and a private plan; OPEN → IN_PROGRESS; two people working at once.
+  - The plan is visible to the creator only.
+  - A question with a mention; HTML in a comment is not rendered.
+  - Creator reply, then pin: revision 2, the Clarifications section, "Requirements updated" emails to both solvers but not the creator, and the "changed since you started" notice.
+  - Edit and delete; pinned comments are locked.
+  - Stop working → back to Open; unpin → revision 3.
+  - Timeline entries and card counters.
+- Visual check of discussion, creator overview, the solver view, the activity tab and mobile.
+- **Bugs found and fixed:**
+  - Deleting a comment left its text in the public timeline excerpt. Deletes now scrub it and edits update it.
+  - Excerpts stripped underscores from identifiers (`plan_cache_mode` became "plancachemode").
+  - A parallel-query pattern inside transactions; queries now run sequentially.
+
+### Deviations and notes
+- **Deferred to Phase 7 (notifications and jobs):**
+  - In-app notifications, mention notifications, and reply notifications.
+  - The 14-day inactivity **reminder**, which needs the background job runner. Inactivity itself already applies, because it is computed from the last activity time.
+- **Solutions-related rules** ("Requirements updated after submissions", reviewing against the submitted revision) arrive with solutions in Phases 5–6. Revisions are already recorded for them.
+- **Interested users are shown only as a count**, not by name. Only people working are listed publicly.
+- **Known upstream warning:** Prisma 7.10.1 (latest) runs some internal queries in parallel on a transaction connection, and pg 8.23 logs a deprecation warning about it. It is harmless on pg 8, which `package.json` pins with `^8`; re-check when Prisma updates.

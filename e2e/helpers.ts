@@ -12,6 +12,8 @@ export function makeUser(prefix: string, displayName: string): TestUser {
 
 /** Sign up (which signs in), verify the email through Mailpit, and skip onboarding. */
 export async function signUpVerified(page: Page, user: TestUser) {
+  // All test accounts come from one local IP; the 5-per-hour sign-up limit is per IP.
+  await clearRateLimits("signup:ip:");
   await page.goto("/signup");
   await page.locator("#displayName").fill(user.displayName);
   await page.locator("#username").fill(user.username);

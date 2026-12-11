@@ -78,3 +78,21 @@ export function problemReturnedEmail(to: string, name: string, title: string, no
     html: layout({ heading: "Needs a little clarification", intro, actionLabel: "Edit problem", actionUrl: url, outro }),
   };
 }
+
+export function requirementsChangedEmail(
+  to: string,
+  name: string,
+  title: string,
+  revision: number,
+  summary: string,
+  url: string,
+): EmailMessage {
+  const intro = `Hi ${name}, the requirements of "${title}", which you are following, changed (revision ${revision}): ${summary}`;
+  const outro = "Check the updated requirements before you submit. You get this email because you are interested in or working on this problem.";
+  return {
+    to,
+    subject: `Requirements updated: ${title}`,
+    text: `${intro}\n\nView the problem: ${url}\n\n${outro}`,
+    html: layout({ heading: "Requirements updated", intro, actionLabel: "View the changes", actionUrl: url, outro }),
+  };
+}

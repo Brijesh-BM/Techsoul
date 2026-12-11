@@ -168,20 +168,23 @@ model User {
   createdAt             DateTime   @default(now())
   updatedAt             DateTime   @updatedAt
 
-  profile            UserProfile?
-  sessions           Session[]
-  emailVerifications EmailVerificationToken[]
-  passwordResets     PasswordResetToken[]
-  domains            UserDomain[]
-  technologies       UserTechnology[]
-  skills             UserSkill[]
-  auditLogs          AuditLog[]
-  problems           Problem[]                @relation("ProblemCreator")
-  problemRevisions   ProblemRevision[]        @relation("ProblemRevisionAuthor")
-  problemActivities  ProblemActivity[]        @relation("ProblemActivityActor")
-  moderations        ProblemModeration[]      @relation("ProblemModerator")
-  files              FileObject[]             @relation("FileOwner")
-  bookmarks          Bookmark[]
+  profile              UserProfile?
+  sessions             Session[]
+  emailVerifications   EmailVerificationToken[]
+  passwordResets       PasswordResetToken[]
+  domains              UserDomain[]
+  technologies         UserTechnology[]
+  skills               UserSkill[]
+  auditLogs            AuditLog[]
+  problems             Problem[]                @relation("ProblemCreator")
+  problemRevisions     ProblemRevision[]        @relation("ProblemRevisionAuthor")
+  problemActivities    ProblemActivity[]        @relation("ProblemActivityActor")
+  moderations          ProblemModeration[]      @relation("ProblemModerator")
+  files                FileObject[]             @relation("FileOwner")
+  bookmarks            Bookmark[]
+  participations       WorkspaceParticipant[]
+  comments             Comment[]                @relation("CommentAuthor")
+  pinnedClarifications Clarification[]          @relation("ClarificationPinnedBy")
 
   @@map("users")
 }
@@ -412,17 +415,20 @@ model Problem {
   /// (see the migration). Read-only for the application.
   searchVector Unsupported("tsvector")? @default(dbgenerated())
 
-  creator      User                  @relation("ProblemCreator", fields: [creatorId], references: [id], onDelete: Restrict)
-  category     Category              @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  domain       Domain                @relation(fields: [domainId], references: [id], onDelete: Restrict)
-  template     ProblemTemplate?      @relation(fields: [templateId], references: [id], onDelete: SetNull)
-  technologies ProblemTechnology[]
-  criteria     AcceptanceCriterion[]
-  resources    ProblemResource[]
-  revisions    ProblemRevision[]
-  activities   ProblemActivity[]
-  moderations  ProblemModeration[]
-  bookmarks    Bookmark[]
+  creator        User                   @relation("ProblemCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  category       Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  domain         Domain                 @relation(fields: [domainId], references: [id], onDelete: Restrict)
+  template       ProblemTemplate?       @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  technologies   ProblemTechnology[]
+  criteria       AcceptanceCriterion[]
+  resources      ProblemResource[]
+  revisions      ProblemRevision[]
+  activities     ProblemActivity[]
+  moderations    ProblemModeration[]
+  bookmarks      Bookmark[]
+  participants   WorkspaceParticipant[]
+  comments       Comment[]
+  clarifications Clarification[]
 
   @@index([creatorId, status])
   @@index([status, publishedAt])
@@ -502,6 +508,11 @@ model ProblemRevision {
 enum ProblemActivityType {
   PROBLEM_CREATED
   PROBLEM_UPDATED
+  PARTICIPANT_STARTED
+  PARTICIPANT_LEFT
+  DISCUSSION_STARTED
+  CLARIFICATION_PINNED
+  CLARIFICATION_UNPINNED
 }
 
 /// Public activity timeline of a problem (v1 §8.7). Phase 4 adds more event types.
@@ -623,4 +634,91 @@ model Bookmark {
   @@index([userId, createdAt])
   @@index([problemId])
   @@map("bookmarks")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Workspace (Phase 4 — v1 §8, Blueprint D.4, E.4)
+// ─────────────────────────────────────────────────────────────
+
+enum ParticipationKind {
+  /// Follows the problem and receives updates; not an attempt (D.4).
+  INTERESTED
+  /// Declared an attempt. Non-exclusive: many people can work at once (v1 §8.3).
+  WORKING
+}
+
+/// One row per user and problem. Leaving sets leftAt; rows are never deleted (D.4).
+model WorkspaceParticipant {
+  id             String            @id @default(cuid())
+  problemId      String
+  userId         String
+  kind           ParticipationKind
+  /// Optional estimated delivery date (WORKING only).
+  etaAt          DateTime?
+  /// Planned approach, visible to the problem creator only (D.4).
+  planNote       String?
+  startedAt      DateTime?
+  /// Comments, draft saves and submissions keep an attempt active; 21 days without → inactive (D.4).
+  lastActivityAt DateTime          @default(now())
+  leftAt         DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([problemId, userId])
+  @@index([problemId, kind, leftAt])
+  @@index([userId, leftAt])
+  @@map("workspace_participants")
+}
+
+enum CommentKind {
+  COMMENT
+  QUESTION
+  SUGGESTION
+}
+
+/// Discussion (v1 §8.5): separate from formal solutions. One level of replies.
+model Comment {
+  id        String      @id @default(cuid())
+  problemId String
+  authorId  String
+  parentId  String?
+  kind      CommentKind @default(COMMENT)
+  /// Markdown. Emptied when deleted (the row stays so replies keep their context).
+  body      String
+  editedAt  DateTime?
+  deletedAt DateTime?
+  createdAt DateTime    @default(now())
+
+  problem       Problem        @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  author        User           @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  parent        Comment?       @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies       Comment[]      @relation("CommentReplies")
+  clarification Clarification?
+
+  @@index([problemId, createdAt])
+  @@index([parentId])
+  @@index([authorId, createdAt])
+  @@map("comments")
+}
+
+/// A comment the creator pinned as part of the requirements (D.4, E.3). Unpinning keeps the row.
+model Clarification {
+  id         String    @id @default(cuid())
+  problemId  String
+  commentId  String    @unique
+  pinnedById String?
+  /// Problem revision created by pinning.
+  revision   Int
+  createdAt  DateTime  @default(now())
+  unpinnedAt DateTime?
+
+  problem  Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  comment  Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  pinnedBy User?   @relation("ClarificationPinnedBy", fields: [pinnedById], references: [id], onDelete: SetNull)
+
+  @@index([problemId, unpinnedAt])
+  @@map("clarifications")
 }

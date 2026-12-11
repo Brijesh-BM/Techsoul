@@ -19,6 +19,12 @@ export const problemEditInclude = {
     orderBy: [{ order: "asc" }, { createdAt: "asc" }],
     include: { file: { select: { id: true, originalName: true, extension: true, size: true, scanStatus: true } } },
   },
+  // Pinned clarifications are part of the requirements (Blueprint D.4, E.3).
+  clarifications: {
+    where: { unpinnedAt: null },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, comment: { select: { body: true } } },
+  },
 } satisfies Prisma.ProblemInclude;
 
 export type EditableProblem = Prisma.ProblemGetPayload<{ include: typeof problemEditInclude }>;
@@ -102,6 +108,7 @@ export function snapshotOf(problem: EditableProblem) {
     helpLevel: problem.helpLevel,
     deadlineAt: problem.deadlineAt?.toISOString() ?? null,
     criteria: problem.criteria.map((c) => c.text),
+    clarifications: problem.clarifications.map((c) => c.comment.body),
   };
 }
 
@@ -174,4 +181,28 @@ export async function resourceBytes(problemId: string): Promise<number> {
     _sum: { size: true },
   });
   return result._sum.size ?? 0;
+}
+
+/**
+ * Records a requirement change (Blueprint E.3): reloads the problem inside the transaction,
+ * stores revision N+1 with its snapshot and an activity entry. Returns the new number.
+ */
+export async function createRevision(
+  tx: Prisma.TransactionClient,
+  problemId: string,
+  authorId: string,
+  changeSummary: string,
+  activity: { type: "PROBLEM_UPDATED" | "CLARIFICATION_PINNED" | "CLARIFICATION_UNPINNED"; data?: Prisma.InputJsonObject },
+): Promise<number> {
+  const problem = await tx.problem.findUniqueOrThrow({ where: { id: problemId }, include: problemEditInclude });
+  const number = problem.currentRevision + 1;
+  const now = new Date();
+  await tx.problem.update({ where: { id: problemId }, data: { currentRevision: number, revisedAt: now, lastActivityAt: now } });
+  await tx.problemRevision.create({
+    data: { problemId, number, authorId, changeSummary, snapshot: snapshotOf(problem) as Prisma.InputJsonValue },
+  });
+  await tx.problemActivity.create({
+    data: { problemId, actorId: authorId, type: activity.type, data: { revision: number, summary: changeSummary, ...activity.data }, createdAt: now },
+  });
+  return number;
 }

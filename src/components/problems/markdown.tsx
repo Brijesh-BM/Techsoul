@@ -1,6 +1,7 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/cn";
+import { splitMentions } from "@/modules/workspace/rules";
 
 /**
  * Renders user-written Markdown safely: raw HTML is never rendered (react-markdown escapes it),
@@ -8,7 +9,12 @@ import { cn } from "@/lib/cn";
  * Images are shown as links, so a problem can't load third-party trackers.
  */
 const components: Components = {
-  a: ({ href, children }) => (
+  a: ({ href, children }) =>
+    href?.startsWith("/u/") ? (
+      <a href={href} className="font-medium text-foreground hover:underline">
+        {children}
+      </a>
+    ) : (
     <a href={href} target="_blank" rel="nofollow noopener noreferrer ugc" className="text-foreground underline underline-offset-2 hover:text-accent">
       {children}
     </a>
@@ -48,13 +54,41 @@ const components: Components = {
   hr: () => <hr className="my-5 border-border" />,
 };
 
-const SAFE_URL = /^(https?:|mailto:|#)/i;
+/** External links, mail, anchors, and profile links created from @mentions. */
+const SAFE_URL = /^(https?:|mailto:|#|\/u\/[A-Za-z0-9_-]+$)/i;
 
-export function Markdown({ children, className }: { children: string; className?: string }) {
+type MdNode = { type: string; value?: string; url?: string; children?: MdNode[] };
+
+/**
+ * remark plugin: turns @username into a profile link for usernames in `known` (lowercase).
+ * Only plain text is touched — never code, inline code or existing links.
+ */
+function remarkMentions(known: Set<string>) {
+  return () => (tree: MdNode) => {
+    const walk = (node: MdNode) => {
+      if (!node.children || node.type === "link" || node.type === "linkReference") return;
+      node.children = node.children.flatMap((child) => {
+        if (child.type !== "text" || !child.value?.includes("@")) {
+          walk(child);
+          return [child];
+        }
+        return splitMentions(child.value, known).map((part) =>
+          "username" in part
+            ? { type: "link", url: `/u/${part.username}`, children: [{ type: "text", value: `@${part.username}` }] }
+            : { type: "text", value: part.text },
+        );
+      });
+    };
+    walk(tree);
+  };
+}
+
+export function Markdown({ children, className, mentions }: { children: string; className?: string; mentions?: string[] }) {
+  const plugins = mentions?.length ? [remarkGfm, remarkMentions(new Set(mentions))] : [remarkGfm];
   return (
     <div className={cn("text-sm leading-relaxed break-words text-foreground", className)}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={plugins}
         skipHtml
         urlTransform={(url) => (SAFE_URL.test(url.trim()) ? url : "")}
         components={components}

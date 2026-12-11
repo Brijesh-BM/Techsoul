@@ -146,13 +146,13 @@ test("post a problem → first-post moderation → public → edit with revision
     await expect(anon.getByRole("heading", { name: TITLE })).toBeVisible();
     await expect(anon.getByText("Open", { exact: true }).first()).toBeVisible();
     // Signed-out visitors see the resource but can't download it (E.6).
-    await expect(anon.getByText("Training log")).toBeVisible();
+    await expect(anon.getByRole("tabpanel", { name: "Overview" }).getByText("Training log")).toBeVisible();
     await expect(anon.getByRole("link", { name: "Download" })).toHaveCount(0);
   });
 
   await test.step("verified users download through a short-lived signed URL", async () => {
     await mod.goto(problemUrl);
-    const href = await mod.getByRole("link", { name: "Download" }).getAttribute("href");
+    const href = await mod.getByRole("tabpanel", { name: "Overview" }).getByRole("link", { name: "Download" }).getAttribute("href");
     const res = await mod.request.get(href!, { maxRedirects: 0 });
     expect(res.status()).toBe(303);
     const location = res.headers()["location"];
