@@ -181,6 +181,7 @@ model User {
   problemActivities  ProblemActivity[]        @relation("ProblemActivityActor")
   moderations        ProblemModeration[]      @relation("ProblemModerator")
   files              FileObject[]             @relation("FileOwner")
+  bookmarks          Bookmark[]
 
   @@map("users")
 }
@@ -395,6 +396,13 @@ model Problem {
   resolvedSolutionId   String?
   staleAt              DateTime?
   lastActivityAt       DateTime  @default(now())
+  /// When the requirements last changed (publish or a new revision). "Recently updated" sort.
+  revisedAt            DateTime?
+  /// Denormalized counters for cards and sorting (v1 §7.1, §7.4). Maintained by the phases that
+  /// create the counted things: participants and comments (Phase 4), solutions (Phase 5).
+  participantCount     Int       @default(0)
+  solutionCount        Int       @default(0)
+  commentCount         Int       @default(0)
   /// Number of the latest ProblemRevision (0 while never published).
   currentRevision      Int       @default(0)
   createdAt            DateTime  @default(now())
@@ -414,12 +422,15 @@ model Problem {
   revisions    ProblemRevision[]
   activities   ProblemActivity[]
   moderations  ProblemModeration[]
+  bookmarks    Bookmark[]
 
   @@index([creatorId, status])
   @@index([status, publishedAt])
   @@index([domainId, status])
   @@index([categoryId, status])
   @@index([searchVector], type: Gin)
+  @@index([status, lastActivityAt])
+  @@index([status, solutionCount, publishedAt])
   @@map("problems")
 }
 
@@ -593,4 +604,23 @@ model ProblemResource {
 
   @@index([problemId, order])
   @@map("problem_resources")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Discovery (Phase 3 — v1 §7, §16.1, Blueprint D.3)
+// ─────────────────────────────────────────────────────────────
+
+/// A saved problem. Not participation (v1 §16.1). Allowed from trust level 0 (E.8).
+model Bookmark {
+  userId    String
+  problemId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@id([userId, problemId])
+  @@index([userId, createdAt])
+  @@index([problemId])
+  @@map("bookmarks")
 }

@@ -10,6 +10,8 @@ import { DIFFICULTY_LABELS, EFFORT_LABELS, HELP_LEVELS, RESOURCE_KIND_LABELS } f
 import type { ProblemView } from "@/modules/problems/queries";
 import { avatarUrl } from "@/modules/profiles/avatar-url";
 import { Markdown } from "./markdown";
+import { TrackRecordChip } from "@/components/discovery/track-record-chip";
+import type { TrackRecord } from "@/modules/discovery/track-record";
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 export const formatDate = (d: Date) => dateFmt.format(d);
@@ -18,7 +20,16 @@ export const formatDate = (d: Date) => dateFmt.format(d);
  * The Overview of a problem (v1 §8.2), exactly as solvers see it. Also used as the
  * step-5 preview, so the creator reviews the real thing (Blueprint D.2).
  */
-export function ProblemOverview({ problem, canDownload }: { problem: ProblemView; canDownload: boolean }) {
+export function ProblemOverview({
+  problem,
+  canDownload,
+  trackRecord,
+}: {
+  problem: ProblemView;
+  canDownload: boolean;
+  /** Creator track record (Blueprint C2); omitted in the creator's own preview. */
+  trackRecord?: TrackRecord;
+}) {
   const name = problem.creator.profile?.displayName ?? problem.creator.username;
   const data = (problem.templateData ?? {}) as Record<string, unknown>;
   const details = problem.templateFields
@@ -65,6 +76,7 @@ export function ProblemOverview({ problem, canDownload }: { problem: ProblemView
             {problem.publishedAt && <> · {formatDate(problem.publishedAt)}</>}
             {problem.currentRevision > 1 && <> · updated (revision {problem.currentRevision})</>}
           </span>
+          {trackRecord && <TrackRecordChip record={trackRecord} />}
         </div>
       </header>
 

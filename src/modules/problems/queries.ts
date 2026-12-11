@@ -116,3 +116,22 @@ export async function findSimilarProblems(query: string, excludeId?: string): Pr
     ORDER BY ts_rank("searchVector", q) DESC, "publishedAt" DESC
     LIMIT 5`;
 }
+
+/** Title and summary of a public problem, for page metadata (Blueprint C16). Null if not public. */
+export async function getPublicProblemMeta(id: string) {
+  if (!id || id.length > 40) return null;
+  return db.problem.findFirst({
+    where: { id, status: { in: PUBLIC_STATUSES }, visibility: "PUBLIC" },
+    select: { title: true, summary: true, publishedAt: true, revisedAt: true },
+  });
+}
+
+/** Every public problem, for the sitemap (Blueprint C16). */
+export async function listPublicProblemsForSitemap() {
+  return db.problem.findMany({
+    where: { status: { in: PUBLIC_STATUSES }, visibility: "PUBLIC" },
+    orderBy: { publishedAt: "desc" },
+    select: { id: true, revisedAt: true, lastActivityAt: true },
+    take: 50_000,
+  });
+}

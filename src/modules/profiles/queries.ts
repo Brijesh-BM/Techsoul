@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { PUBLIC_STATUSES } from "@/modules/problems/constants";
 
 const technicalSelect = {
   domains: {
@@ -79,12 +80,13 @@ export async function listTechnologyOptions() {
 }
 
 /**
- * Platform activity for the profile (v1 §4.2). Problems and solutions don't exist until
- * Phases 2 and 5, so the counts are zero for now; this function is the single place to extend.
+ * Platform activity for the profile (v1 §4.2). Problems count public ones only; solutions and
+ * replies arrive in Phases 4–5. This function is the single place to extend.
  */
-export async function getActivitySummary(_userId: string) {
+export async function getActivitySummary(userId: string) {
+  const problemsCreated = await db.problem.count({ where: { creatorId: userId, status: { in: PUBLIC_STATUSES } } });
   return {
-    problemsCreated: 0,
+    problemsCreated,
     solutionsSubmitted: 0,
     acceptedSolutions: 0,
     discussionReplies: 0,

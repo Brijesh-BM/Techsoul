@@ -32,6 +32,8 @@ Useful URLs in development:
 | http://localhost:3000 | Landing page |
 | http://localhost:3000/signup | Create an account (the verification email appears in Mailpit) |
 | http://localhost:3000/home | Application home (requires sign-in) |
+| http://localhost:3000/explore | Explore: search, filters, sorting |
+| http://localhost:3000/bookmarks | Saved problems |
 | http://localhost:3000/problems/new | Post a Problem (requires a verified email) |
 | http://localhost:3000/my-problems | Your drafts and problems |
 | http://localhost:3000/moderation | First-problem moderation queue (moderators only) |
@@ -69,10 +71,10 @@ src/
   components/
     ui/                   Design-system primitives (button, form, badge, card, tabs, dialog, states…)
     layout/               App shell, navigation, logo
-    auth/, profile/, problems/, settings/, forms/   Feature components
+    auth/, profile/, problems/, discovery/, settings/, forms/   Feature components
   config/                 Site and navigation configuration
   lib/                    env validation, db client, helpers
-  modules/<name>/         Domain modules (service layer): auth, profiles, problems, files, email, rate-limit, taxonomy, audit, system
+  modules/<name>/         Domain modules (service layer): auth, profiles, problems, discovery, bookmarks, files, email, rate-limit, taxonomy, audit, system
   generated/prisma/       Generated Prisma client (git-ignored)
 e2e/                      Playwright end-to-end tests
 tests/                    Test stubs

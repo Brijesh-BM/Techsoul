@@ -363,6 +363,7 @@ export async function updateLiveProblemAction(_prev: FormState, formData: FormDa
         authorizationStatement: next.authorizationStatement,
         authorizationConfirmedAt: next.authorizationConfirmedAt,
         currentRevision: number,
+        revisedAt: now,
         lastActivityAt: now,
       },
     }),

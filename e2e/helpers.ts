@@ -61,3 +61,54 @@ export async function userId(email: string): Promise<string> {
     await client.end();
   }
 }
+
+type ProblemFixture = {
+  creatorEmail: string;
+  title: string;
+  domain: string;
+  type: string;
+  tech?: string[];
+  status?: string;
+  difficulty?: string | null;
+  effort?: string;
+  help?: string;
+  solutions?: number;
+  comments?: number;
+  participants?: number;
+  publishedDaysAgo?: number;
+};
+
+/** Insert a problem directly (local database only), for discovery tests that need many problems. */
+export async function insertProblem(f: ProblemFixture): Promise<string> {
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    const id = `e2e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const status = f.status ?? "OPEN";
+    const published = status === "DRAFT" || status === "PENDING_REVIEW" ? null : new Date(Date.now() - (f.publishedDaysAgo ?? 0) * 86_400_000);
+    await client.query(
+      `INSERT INTO problems (id, "creatorId", "categoryId", "domainId", status, title, summary, description,
+         "currentBehavior", "expectedBehavior", attempted, difficulty, "estimatedEffort", "expectedOutcome", "helpLevel",
+         "publishedAt", "revisedAt", "lastActivityAt", "currentRevision", "solutionCount", "commentCount", "participantCount", "updatedAt")
+       VALUES ($1, (SELECT id FROM users WHERE email = $2), (SELECT id FROM categories WHERE slug = $3), (SELECT id FROM domains WHERE slug = $4),
+         $5::"ProblemStatus", $6, $7, $8, 'Current behavior text.', 'Expected behavior text.', 'Tried several things already.',
+         $9::"Difficulty", $10::"EstimatedEffort", 'A clear expected outcome.', $11::"HelpLevel",
+         $12::timestamp, $12::timestamp, COALESCE($12::timestamp, now()), $13, $14, $15, $16, now())`,
+      [
+        id, f.creatorEmail, f.type, f.domain, status, f.title,
+        `Summary for ${f.title} with enough characters.`, `Detailed description of ${f.title}. `.repeat(4),
+        f.difficulty === undefined ? "INTERMEDIATE" : f.difficulty, f.effort ?? "HALF_DAY", f.help ?? "TECHNICAL_SOLUTION",
+        published, published ? 1 : 0, f.solutions ?? 0, f.comments ?? 0, f.participants ?? 0,
+      ],
+    );
+    for (const slug of f.tech ?? []) {
+      await client.query(
+        `INSERT INTO problem_technologies ("problemId", "technologyId") VALUES ($1, (SELECT id FROM technologies WHERE slug = $2))`,
+        [id, slug],
+      );
+    }
+    return id;
+  } finally {
+    await client.end();
+  }
+}

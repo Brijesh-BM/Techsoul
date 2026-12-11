@@ -143,7 +143,7 @@ export async function goLive(
   const now = new Date();
   await tx.problem.update({
     where: { id: problem.id },
-    data: { status: "OPEN", publishedAt: now, lastActivityAt: now, currentRevision: 1, moderationNote: null },
+    data: { status: "OPEN", publishedAt: now, lastActivityAt: now, currentRevision: 1, revisedAt: now, moderationNote: null },
   });
   await tx.problemRevision.create({
     data: {

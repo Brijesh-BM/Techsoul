@@ -5,6 +5,7 @@ import { ProfileView } from "@/components/profile/profile-view";
 import { Skeleton } from "@/components/ui/states";
 import { getCurrentUser } from "@/modules/auth/dal";
 import { getActivitySummary, getPublicProfile } from "@/modules/profiles/queries";
+import { trackRecords } from "@/modules/discovery/search";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -23,9 +24,9 @@ async function Profile({ params }: Pick<PageProps<"/u/[username]">, "params">) {
 
   const [profile, viewer] = await Promise.all([getPublicProfile(username), getCurrentUser()]);
   if (!profile) notFound();
-  const activity = await getActivitySummary(profile.id);
+  const [activity, records] = await Promise.all([getActivitySummary(profile.id), trackRecords([profile.id])]);
 
-  return <ProfileView profile={profile} activity={activity} isOwner={viewer?.id === profile.id} />;
+  return <ProfileView profile={profile} activity={activity} trackRecord={records.get(profile.id)} isOwner={viewer?.id === profile.id} />;
 }
 
 function ProfileSkeleton() {

@@ -1,3 +1,5 @@
+import { TrackRecordChip } from "@/components/discovery/track-record-chip";
+import type { TrackRecord } from "@/modules/discovery/track-record";
 import { Briefcase, CalendarDays, CodeXml, Gift, Globe, MapPin, Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 import { TaxonomyIcon } from "@/components/taxonomy-icon";
@@ -40,10 +42,13 @@ function hostLabel(url: string) {
 export function ProfileView({
   profile,
   activity,
+  trackRecord,
   isOwner,
 }: {
   profile: PublicProfile;
   activity: Activity;
+  /** Creator track record (Blueprint C2); absent until the user has published a problem. */
+  trackRecord?: TrackRecord;
   isOwner: boolean;
 }) {
   const memberSince = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(profile.memberSince);
@@ -111,6 +116,11 @@ export function ProfileView({
           <Stat label="Accepted solutions" value={activity.acceptedSolutions} accent />
           <Stat label="Discussion replies" value={activity.discussionReplies} />
         </dl>
+        {trackRecord && (
+          <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+            As a problem creator: <TrackRecordChip record={trackRecord} /> <span>{trackRecord.detail}.</span>
+          </p>
+        )}
       </section>
 
       {/* Technical information */}

@@ -7,8 +7,8 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 | 0 — Foundation | ✅ Complete (10 Dec 2026) |
 | 1 — Auth & Profiles | ✅ Complete (10 Dec 2026) |
 | 2 — Problem creation | ✅ Complete (10 Dec 2026) |
-| 3 — Discovery | Next |
-| 4 — Workspace | — |
+| 3 — Discovery | ✅ Complete (11 Dec 2026) |
+| 4 — Workspace | Next |
 | 5 — Solutions | — |
 | 6 — Review | — |
 | 7 — Notifications, dashboards, reputation | — |
@@ -214,3 +214,61 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 - **Uploads go through the app** (a route handler; files up to 25 MB are held in memory) rather than direct-to-storage uploads. This keeps validation in one place; it can move to presigned uploads if load requires.
 - **Hidden problems return the not-found page with HTTP 200** because the page streams (Cache Components). The page is marked `noindex` and its content is never sent.
 - The **Resources** tab of the workspace is shown inside Overview until the workspace phase (4).
+
+---
+
+## Phase 3 — Discovery ✅
+
+**Completion condition (v1 §24):** users can discover, search, filter and bookmark problems.
+
+### Delivered
+- **Explore (`/explore`, public):**
+  - **Search (v1 §7.2):** PostgreSQL full-text search over title, summary and description, combined with technology, domain and problem-type names. "Best match" ranking is used when searching.
+  - **Filters (v1 §7.3, E.11):** domain, problem type, technology, status, difficulty, **effort** and **help needed**, and date posted.
+    - Status options: open, resolved, closed, or all public.
+    - On phones the filter panel starts collapsed unless filters are active.
+  - **Sorting (v1 §7.4):** newest, recently active, most discussed, most solutions, recently updated, and **needs solutions**.
+  - **Shareable URLs:** everything is carried in the address bar, short and with defaults left out. Invalid values fall back to defaults instead of failing.
+  - **Works without JavaScript:** the form is a plain GET form; with JavaScript it navigates client-side.
+  - Pagination of 20 per page, and clear empty states ("No problems match" offers to include all statuses or clear the filters).
+- **Cold-start boost (D.3):**
+  - A **"Needs a first solution"** strip on the unfiltered Explore page shows open problems with no solutions, least-attended and longest-waiting first.
+  - Cards carry a "Needs a first solution" badge.
+  - The "Needs solutions" sort applies the same rule.
+- **Problem cards (v1 §7.1):**
+  - Content: status, domain, type, title, summary, technologies, difficulty, effort, help level, and participant, solution and comment counts.
+  - Creator, age, and the **creator track-record chip** (C2): "New creator", "N problems posted", or "Accepts N%" once problems are finished, with the detail on hover and for screen readers.
+  - The chip also appears on the problem page and on the profile.
+- **Bookmarks (v1 §16.1):**
+  - Save or unsave from cards and the problem page. The change shows instantly and is rolled back if the server refuses.
+  - Signed-out visitors are sent to log in and back.
+  - The `/bookmarks` page lists saved problems.
+  - Allowed from trust level 0 (E.8), rate-limited, and only public problems can be saved. Bookmarking is not participation and notifies nobody.
+- **Search engines (C16):**
+  - Public problems get their real title, summary, canonical URL and Open Graph tags. Drafts, pending and removed problems get `noindex` and reveal nothing.
+  - `sitemap.xml` lists public problems only; `robots.txt` keeps crawlers out of private areas and the API.
+- **Profile:** "Problems created" now counts the user's public problems.
+- **Database:** migration `discovery`:
+  - Adds `Bookmark`.
+  - Adds `revisedAt` (for "recently updated") and counters `participantCount`, `solutionCount` and `commentCount` on Problem, with sort indexes. The counters are maintained from Phases 4–5, when participants, comments and solutions exist.
+
+### Verified
+- `npm run lint`, `npm run typecheck` and `npm test` (90 unit tests) pass, and `npm run build` succeeds.
+- `npm run test:e2e`: 10 Playwright tests in Edge, all passing. The new discovery test inserts its own problems and checks:
+  - Default search shows open problems only; `status=all` adds resolved ones; drafts never appear.
+  - The search box and dropdowns update the URL, and "Clear" resets it.
+  - Domain, type, difficulty, help, date and status filters.
+  - Matching by technology name alone.
+  - The "most discussed", "needs solutions" and "newest" sorts.
+  - The track-record chip on cards and the profile.
+  - The signed-out bookmark redirect, then save → Bookmarks page → problem page → unsave.
+  - Metadata for browsers and for HTML-only bots.
+  - The sitemap excludes drafts, `robots.txt` is correct, and draft pages are `noindex`.
+- Visual check of Explore (filtered, empty and mobile), the problem page with Save, and Bookmarks.
+- **Bug found and fixed by the tests:** typing a first search kept the "Newest" sort instead of switching to "Best match".
+
+### Deviations and notes
+- **Counts are zero until later phases.** Participant, solution and comment counts (and the sorts that use them) show 0 until Phases 4–5 fill them. The columns and sorting are in place now.
+- **Track record:** median time to first review isn't shown yet (it needs reviews, Phase 6). The acceptance rate counts resolved problems against problems closed without a solution.
+- **Metadata streaming:** Next.js 16 streams page metadata into the body for browsers and JavaScript-running crawlers such as Googlebot. HTML-only bots (link previews) get it in `<head>`. This is the framework's documented default; the test checks both.
+- "Matching your skills" recommendations and "Recently active" on Home belong to the dashboards (Phase 7).

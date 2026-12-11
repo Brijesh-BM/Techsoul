@@ -11,9 +11,27 @@ import { Tabs } from "@/components/ui/tabs";
 import { getCurrentUser } from "@/modules/auth/dal";
 import { withdrawFromReviewAction } from "@/modules/problems/actions";
 import { ACTIVE_STATUSES } from "@/modules/problems/constants";
-import { getProblemForViewer } from "@/modules/problems/queries";
+import { getProblemForViewer, getPublicProblemMeta } from "@/modules/problems/queries";
+import { isBookmarked } from "@/modules/bookmarks/queries";
+import { trackRecords } from "@/modules/discovery/search";
+import { BookmarkButton } from "@/components/discovery/bookmark-button";
+import { PUBLIC_STATUSES } from "@/modules/problems/constants";
 
-export const metadata: Metadata = { title: "Problem" };
+/**
+ * Search engines (Blueprint C16): public problems get their real title and summary; anything
+ * not public is never indexed and reveals nothing in its metadata.
+ */
+export async function generateMetadata({ params }: PageProps<"/problems/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const problem = await getPublicProblemMeta(id);
+  if (!problem) return { title: "Problem", robots: { index: false, follow: false } };
+  return {
+    title: problem.title,
+    description: problem.summary,
+    alternates: { canonical: `/problems/${id}` },
+    openGraph: { title: problem.title, description: problem.summary, type: "article" },
+  };
+}
 
 export default function ProblemPage({ params, searchParams }: PageProps<"/problems/[id]">) {
   return (
@@ -29,6 +47,10 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
   const [{ id }, query, user] = await Promise.all([params, searchParams, getCurrentUser()]);
   const problem = await getProblemForViewer(id, user);
   if (!problem) notFound();
+  const [trackRecord, saved] = await Promise.all([
+    trackRecords([problem.creatorId]).then((m) => m.get(problem.creatorId)),
+    user ? isBookmarked(user.id, problem.id) : false,
+  ]);
 
   const later = (what: string, phase: number) => (
     <p className="py-10 text-center text-sm text-muted">
@@ -41,18 +63,27 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
       <Banners problem={problem} query={query} />
       {problem.status === "PENDING_REVIEW" && problem.viewerIsModerator && !problem.isCreator && <ModerationPanel problemId={problem.id} />}
 
-      {problem.isCreator && ACTIVE_STATUSES.includes(problem.status) && (
-        <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        {PUBLIC_STATUSES.includes(problem.status) && (
+          <BookmarkButton
+            problemId={problem.id}
+            initial={saved}
+            signedIn={Boolean(user)}
+            returnTo={`/problems/${problem.id}`}
+            withLabel
+          />
+        )}
+        {problem.isCreator && ACTIVE_STATUSES.includes(problem.status) && (
           <ButtonLink href={`/problems/${problem.id}/edit`} variant="secondary" size="sm">
             <Pencil aria-hidden /> Edit problem
           </ButtonLink>
-        </div>
-      )}
+        )}
+      </div>
 
       <Tabs
         label="Problem workspace"
         items={[
-          { id: "overview", label: "Overview", content: <div className="pt-6"><ProblemOverview problem={problem} canDownload={Boolean(user?.emailVerified)} /></div> },
+          { id: "overview", label: "Overview", content: <div className="pt-6"><ProblemOverview problem={problem} canDownload={Boolean(user?.emailVerified)} trackRecord={trackRecord} /></div> },
           { id: "solutions", label: "Solutions", content: later("Solutions", 5) },
           { id: "discussion", label: "Discussion", content: later("Discussions and clarifications", 4) },
           { id: "activity", label: "Activity", content: later("The activity timeline and participants", 4) },
