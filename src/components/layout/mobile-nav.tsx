@@ -10,7 +10,7 @@ import { Logo } from "./logo";
 import { NavList } from "./nav-list";
 
 /** Slide-in navigation drawer for small screens (v1 §21.7). Uses native <dialog> for focus handling. */
-export function MobileNav() {
+export function MobileNav({ badges }: { badges?: Record<string, import("react").ReactNode> }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
@@ -60,7 +60,7 @@ export function MobileNav() {
             Post a Problem
           </ButtonLink>
           <nav aria-label="Main">
-            <NavList pathname={pathname} onNavigate={close} />
+            <NavList pathname={pathname} onNavigate={close} badges={badges} />
           </nav>
           <Link
             href="/settings"

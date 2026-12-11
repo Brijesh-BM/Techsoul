@@ -9,6 +9,7 @@ import { Alert, EmptyState, Skeleton } from "@/components/ui/states";
 import { ProblemStatusBadge } from "@/components/ui/status-badge";
 import { requireUser } from "@/modules/auth/dal";
 import { listMyProblems } from "@/modules/problems/queries";
+import { reviewQueue } from "@/modules/dashboard/queries";
 
 export const metadata: Metadata = { title: "My Problems" };
 
@@ -17,7 +18,7 @@ export default function MyProblemsPage({ searchParams }: PageProps<"/my-problems
     <div className="flex flex-col gap-8">
       <PageHeader
         title="My Problems"
-        description="Problems you have posted. Review queues and creator statistics arrive with the dashboards in Phase 7."
+        description="Problems you have posted and the solutions waiting for your review."
         actions={
           <ButtonLink href="/problems/new">
             <Plus aria-hidden /> Post a Problem
@@ -33,7 +34,7 @@ export default function MyProblemsPage({ searchParams }: PageProps<"/my-problems
 
 async function List({ searchParams }: Pick<PageProps<"/my-problems">, "searchParams">) {
   const [user, query] = await Promise.all([requireUser("/my-problems"), searchParams]);
-  const problems = await listMyProblems(user.id);
+  const [problems, queue] = await Promise.all([listMyProblems(user.id), reviewQueue(user.id)]);
 
   if (problems.length === 0) {
     return (
@@ -77,6 +78,11 @@ async function List({ searchParams }: Pick<PageProps<"/my-problems">, "searchPar
                     <p className="text-[13px] text-warning">A moderator asked for changes — open the draft to see them.</p>
                   )}
                 </div>
+                {(queue.get(p.id) ?? 0) > 0 && (
+                  <Link href={`/problems/${p.id}?tab=solutions`} className="self-start rounded-full bg-foreground px-2 py-0.5 text-xs font-medium text-white sm:self-center">
+                    {queue.get(p.id)} to review
+                  </Link>
+                )}
                 <ProblemStatusBadge status={p.status} className="self-start sm:self-center" />
               </li>
             ))}

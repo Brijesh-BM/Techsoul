@@ -97,39 +97,78 @@ const cardSelect = {
 export type ProblemCardData = Prisma.ProblemGetPayload<{ select: typeof cardSelect }> & {
   bookmarked: boolean;
   trackRecord: TrackRecord;
+  /** D.9: a solution has waited 14+ days for the creator. */
+  awaitingResponse: boolean;
 };
+
+/** Problems (of the given ids) with a solution waiting 14+ days for the creator (D.9). */
+export async function awaitingResponse(problemIds: string[]): Promise<Set<string>> {
+  if (problemIds.length === 0) return new Set();
+  const rows = await db.solution.findMany({
+    where: { problemId: { in: problemIds }, status: { in: ["SUBMITTED", "UNDER_REVIEW", "REVISED", "APPEALED"] }, lastSubmittedAt: { lt: new Date(Date.now() - 14 * 24 * 3600 * 1000) } },
+    select: { problemId: true },
+    distinct: ["problemId"],
+  });
+  return new Set(rows.map((r) => r.problemId));
+}
 
 /** Card data for the given ids, in the given order, with bookmark state and creator track record. */
 export async function loadCards(ids: string[], viewerId: string | null): Promise<ProblemCardData[]> {
   if (ids.length === 0) return [];
   const problems = await db.problem.findMany({ where: { id: { in: ids } }, select: cardSelect });
-  const [bookmarks, records] = await Promise.all([
+  const [bookmarks, records, awaiting] = await Promise.all([
     viewerId
       ? db.bookmark.findMany({ where: { userId: viewerId, problemId: { in: ids } }, select: { problemId: true } })
       : Promise.resolve([]),
     trackRecords([...new Set(problems.map((p) => p.creatorId))]),
+    awaitingResponse(ids),
   ]);
   const saved = new Set(bookmarks.map((b) => b.problemId));
   const byId = new Map(problems.map((p) => [p.id, p]));
   return ids.flatMap((id) => {
     const p = byId.get(id);
-    return p ? [{ ...p, bookmarked: saved.has(id), trackRecord: records.get(p.creatorId) ?? describeTrackRecord({ published: 1, resolved: 0, closedUnsolved: 0 }) }] : [];
+    return p ? [{ ...p, bookmarked: saved.has(id), awaitingResponse: awaiting.has(id), trackRecord: records.get(p.creatorId) ?? describeTrackRecord({ published: 1, resolved: 0, closedUnsolved: 0 }) }] : [];
   });
 }
 
-/** Creator track records (Blueprint C2) for several creators in one query. */
+/**
+ * Creator track records (Blueprint C2, D.9, D.11) for several creators in one query:
+ * acceptance rate, median days to the first review decision, and problems left waiting 14+ days.
+ * A closure counts against the creator only if solutions had been submitted (D.11).
+ */
 export async function trackRecords(creatorIds: string[]): Promise<Map<string, TrackRecord>> {
   if (creatorIds.length === 0) return new Map();
-  const rows = await db.$queryRaw<{ creatorId: string; published: bigint; resolved: bigint; closedUnsolved: bigint }[]>`
-    SELECT "creatorId",
-      COUNT(*) FILTER (WHERE "publishedAt" IS NOT NULL AND status <> 'REMOVED') AS published,
-      COUNT(*) FILTER (WHERE status = 'RESOLVED') AS resolved,
-      COUNT(*) FILTER (WHERE status = 'CLOSED' AND "resolvedSolutionId" IS NULL) AS "closedUnsolved"
-    FROM problems WHERE "creatorId" = ANY(${creatorIds}) AND "publishedAt" IS NOT NULL GROUP BY "creatorId"`;
+  const rows = await db.$queryRaw<{ creatorId: string; published: bigint; resolved: bigint; closedUnsolved: bigint; medianReviewDays: number | null; awaiting: bigint }[]>`
+    WITH first_reviews AS (
+      SELECT p."creatorId", EXTRACT(EPOCH FROM (MIN(r."createdAt") - s."firstSubmittedAt")) / 86400.0 AS days
+      FROM solutions s JOIN problems p ON p.id = s."problemId" JOIN reviews r ON r."solutionId" = s.id
+      WHERE p."creatorId" = ANY(${creatorIds}) AND s."firstSubmittedAt" IS NOT NULL
+      GROUP BY p."creatorId", s.id, s."firstSubmittedAt"
+    ), waiting AS (
+      SELECT p."creatorId", COUNT(DISTINCT p.id) AS n
+      FROM problems p JOIN solutions s ON s."problemId" = p.id
+      WHERE p."creatorId" = ANY(${creatorIds}) AND s.status IN ('SUBMITTED', 'UNDER_REVIEW', 'REVISED', 'APPEALED')
+        AND s."lastSubmittedAt" < now() - interval '14 days'
+      GROUP BY p."creatorId"
+    )
+    SELECT p."creatorId",
+      COUNT(*) FILTER (WHERE p."publishedAt" IS NOT NULL AND p.status <> 'REMOVED') AS published,
+      COUNT(*) FILTER (WHERE p.status = 'RESOLVED') AS resolved,
+      COUNT(*) FILTER (WHERE p.status = 'CLOSED' AND p."resolvedSolutionId" IS NULL
+        AND EXISTS (SELECT 1 FROM solutions s WHERE s."problemId" = p.id AND s."firstSubmittedAt" IS NOT NULL)) AS "closedUnsolved",
+      (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY fr.days) FROM first_reviews fr WHERE fr."creatorId" = p."creatorId") AS "medianReviewDays",
+      COALESCE((SELECT w.n FROM waiting w WHERE w."creatorId" = p."creatorId"), 0) AS awaiting
+    FROM problems p WHERE p."creatorId" = ANY(${creatorIds}) AND p."publishedAt" IS NOT NULL GROUP BY p."creatorId"`;
   return new Map(
     rows.map((r) => [
       r.creatorId,
-      describeTrackRecord({ published: Number(r.published), resolved: Number(r.resolved), closedUnsolved: Number(r.closedUnsolved) }),
+      describeTrackRecord({
+        published: Number(r.published),
+        resolved: Number(r.resolved),
+        closedUnsolved: Number(r.closedUnsolved),
+        medianReviewDays: r.medianReviewDays === null ? null : Number(r.medianReviewDays),
+        awaiting: Number(r.awaiting),
+      }),
     ]),
   );
 }

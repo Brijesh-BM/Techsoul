@@ -7,10 +7,9 @@ const DAY = 24 * 3600 * 1000;
  * Blueprint E.8 trust levels:
  *  0 — email not verified
  *  1 — email verified
- *  2 — 1 approved problem (or ≥ 50 reputation, from Phase 7) and an account at least 7 days old
- *  3 — ≥ 500 reputation (Phase 7)
- * Earned levels never drop automatically; admins can override in Phase 8.
- * Recomputed lazily at the moments it matters (publishing, approval).
+ *  2 — (1 approved problem or ≥ 50 reputation) and an account at least 7 days old
+ *  3 — ≥ 500 reputation and no moderation strikes (content removed)
+ * Earned levels never drop automatically (admins can override). Recomputed lazily when it matters.
  */
 export async function recomputeTrustLevel(userId: string): Promise<number> {
   const user = await db.user.findUnique({
@@ -20,12 +19,17 @@ export async function recomputeTrustLevel(userId: string): Promise<number> {
   if (!user) return 0;
   if (!user.emailVerifiedAt) return user.trustLevel;
 
-  let level = 1;
+  const [approved, rep, strikes] = await Promise.all([
+    db.problem.count({ where: { creatorId: userId, publishedAt: { not: null } } }),
+    db.reputationEvent.aggregate({ where: { userId }, _sum: { amount: true } }),
+    db.reputationEvent.count({ where: { userId, reason: "CONTENT_REMOVED" } }),
+  ]);
+  const reputation = rep._sum.amount ?? 0;
   const oldEnough = Date.now() - user.createdAt.getTime() >= 7 * DAY;
-  if (oldEnough) {
-    const approved = await db.problem.count({ where: { creatorId: userId, publishedAt: { not: null } } });
-    if (approved > 0) level = 2;
-  }
+
+  let level = 1;
+  if (oldEnough && (approved > 0 || reputation >= 50)) level = 2;
+  if (level === 2 && reputation >= 500 && strikes === 0) level = 3;
 
   const next = Math.max(level, user.trustLevel);
   if (next !== user.trustLevel) await db.user.update({ where: { id: userId }, data: { trustLevel: next } });

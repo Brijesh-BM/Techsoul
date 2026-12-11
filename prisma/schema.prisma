@@ -164,6 +164,8 @@ model User {
   termsAcceptedAt       DateTime
   termsVersion          String
   onboardingCompletedAt DateTime?
+  /// Receive emails for important events (v1 §15). In-app notifications are always on.
+  emailNotifications    Boolean    @default(true)
   lastLoginAt           DateTime?
   createdAt             DateTime   @default(now())
   updatedAt             DateTime   @updatedAt
@@ -189,6 +191,7 @@ model User {
   solutionEvents       SolutionStatusEvent[]
   reviews              Review[]                 @relation("Reviewer")
   reputationEvents     ReputationEvent[]
+  notifications        Notification[]
 
   @@map("users")
 }
@@ -533,6 +536,8 @@ enum ProblemActivityType {
   PROBLEM_REOPENED
   APPEAL_OPENED
   APPEAL_DECIDED
+  PROBLEM_STALE
+  PROBLEM_REACTIVATED
 }
 
 /// Public activity timeline of a problem (v1 §8.7). Phase 4 adds more event types.
@@ -1028,4 +1033,29 @@ model ReputationEvent {
   @@unique([userId, reason, sourceType, sourceId])
   @@index([userId, createdAt])
   @@map("reputation_events")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Notifications (Phase 7 — v1 §15)
+// ─────────────────────────────────────────────────────────────
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  /// Machine name, e.g. "solution.submitted".
+  type      String
+  title     String
+  body      String
+  /// Relative link to open.
+  url       String
+  /// Set for scheduled reminders so each is sent once (e.g. "review-reminder:3:<solution>:<time>").
+  dedupeKey String?   @unique
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@index([userId, createdAt])
+  @@map("notifications")
 }

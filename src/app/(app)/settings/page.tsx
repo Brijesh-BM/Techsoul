@@ -8,6 +8,8 @@ import { Alert, Skeleton } from "@/components/ui/states";
 import { logoutAction } from "@/modules/auth/actions";
 import { requireUser } from "@/modules/auth/dal";
 import { countOtherSessions } from "@/modules/auth/session";
+import { emailNotificationsEnabled } from "@/modules/notifications/queries";
+import { EmailPreferenceForm } from "@/components/settings/email-preference-form";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -24,7 +26,10 @@ export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
 
 async function Settings({ searchParams }: Pick<PageProps<"/settings">, "searchParams">) {
   const [user, params] = await Promise.all([requireUser("/settings"), searchParams]);
-  const otherSessions = await countOtherSessions(user.id, user.sessionId);
+  const [otherSessions, prefs] = await Promise.all([
+    countOtherSessions(user.id, user.sessionId),
+    emailNotificationsEnabled(user.id),
+  ]);
 
   return (
     <>
@@ -47,6 +52,10 @@ async function Settings({ searchParams }: Pick<PageProps<"/settings">, "searchPa
             <ResendVerificationForm />
           </>
         )}
+      </Section>
+
+      <Section title="Notifications">
+        <EmailPreferenceForm enabled={prefs} />
       </Section>
 
       <Section title="Password">

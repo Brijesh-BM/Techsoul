@@ -54,6 +54,7 @@ export function ProblemCard({
             {problem.solutionCount === 0 && (problem.status === "OPEN" || problem.status === "IN_PROGRESS") && (
               <Badge tone="accent">Needs a first solution</Badge>
             )}
+            {problem.awaitingResponse && <Badge tone="warning">Awaiting creator response</Badge>}
           </div>
           <h3 className="text-[15px] leading-snug font-semibold text-balance">
             <Link href={`/problems/${problem.id}`} className="hover:underline">

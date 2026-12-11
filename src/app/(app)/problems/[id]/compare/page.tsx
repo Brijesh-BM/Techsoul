@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/states";
 import { SolutionStatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/cn";
-import { db } from "@/lib/db";
+import { getComparison } from "@/modules/solutions/queries";
 import { requireUser } from "@/modules/auth/dal";
 import { AI_DISCLOSURE, FAMILY_LABELS, RESULT_LABELS } from "@/modules/solutions/rules";
 
@@ -31,24 +31,10 @@ const tone = { MET: "text-success", PARTIAL: "text-warning", NOT_MET: "text-dang
 async function Compare({ params, searchParams }: PageProps<"/problems/[id]/compare">) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const user = await requireUser(`/problems/${id}/compare`);
-  const problem = await db.problem.findFirst({ where: { id, creatorId: user.id }, select: { id: true, title: true, criteria: { orderBy: { order: "asc" }, select: { text: true } } } });
-  if (!problem) notFound();
+  const comparison = await getComparison(id, user.id);
+  if (!comparison) notFound();
+  const { problem, solutions: all } = comparison;
 
-  const all = await db.solution.findMany({
-    where: { problemId: id, firstSubmittedAt: { not: null } },
-    orderBy: { firstSubmittedAt: "asc" },
-    select: {
-      id: true,
-      status: true,
-      solver: { select: { username: true, profile: { select: { displayName: true } } } },
-      versions: {
-        where: { submittedAt: { not: null } },
-        orderBy: { number: "desc" },
-        take: 1,
-        select: { number: true, title: true, aiDisclosure: true, license: { select: { name: true } }, artifacts: { select: { id: true, label: true, family: true, isEvidence: true } }, assessments: true },
-      },
-    },
-  });
   const requested = (Array.isArray(query.ids) ? query.ids : query.ids ? [query.ids] : []).filter((x) => all.some((s) => s.id === x));
   const chosen = (requested.length ? all.filter((s) => requested.includes(s.id)) : all).slice(0, 3);
 

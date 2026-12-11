@@ -11,6 +11,9 @@ import { toFieldErrors, type FormState } from "@/modules/auth/schemas";
 import { createRevision } from "@/modules/problems/service";
 import { consumeRateLimit, formatRetryAfter } from "@/modules/rate-limit/service";
 import { notifyRequirementsChanged } from "./notify";
+import { notify, type NotifyInput } from "@/modules/notifications/notify";
+import { awardReputation } from "@/modules/reputation/service";
+import { extractMentions } from "./rules";
 import { commentsPerDay, excerpt, LIMITS, WORKSPACE_OPEN_STATUSES } from "./rules";
 import { getJoinableProblem, getPublicProblem, refreshProblemCounters, touchParticipant } from "./service";
 
@@ -108,6 +111,19 @@ export async function startWorkingAction(_prev: FormState, formData: FormData): 
       await tx.problemActivity.create({ data: { problemId: problem.id, actorId: user.id, type: "PARTICIPANT_STARTED" } });
     }
     await refreshProblemCounters(tx, problem.id, !alreadyWorking);
+    return alreadyWorking;
+  }).then((alreadyWorking) => {
+    if (!alreadyWorking) {
+      after(() =>
+        notify({
+          userId: problem.creatorId,
+          type: "problem.joined",
+          title: `Someone started working on “${problem.title}”`,
+          body: `${user.displayName} started working on your problem.`,
+          url: `/problems/${problem.id}`,
+        }),
+      );
+    }
   });
   refresh(problem.id);
   return { ok: true, message: "Saved." };
@@ -174,10 +190,12 @@ export async function postCommentAction(_prev: FormState, formData: FormData): P
   if (!parsed.success) return { fieldErrors: toFieldErrors(parsed.error), values: { body: str(formData, "body") } };
 
   const parentId = str(formData, "parentId") || null;
+  let parentAuthorId: string | null = null;
   if (parentId) {
-    const parent = await db.comment.findFirst({ where: { id: parentId, problemId: problem.id }, select: { parentId: true } });
+    const parent = await db.comment.findFirst({ where: { id: parentId, problemId: problem.id }, select: { parentId: true, authorId: true } });
     if (!parent) return { message: "The comment you replied to no longer exists." };
     if (parent.parentId) return { message: "Replies can't be nested further." };
+    parentAuthorId = parent.authorId;
   }
 
   const limit = await consumeRateLimit(`comment:${user.id}`, commentsPerDay(user.trustLevel), 24 * 3600);
@@ -196,7 +214,31 @@ export async function postCommentAction(_prev: FormState, formData: FormData): P
     await touchParticipant(tx, problem.id, user.id);
     await refreshProblemCounters(tx, problem.id);
   });
-  // Notifying mentioned users arrives with in-app notifications (Phase 7).
+  // v1 §15: tell the creator, the parent author and anyone mentioned — once each, never the author.
+  const body = parsed.data.body;
+  after(async () => {
+    const url = `/problems/${problem.id}?tab=discussion`;
+    const told = new Set<string>([user.id]);
+    const notes: NotifyInput[] = [];
+    if (parentAuthorId && !told.has(parentAuthorId)) {
+      told.add(parentAuthorId);
+      notes.push({ userId: parentAuthorId, type: "comment.reply", title: `New reply on “${problem.title}”`, body: `${user.displayName} replied to your comment.`, url });
+    }
+    if (!told.has(problem.creatorId)) {
+      told.add(problem.creatorId);
+      notes.push({ userId: problem.creatorId, type: "comment.new", title: `New ${parsed.data.kind === "QUESTION" && !parentId ? "question" : "comment"} on “${problem.title}”`, body: `${user.displayName} wrote in the discussion.`, url });
+    }
+    const names = extractMentions(body);
+    if (names.length) {
+      const mentioned = await db.user.findMany({ where: { usernameKey: { in: names }, status: "ACTIVE" }, select: { id: true } });
+      for (const m of mentioned) {
+        if (told.has(m.id)) continue;
+        told.add(m.id);
+        notes.push({ userId: m.id, type: "comment.mention", title: `You were mentioned on “${problem.title}”`, body: `${user.displayName} mentioned you in the discussion.`, url });
+      }
+    }
+    await notify(notes);
+  });
   refresh(problem.id);
   return { ok: true };
 }
@@ -259,7 +301,7 @@ export async function pinClarificationAction(_prev: FormState, formData: FormDat
   if (!isUser(user)) return user;
   const comment = await db.comment.findFirst({
     where: { id: str(formData, "commentId"), deletedAt: null },
-    select: { id: true, body: true, problemId: true, clarification: { select: { id: true, unpinnedAt: true } } },
+    select: { id: true, body: true, problemId: true, authorId: true, clarification: { select: { id: true, unpinnedAt: true } } },
   });
   const problem = comment ? await getJoinableProblem(comment.problemId) : null;
   if (!comment || !problem) return { message: "This comment can't be pinned." };
@@ -278,6 +320,10 @@ export async function pinClarificationAction(_prev: FormState, formData: FormDat
     });
     const number = await createRevision(tx, problem.id, user.id, summary, { type: "CLARIFICATION_PINNED" });
     await tx.clarification.update({ where: { commentId: comment.id }, data: { revision: number } });
+    // E.7: +5 when the creator pins someone else's reply as a clarification (once per comment).
+    if (comment.authorId !== user.id) {
+      await awardReputation(tx, [{ userId: comment.authorId, amount: 5, reason: "CLARIFICATION_PINNED", sourceType: "Comment", sourceId: comment.id }]);
+    }
     return number;
   });
   after(() => notifyRequirementsChanged(problem.id, revision, summary, user.id));

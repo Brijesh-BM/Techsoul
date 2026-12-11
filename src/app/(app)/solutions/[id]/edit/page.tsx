@@ -8,7 +8,7 @@ import { SolutionEditor } from "@/components/solutions/solution-editor";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Alert, Skeleton } from "@/components/ui/states";
-import { db } from "@/lib/db";
+import { isSolutionOwner, latestChangeRequest, listLicenses } from "@/modules/solutions/queries";
 import { requireVerifiedUser } from "@/modules/auth/dal";
 import { withdrawSolutionAction } from "@/modules/solutions/actions";
 import { getEditableVersion } from "@/modules/solutions/service";
@@ -30,16 +30,13 @@ async function Editor({ params }: Pick<PageProps<"/solutions/[id]/edit">, "param
   const user = await requireVerifiedUser(`/solutions/${id}/edit`);
   const found = await getEditableVersion(id, user.id);
   if (!found) {
-    const exists = await db.solution.findFirst({ where: { id, solverId: user.id }, select: { id: true } });
-    if (exists) redirect(`/solutions/${id}`);
+    if (await isSolutionOwner(id, user.id)) redirect(`/solutions/${id}`);
     notFound();
   }
   const { solution, version } = found;
-  const licenses = await db.license.findMany({ orderBy: { sortOrder: "asc" } });
+  const licenses = await listLicenses();
   const self = new Map(version.assessments.map((a) => [a.criterionIndex, a]));
-  const latestReview = solution.status === "CHANGES_REQUESTED"
-    ? await db.solutionStatusEvent.findFirst({ where: { solutionId: solution.id, to: "CHANGES_REQUESTED" }, orderBy: { createdAt: "desc" }, select: { note: true } })
-    : null;
+  const changeRequest = solution.status === "CHANGES_REQUESTED" ? await latestChangeRequest(solution.id) : null;
 
   return (
     <>
@@ -52,9 +49,9 @@ async function Editor({ params }: Pick<PageProps<"/solutions/[id]/edit">, "param
           description="Your draft saves automatically and stays private. After you submit, only you and the problem creator can see it."
         />
       </div>
-      {latestReview?.note && (
+      {changeRequest && (
         <Alert tone="warning" title="The creator requested changes">
-          <p className="whitespace-pre-wrap">{latestReview.note}</p>
+          <p className="whitespace-pre-wrap">{changeRequest}</p>
         </Alert>
       )}
       <SolutionEditor

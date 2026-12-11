@@ -12,6 +12,7 @@ import {
   closeProblemAction,
   honorableMentionAction,
   publishSolutionAction,
+  reactivateProblemAction,
   reopenProblemAction,
   respondAppealAction,
   reviewSolutionAction,
@@ -176,6 +177,18 @@ export function ReopenProblemForm({ problemId }: { problemId: string }) {
       <input type="hidden" name="problemId" value={problemId} />
       <Button type="submit" size="sm" variant="secondary" loading={pending}>Reopen problem</Button>
       {state.message && !state.ok && <span className="text-[13px] text-danger">{state.message}</span>}
+    </form>
+  );
+}
+
+export function ReactivateProblemForm({ problemId }: { problemId: string }) {
+  const [state, action, pending] = useActionState(reactivateProblemAction, initialFormState);
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-3 rounded-lg border border-warning-border bg-warning-surface px-4 py-3 text-sm">
+      <input type="hidden" name="problemId" value={problemId} />
+      <span className="flex-1">This problem is <strong>stale</strong>: solutions waited 30 days without a review. Reactivate it and review them.</span>
+      <Button type="submit" size="sm" loading={pending}>Reactivate</Button>
+      {state.message && !state.ok && <span className="w-full text-[13px] text-danger">{state.message}</span>}
     </form>
   );
 }

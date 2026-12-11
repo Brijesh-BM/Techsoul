@@ -11,8 +11,8 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 | 4 — Workspace | ✅ Complete (11 Dec 2026) |
 | 5 — Solutions | ✅ Complete (11 Dec 2026) |
 | 6 — Review | ✅ Complete (11 Dec 2026) |
-| 7 — Notifications, dashboards, reputation | Next |
-| 8 — Admin & security | — |
+| 7 — Notifications, dashboards, reputation | ✅ Complete (11 Dec 2026) |
+| 8 — Admin & security | Next |
 
 ---
 
@@ -437,3 +437,58 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 ### Deviations
 - **Reopening a resolved problem within 7 days (E.1) is not offered.** Acceptance grants a license and awards reputation, and undoing those safely needs an admin flow. Closed problems can be reopened.
 - **The 14-day "Awaiting creator response" badge, the 30-day stale status and unanswered appeals** need the scheduled jobs, which arrive in Phase 7.
+
+---
+
+## Phase 7 — Notifications, dashboards, reputation ✅
+
+**Completion condition (v1 §24):** users are notified, have working dashboards, and the community view reflects real activity.
+
+### Delivered
+- **Notifications (v1 §15):**
+  - `Notification` rows plus an unread count in the sidebar and mobile menu; the Notifications page offers open, mark read and mark all read.
+  - **Events:** someone joined your problem; a comment or question on your problem; a reply to your comment; a mention; a solution submitted or revised; review started, changes requested, rejected or accepted; not selected; honorable mention; appeal opened, decided or unanswered; requirements changed; problem approved or returned; problem stale; reminders.
+  - Each person is told once per event (a mention plus a question to the creator is one notification).
+  - **Email** for important events, with a per-user preference in Settings; account emails always go out.
+  - One `notify()` entry point, never throwing, called after the response is sent.
+- **Scheduled jobs (D.4, D.9, D.10):** `npm run jobs`, or `POST /api/internal/jobs` with `Authorization: Bearer $CRON_SECRET` (disabled when unset). All steps are idempotent through notification dedupe keys and guarded updates.
+  - Reminders to the creator **3 and 7 days** after an undecided submission (email at day 7).
+  - **Stale** after 30 days without a review, with waiting solvers told; the creator **reactivates** with one click, which gives 30 more days.
+  - **Inactivity reminder** after 14 days without activity on an attempt; problems with no active worker return to Open.
+  - **Unanswered appeals** after 7 days: the rejection stands and it is recorded.
+- **"Awaiting creator response" badge (D.9)** on cards and problem pages when a solution has waited 14+ days.
+- **Creator track record (C2):** acceptance rate, **median time to first review** ("replies in ~N days") and problems left waiting. Closures count only if solutions had been submitted (D.11).
+- **Reputation (E.7):**
+  - Ledger events: accepted +100, problem resolved +15, honorable mention +25, published +10, clarification pinned +5 (others' replies), first problem approved +5.
+  - **Tiers** (Newcomer → Master, with the accepted and domain requirements) and progress to the next tier.
+  - **Badges** computed from data: First Solve, Domain Specialist, Reliable, Fast Reviewer, Clear Communicator.
+  - **Reliability** (submitted ÷ attempts over the last 15, shown after 3 attempts).
+  - The **portfolio** of accepted solutions on the profile (D.13).
+- **Trust levels (E.8)** now also use reputation: ≥ 50 reputation can reach level 2; ≥ 500 with no strikes reaches level 3.
+- **Dashboards:**
+  - **Home (v1 §5.2, D.3):**
+    - Attention counters: solutions to review, changes requested of you, drafts, unread.
+    - My ongoing work (with solution status and ETA).
+    - Matching your skills (your domains and technologies).
+    - Needs a first solution, and recently active.
+  - **My Problems:** per-problem "N to review".
+  - **My Solutions:** from Phase 5.
+- **Community (v1 §16.2):** recent discussions, recently resolved problems (with solver), active topics (technologies on recently active problems, linked to Explore) and top contributors over 30 days. All drawn from real activity.
+- **About / How it works** public page (v1 §22), linked in the public header and footer.
+- **Code hygiene:** pages no longer query the database directly. The compare and solution-editor queries moved into `modules/solutions/queries.ts`.
+- **Database:** migration `notifications` (Notification, `User.emailNotifications`, activity types for stale and reactivated).
+
+### Verified
+- 117 unit tests (tiers, reliability, badges, median, track record with review speed). Lint, typecheck and build are clean.
+- 14 Playwright tests, all passing. The new dashboards test checks:
+  - "Joined" and "question" notifications; a mention isn't duplicated; unread badge 2 → mark all read → 0.
+  - Home "1 solution to review" and My Problems "1 to review".
+  - Jobs: a wrong secret gets 401. A solution backdated 31 days produces exactly 2 reminders (a second run adds none) and the day-7 email. The problem goes stale with the "Awaiting creator response" banner and the solver is emailed. Reactivate, then rerun jobs: it stays under review.
+  - Accept → the solver's profile shows Contributor (100 points), the First Solve badge, the portfolio entry and 1 accepted solution. The creator's track record shows "Accepts 100% · replies in ~31 days".
+  - Community lists the resolved problem and the contributor; the About page renders.
+  - The email preference persists.
+
+### Deviations
+- **Badges are computed, not stored** (no `Badge` / `UserBadge` tables). They always match the data and need no backfills; storing them can come later if badges need dates.
+- **"Helpful vote" (+2, E.7) is not built:** comment voting is a separate feature. All other E.7 events are in.
+- **Background jobs use an idempotent sweep** run by cron (`npm run jobs` or the protected endpoint) instead of pg-boss (E.10). That is simpler to operate with the same outcome; a queue can replace it when volume needs one.

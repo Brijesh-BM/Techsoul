@@ -59,4 +59,11 @@ describe("creator track record (Blueprint C2)", () => {
     expect(describeTrackRecord({ published: 5, resolved: 4, closedUnsolved: 1 })).toMatchObject({ label: "Accepts 80%", tone: "good" });
     expect(describeTrackRecord({ published: 5, resolved: 0, closedUnsolved: 4 })).toMatchObject({ label: "Accepts 0%", tone: "warn" });
   });
+
+  it("adds review speed and flags creators who leave solutions waiting (D.9)", () => {
+    expect(describeTrackRecord({ published: 3, resolved: 2, closedUnsolved: 0, medianReviewDays: 2.2 }).label).toBe("Accepts 100% · replies in ~2 days");
+    const slow = describeTrackRecord({ published: 3, resolved: 2, closedUnsolved: 0, awaiting: 1 });
+    expect(slow.tone).toBe("warn");
+    expect(slow.detail).toContain("1 problem has solutions waiting 14+ days");
+  });
 });

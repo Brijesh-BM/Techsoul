@@ -11,6 +11,8 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
         <div className="mx-auto flex h-16 max-w-content items-center justify-between px-4 sm:px-6">
           <Logo />
           <nav aria-label="Account" className="flex items-center gap-2">
+            <Link href="/about" className="hidden px-2 text-sm text-muted hover:text-foreground sm:inline">How it works</Link>
+            <Link href="/explore" className="hidden px-2 text-sm text-muted hover:text-foreground sm:inline">Explore</Link>
             <Suspense fallback={<SignedOutLinks />}>
               <HeaderAccount />
             </Suspense>
@@ -24,6 +26,8 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
         <div className="mx-auto flex max-w-content flex-col gap-3 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>© Techsoul</p>
           <div className="flex gap-5">
+            <Link href="/about" className="hover:text-foreground">How it works</Link>
+            <Link href="/community" className="hover:text-foreground">Community</Link>
             <Link href="/terms" className="hover:text-foreground">Terms</Link>
             <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
           </div>

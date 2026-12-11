@@ -24,6 +24,10 @@ const serverEnvSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
+  /** Bearer secret for POST /api/internal/jobs (hosted cron). Unset = endpoint disabled. */
+  CRON_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(24, "CRON_SECRET must be at least 24 characters").optional()),
+  /** Optional ClamAV daemon for malware scanning (Blueprint E.9), e.g. "localhost:3310". */
+  CLAMAV_HOST: z.preprocess((v) => (v === "" ? undefined : v), z.string().optional()),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

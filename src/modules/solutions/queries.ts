@@ -79,3 +79,54 @@ export async function getAcceptedSolution(problemId: string, solutionId: string 
     },
   });
 }
+
+export async function listLicenses() {
+  return db.license.findMany({ orderBy: { sortOrder: "asc" } });
+}
+
+/** Whether the user owns the solution (used to redirect away from a non-editable editor). */
+export async function isSolutionOwner(solutionId: string, userId: string): Promise<boolean> {
+  return (await db.solution.count({ where: { id: solutionId, solverId: userId } })) > 0;
+}
+
+/** The creator's latest "request changes" feedback, shown in the revision editor (D.7). */
+export async function latestChangeRequest(solutionId: string): Promise<string | null> {
+  const e = await db.solutionStatusEvent.findFirst({
+    where: { solutionId, to: "CHANGES_REQUESTED" },
+    orderBy: { createdAt: "desc" },
+    select: { note: true },
+  });
+  return e?.note ?? null;
+}
+
+/** Data for the compare view (D.6). Null unless the user created the problem. */
+export async function getComparison(problemId: string, creatorId: string) {
+  const problem = await db.problem.findFirst({
+    where: { id: problemId, creatorId },
+    select: { id: true, title: true, criteria: { orderBy: { order: "asc" }, select: { text: true } } },
+  });
+  if (!problem) return null;
+  const solutions = await db.solution.findMany({
+    where: { problemId, firstSubmittedAt: { not: null } },
+    orderBy: { firstSubmittedAt: "asc" },
+    select: {
+      id: true,
+      status: true,
+      solver: { select: { username: true, profile: { select: { displayName: true } } } },
+      versions: {
+        where: { submittedAt: { not: null } },
+        orderBy: { number: "desc" },
+        take: 1,
+        select: {
+          number: true,
+          title: true,
+          aiDisclosure: true,
+          license: { select: { name: true } },
+          artifacts: { select: { id: true, label: true, family: true, isEvidence: true } },
+          assessments: true,
+        },
+      },
+    },
+  });
+  return { problem, solutions };
+}

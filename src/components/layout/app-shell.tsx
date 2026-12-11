@@ -3,7 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { postProblemHref } from "@/config/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/states";
-import { MobileAccount, SidebarAccount, VerifyEmailBanner } from "./account-menu";
+import { MobileAccount, SidebarAccount, UnreadBadge, VerifyEmailBanner } from "./account-menu";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
 import { NavList } from "./nav-list";
@@ -15,6 +15,13 @@ import { SidebarNav } from "./sidebar-nav";
  * Everything that reads the session streams in behind <Suspense> (Cache Components).
  */
 export function AppShell({ children }: { children: ReactNode }) {
+  const badges = {
+    "/notifications": (
+      <Suspense fallback={null}>
+        <UnreadBadge />
+      </Suspense>
+    ),
+  };
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
       {/* Desktop sidebar */}
@@ -26,7 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </ButtonLink>
         <nav aria-label="Main" className="flex-1 overflow-y-auto">
           <Suspense fallback={<NavList />}>
-            <SidebarNav />
+            <SidebarNav badges={badges} />
           </Suspense>
         </nav>
         <Suspense fallback={<Skeleton className="h-24" />}>
@@ -39,7 +46,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 border-b border-border bg-white/95 px-3 backdrop-blur lg:hidden">
           <div className="flex items-center gap-1">
             <Suspense fallback={<div className="size-9" />}>
-              <MobileNav />
+              <MobileNav badges={badges} />
             </Suspense>
             <Logo href="/home" />
           </div>

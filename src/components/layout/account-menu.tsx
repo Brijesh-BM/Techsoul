@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/states";
 import { logoutAction } from "@/modules/auth/actions";
 import { getCurrentUser } from "@/modules/auth/dal";
 import { avatarUrl } from "@/modules/profiles/avatar-url";
+import { unreadCount } from "@/modules/notifications/queries";
 
 /** Sidebar footer: the signed-in user with Settings / Log out, or Log in / Sign up. Render inside <Suspense>. */
 export async function SidebarAccount() {
@@ -67,5 +68,18 @@ export async function VerifyEmailBanner() {
       We sent a link to {user.email}. Verified accounts can post problems, comment and submit solutions.{" "}
       <Link href="/settings" className="font-medium underline underline-offset-2">Resend link</Link>
     </Alert>
+  );
+}
+
+/** Unread notification count for the navigation (v1 §15). Render inside <Suspense>. */
+export async function UnreadBadge() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const count = await unreadCount(user.id);
+  if (!count) return null;
+  return (
+    <span className="rounded-full bg-foreground px-1.5 text-[11px] leading-5 font-medium text-white tabular-nums" aria-label={`${count} unread`}>
+      {count > 99 ? "99+" : count}
+    </span>
   );
 }

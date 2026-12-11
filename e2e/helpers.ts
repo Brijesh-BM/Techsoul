@@ -118,3 +118,14 @@ export async function insertProblem(f: ProblemFixture): Promise<string> {
     await client.end();
   }
 }
+
+/** Run a statement against the local test database (e.g. to backdate timestamps for job tests). */
+export async function runSql(statement: string, params: unknown[] = []) {
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    return (await client.query(statement, params)).rows;
+  } finally {
+    await client.end();
+  }
+}

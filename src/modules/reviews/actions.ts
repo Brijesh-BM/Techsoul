@@ -393,3 +393,18 @@ export async function publishSolutionAction(_prev: FormState, formData: FormData
   refresh(s.id, s.problemId);
   return { ok: true, message: publish ? "Published — anyone can now read your solution." : "Unpublished." };
 }
+
+/** D.9: the creator reactivates a stale problem with one click (STALE → under review again). */
+export async function reactivateProblemAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await getCurrentUser();
+  if (!user) return { message: "Sign in first." };
+  const problem = await db.problem.findFirst({ where: { id: str(formData, "problemId"), creatorId: user.id, status: "STALE" }, select: { id: true } });
+  if (!problem) return { message: "Only stale problems can be reactivated." };
+  await db.$transaction(async (tx) => {
+    await tx.problem.update({ where: { id: problem.id }, data: { status: "UNDER_REVIEW", staleAt: null, lastActivityAt: new Date() } });
+    await tx.problemActivity.create({ data: { problemId: problem.id, actorId: user.id, type: "PROBLEM_REACTIVATED" } });
+    await refreshReviewState(tx, problem.id);
+  });
+  revalidatePath(`/problems/${problem.id}`);
+  return { ok: true, message: "Reactivated — please review the waiting solutions." };
+}

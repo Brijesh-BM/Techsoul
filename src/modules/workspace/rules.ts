@@ -117,6 +117,10 @@ export function describeActivity(type: ProblemActivityType, data: ActivityData):
       return "appealed a review decision";
     case "APPEAL_DECIDED":
       return "responded to an appeal";
+    case "PROBLEM_STALE":
+      return "was marked stale — no review for 30 days";
+    case "PROBLEM_REACTIVATED":
+      return "reactivated the problem";
   }
 }
 

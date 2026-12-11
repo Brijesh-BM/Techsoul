@@ -44,7 +44,10 @@ export function ProfileView({
   activity,
   trackRecord,
   isOwner,
+  children,
 }: {
+  /** Extra sections after Platform activity (reputation and portfolio). */
+  children?: ReactNode;
   profile: PublicProfile;
   activity: Activity;
   /** Creator track record (Blueprint C2); absent until the user has published a problem. */
@@ -122,6 +125,8 @@ export function ProfileView({
           </p>
         )}
       </section>
+
+      {children}
 
       {/* Technical information */}
       <section aria-labelledby="technical" className="flex flex-col gap-5">

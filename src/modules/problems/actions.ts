@@ -16,6 +16,8 @@ import { problemApprovedEmail, problemReturnedEmail } from "@/modules/email/temp
 import { deleteObject } from "@/modules/files/storage";
 import { consumeRateLimit, formatRetryAfter } from "@/modules/rate-limit/service";
 import { notifyRequirementsChanged } from "@/modules/workspace/notify";
+import { notify } from "@/modules/notifications/notify";
+import { awardReputation } from "@/modules/reputation/service";
 import { LIMITS, MODERATION_PLACEHOLDER, requiresAuthorization, type WizardStep } from "./constants";
 import { evaluateProblem } from "./quality";
 import {
@@ -413,8 +415,12 @@ export async function moderateProblemAction(_prev: FormState, formData: FormData
       await tx.problemModeration.create({ data: { problemId: problem.id, moderatorId: moderator.id, decision: "APPROVED" } });
       await recordAudit({ actorId: moderator.id, action: "moderation.problem.approve", targetType: "Problem", targetId: problem.id }, tx);
     });
+    await db.$transaction((tx) =>
+      awardReputation(tx, [{ userId: problem.creatorId, amount: 5, reason: "FIRST_PROBLEM_APPROVED", sourceType: "User", sourceId: problem.creatorId }]),
+    );
     await recomputeTrustLevel(problem.creatorId);
     await sendEmail(problemApprovedEmail(problem.creator.email, name, problem.title, url)).catch(() => {});
+    await notify({ userId: problem.creatorId, type: "problem.approved", title: "Your problem is live", body: `a moderator approved “${problem.title}”.`, url: `/problems/${problem.id}` });
   } else if (decision === "return") {
     const note = moderationReturnSchema.safeParse(str(formData, "note"));
     if (!note.success) return { fieldErrors: { note: note.error.issues[0].message } };
@@ -431,6 +437,7 @@ export async function moderateProblemAction(_prev: FormState, formData: FormData
       await recordAudit({ actorId: moderator.id, action: "moderation.problem.return", targetType: "Problem", targetId: problem.id }, tx);
     });
     await sendEmail(problemReturnedEmail(problem.creator.email, name, problem.title, note.data, `${env.NEXT_PUBLIC_APP_URL}${editUrl(problem.id, 5)}`)).catch(() => {});
+    await notify({ userId: problem.creatorId, type: "problem.returned", title: "A few changes before your problem goes live", body: `a moderator returned “${problem.title}” with suggestions.`, url: editUrl(problem.id, 5) });
   } else {
     return { message: "Choose approve or return." };
   }

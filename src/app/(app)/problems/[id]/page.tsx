@@ -12,7 +12,7 @@ import { getWorkspace } from "@/modules/workspace/queries";
 import { SolutionsTab } from "@/components/solutions/solutions-tab";
 import { getAcceptedSolution, listProblemSolutions } from "@/modules/solutions/queries";
 import { AcceptedSolutionBanner, ClosedBanner } from "@/components/reviews/problem-outcome";
-import { CloseProblemForm, ReopenProblemForm } from "@/components/reviews/review-forms";
+import { CloseProblemForm, ReactivateProblemForm, ReopenProblemForm } from "@/components/reviews/review-forms";
 import { ACCEPTING_STATUSES } from "@/modules/solutions/rules";
 import { WORKSPACE_OPEN_STATUSES } from "@/modules/workspace/rules";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -23,7 +23,7 @@ import { withdrawFromReviewAction } from "@/modules/problems/actions";
 import { ACTIVE_STATUSES } from "@/modules/problems/constants";
 import { getProblemForViewer, getPublicProblemMeta } from "@/modules/problems/queries";
 import { isBookmarked } from "@/modules/bookmarks/queries";
-import { trackRecords } from "@/modules/discovery/search";
+import { awaitingResponse, trackRecords } from "@/modules/discovery/search";
 import { BookmarkButton } from "@/components/discovery/bookmark-button";
 import { PUBLIC_STATUSES } from "@/modules/problems/constants";
 
@@ -68,6 +68,7 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
     ? await Promise.all([getWorkspace(problem, user), listProblemSolutions(problem.id, user), getAcceptedSolution(problem.id, problem.resolvedSolutionId)])
     : [null, [], null];
   const submittedCount = solutions.filter((s) => s.firstSubmittedAt).length;
+  const awaiting = isPublic && (await awaitingResponse([problem.id])).has(problem.id);
   const tab = typeof query.tab === "string" && ["overview", "solutions", "discussion", "resources", "activity"].includes(query.tab) ? query.tab : "overview";
   const canDownload = Boolean(user?.emailVerified);
 
@@ -95,6 +96,12 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
       )}
       {problem.status === "CLOSED" && <ClosedBanner reason={problem.closeReason} note={problem.closeNote} closedAt={problem.closedAt} />}
       {problem.isCreator && problem.status === "CLOSED" && <ReopenProblemForm problemId={problem.id} />}
+      {problem.isCreator && problem.status === "STALE" && <ReactivateProblemForm problemId={problem.id} />}
+      {awaiting && (
+        <Alert tone="warning" title="Awaiting creator response">
+          A solution has waited more than 14 days for the creator{problem.isCreator ? " — please review it" : ""}. This shows on the creator’s track record.
+        </Alert>
+      )}
 
       {workspace && (
         <ParticipationPanel
