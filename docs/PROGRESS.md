@@ -567,3 +567,30 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 - A production deployment: managed PostgreSQL, S3/R2, a transactional email provider, a ClamAV sidecar, and a cron hitting `/api/internal/jobs`.
 - Seed 50–100 real problems in Software Engineering and AI/ML (C4).
 - Pick launch moderators.
+
+---
+
+## Launch content — starter problems (Blueprint C4) ✅
+
+**60 curated starter problems: 30 Software Engineering and 30 AI/ML.**
+- **Content:** hard, context-heavy problems of the kind Techsoul is positioned for (A.3, C5), for example:
+  - hydration mismatches and memory leaks;
+  - wrong PostgreSQL plans and Kafka rebalance storms;
+  - small-object detection, RAG over PDF tables, calibration and data leakage;
+  - edge quantization and cold starts.
+- **Each problem has:** real-world context with versions and numbers, current vs expected behavior, what was already tried (including AI tools), constraints, the domain-template details, and 3–5 measurable acceptance criteria.
+- **Variety:** 9 problem types, 3 difficulty levels, all 4 effort sizes and all 3 help levels.
+- **Composites, not copies:** problems are realistic composites of common industry problems, not any company's data. They contain no links and no credentials.
+
+**Quality gate:** `prisma/seed-data/launch-problems.test.ts` runs every problem through the same checks as a problem posted in the UI:
+- the quality checklist and the secret detector;
+- template validation and the taxonomy.
+
+It also checks for unique keys and titles, the 50–100 total, and variety.
+
+**Seeding:** `npm run db:seed:problems -- --owner <verified email>` (or `--dry-run`).
+- Problems are published exactly like real ones: revision 1, the published activity and an audit entry, with stable IDs `starter-<key>`.
+- Rerunning is safe: existing starter problems are skipped.
+- Without `--owner`, a clearly labelled "Techsoul Starter Problems" account is created. Nobody can sign in to it, so use `--owner` in production so someone can review solutions.
+
+**Before launch, the owner must prepare the materials the problems mention** ("the provided dataset/script/evaluation set") and attach them as resources or links, or edit the wording. Solvers will ask for them in the discussion.

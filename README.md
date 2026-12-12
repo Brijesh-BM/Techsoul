@@ -56,6 +56,7 @@ Useful URLs in development:
 | `npm run services:up` / `services:down` | Start / stop local Docker services |
 | `npm run db:migrate` | Create/apply a migration after editing `prisma/schema.prisma` |
 | `npm run db:seed` | Seed the taxonomy (idempotent) |
+| `npm run db:seed:problems -- --owner <email>` | Publish the 60 curated launch problems (Software Engineering + AI/ML) under a verified owner account. Idempotent; `--dry-run` validates only. |
 | `npm run db:studio` | Browse the database |
 | `npm run db:reset` | Drop, re-migrate and re-seed the local database |
 
