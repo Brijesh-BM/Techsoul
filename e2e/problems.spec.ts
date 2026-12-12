@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clearRateLimits, makeUser, setRole, signUpVerified, userId } from "./helpers";
-import { waitForEmailLink } from "./mailpit";
+import { clearRateLimits, makeUser, setRole, signUpVerified, userId } from "./support/helpers";
+import { waitForEmailLink } from "./support/mailpit";
 
 test.setTimeout(240_000);
 

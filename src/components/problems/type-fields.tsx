@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { TechnologyPicker, type TechnologyOption } from "@/components/profile/technology-picker";
-import { TaxonomyIcon } from "@/components/taxonomy-icon";
+import { TaxonomyIcon } from "@/components/ui/taxonomy-icon";
 import { cn } from "@/lib/cn";
 import { LIMITS } from "@/modules/problems/constants";
 import { useFieldError } from "./form-context";

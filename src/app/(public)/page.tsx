@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { TaxonomyIcon } from "@/components/taxonomy-icon";
+import { TaxonomyIcon } from "@/components/ui/taxonomy-icon";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Alert, Skeleton } from "@/components/ui/states";

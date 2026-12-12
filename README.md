@@ -5,6 +5,7 @@ A universal technical problem-solving platform: problems become workspaces, and 
 - **Product blueprint (source of truth):** [docs/TECHSOUL_BLUEPRINT.md](docs/TECHSOUL_BLUEPRINT.md)
 - **Original PRD (v1):** [docs/ORIGINAL_PRD_v1.md](docs/ORIGINAL_PRD_v1.md)
 - **Build progress:** [docs/PROGRESS.md](docs/PROGRESS.md)
+- **Architecture (modules, rules, data flow):** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ## Stack
 
@@ -63,25 +64,44 @@ Useful URLs in development:
 ## Project structure
 
 ```
-docs/                     Blueprint, original PRD, progress log
-prisma/                   Schema, migrations, seed (+ seed-data/)
-src/
-  app/
-    (public)/             Landing, terms, privacy — public pages
-    (auth)/               Sign up, log in, password reset, email verification, onboarding
-    (app)/                Authenticated application (sidebar shell)
-    api/                  Route handlers (e.g. /api/health)
-    media/                Serves profile pictures from storage
-  components/
-    ui/                   Design-system primitives (button, form, badge, card, tabs, dialog, states…)
-    layout/               App shell, navigation, logo
-    auth/, profile/, problems/, workspace/, solutions/, reviews/, discovery/, reputation/, moderation/, admin/, settings/, forms/   Feature components
-  config/                 Site and navigation configuration
-  lib/                    env validation, db client, helpers
-  modules/<name>/         Domain modules (service layer): auth, profiles, problems, workspace, solutions, reviews, discovery, bookmarks, notifications, reputation, dashboard, moderation, admin, account, jobs, files, email, rate-limit, taxonomy, audit, system
-  generated/prisma/       Generated Prisma client (git-ignored)
-e2e/                      Playwright end-to-end tests
-tests/                    Test stubs
+techsoul/
+├── docs/                       Product and engineering documents (start at docs/README.md)
+├── prisma/
+│   ├── schema.prisma           Data model (Blueprint E.4)
+│   ├── migrations/             One folder per change, applied in order
+│   ├── seed.ts                 Taxonomy, templates, licenses (npm run db:seed)
+│   ├── seed-problems.ts        Launch content (npm run db:seed:problems)
+│   └── seed-data/
+│       ├── taxonomy.ts         Domains, problem types, technologies
+│       ├── templates.ts        Domain templates (E.5)
+│       ├── licenses.ts         License catalog (C3)
+│       └── launch/             60 starter problems: software-engineering.ts, ai-ml.ts
+├── scripts/                    Operational CLIs: storage-init, set-role, run-jobs
+├── src/
+│   ├── app/                    Routes only (Next.js App Router) — no business logic
+│   │   ├── (public)/           Landing, about, terms, privacy
+│   │   ├── (auth)/             Sign up, log in, password reset, verify email, onboarding
+│   │   ├── (app)/              Signed-in shell: home, explore, problems, solutions,
+│   │   │                       my-*, bookmarks, community, notifications, profile,
+│   │   │                       settings, moderation, admin/*
+│   │   ├── api/                Route handlers: files, uploads, health, export, jobs
+│   │   ├── media/              Profile pictures from storage
+│   │   └── robots.ts, sitemap.ts
+│   ├── components/
+│   │   ├── ui/                 Design system: buttons, forms, badges, tabs, states, icons…
+│   │   ├── layout/             App shell, navigation, account menu
+│   │   └── <feature>/          auth, profile, problems, workspace, solutions, reviews,
+│   │                           discovery, reputation, moderation, admin, settings, forms
+│   ├── modules/<module>/       Business logic, one folder per domain module (see ARCHITECTURE.md)
+│   │                           rules.ts (pure) · queries.ts (reads) · service.ts · actions.ts
+│   ├── lib/                    env, db client, crypto, request and form helpers
+│   ├── config/                 Site and navigation configuration
+│   ├── proxy.ts                Optimistic auth redirects and session refresh
+│   └── generated/prisma/       Generated Prisma client (git-ignored)
+├── e2e/                        Playwright specs, one per product area
+│   └── support/                Test helpers, Mailpit client, global setup
+├── tests/stubs/                Unit-test stubs (server-only)
+└── docker-compose.yml          PostgreSQL, SeaweedFS (S3), Mailpit
 ```
 
 ## Conventions

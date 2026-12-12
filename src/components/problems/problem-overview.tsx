@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, Tag } from "@/components/ui/badge";
 import { ProblemStatusBadge } from "@/components/ui/status-badge";
-import { TaxonomyIcon } from "@/components/taxonomy-icon";
+import { TaxonomyIcon } from "@/components/ui/taxonomy-icon";
 import { formatBytes, mayExecuteCode } from "@/modules/files/validation";
 import { DIFFICULTY_LABELS, EFFORT_LABELS, HELP_LEVELS, RESOURCE_KIND_LABELS } from "@/modules/problems/constants";
 import type { ProblemView } from "@/modules/problems/queries";

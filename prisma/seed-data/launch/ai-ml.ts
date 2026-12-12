@@ -2,7 +2,7 @@
  * Launch content (Blueprint C4): starter problems in AI & Machine Learning — measurable,
  * data-heavy problems where a quick chatbot answer isn't enough.
  */
-import type { StarterProblem } from "./launch-problems";
+import type { StarterProblem } from "./index";
 
 export const aiProblems: StarterProblem[] = [
   {

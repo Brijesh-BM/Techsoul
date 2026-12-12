@@ -2,7 +2,7 @@ import { TrackRecordChip } from "@/components/discovery/track-record-chip";
 import type { TrackRecord } from "@/modules/discovery/track-record";
 import { Briefcase, CalendarDays, CodeXml, Gift, Globe, MapPin, Pencil } from "lucide-react";
 import type { ReactNode } from "react";
-import { TaxonomyIcon } from "@/components/taxonomy-icon";
+import { TaxonomyIcon } from "@/components/ui/taxonomy-icon";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, Tag } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";

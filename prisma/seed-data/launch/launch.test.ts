@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { evaluateProblem } from "../../src/modules/problems/quality";
-import { findPossibleSecrets } from "../../src/modules/problems/secrets";
-import { validateTemplateValues } from "../../src/modules/problems/template-fields";
-import { starterProblems } from "./launch-problems";
-import { categories, slugify, technologies } from "./taxonomy";
-import { templates } from "./templates";
+import { evaluateProblem } from "../../../src/modules/problems/quality";
+import { findPossibleSecrets } from "../../../src/modules/problems/secrets";
+import { validateTemplateValues } from "../../../src/modules/problems/template-fields";
+import { starterProblems } from "./index";
+import { categories, slugify, technologies } from "../taxonomy";
+import { templates } from "../templates";
 
 const all = starterProblems.flatMap((g) => g.problems.map((p) => ({ ...p, domain: g.domain })));
 const techSlugs = new Set(technologies.map(([name]) => slugify(name)));

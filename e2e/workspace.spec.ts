@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { insertProblem, makeUser, signUpVerified } from "./helpers";
-import { listSubjects } from "./mailpit";
+import { insertProblem, makeUser, signUpVerified } from "./support/helpers";
+import { listSubjects } from "./support/mailpit";
 
 test.setTimeout(180_000);
 

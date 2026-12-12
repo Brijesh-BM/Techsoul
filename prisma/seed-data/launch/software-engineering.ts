@@ -2,7 +2,7 @@
  * Launch content (Blueprint C4): starter problems in Software Engineering. Each one is a
  * realistic, context-heavy problem of the kind Techsoul is built for — not a quick question.
  */
-import type { StarterProblem } from "./launch-problems";
+import type { StarterProblem } from "./index";
 
 export const softwareProblems: StarterProblem[] = [
   {

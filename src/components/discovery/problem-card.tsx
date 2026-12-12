@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, Tag } from "@/components/ui/badge";
 import { ProblemStatusBadge } from "@/components/ui/status-badge";
-import { TaxonomyIcon } from "@/components/taxonomy-icon";
+import { TaxonomyIcon } from "@/components/ui/taxonomy-icon";
 import type { ProblemCardData } from "@/modules/discovery/search";
 import { DIFFICULTY_LABELS, EFFORT_LABELS, HELP_LEVELS } from "@/modules/problems/constants";
 import { avatarUrl } from "@/modules/profiles/avatar-url";

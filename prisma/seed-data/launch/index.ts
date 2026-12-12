@@ -1,14 +1,14 @@
 /**
  * Launch content (Blueprint C4): 60 curated starter problems — 30 Software Engineering and
  * 30 AI/ML — so the platform isn't empty at launch. Each one passes the same quality checklist
- * as a problem posted through the UI (see launch-problems.test.ts).
+ * as a problem posted through the UI (see launch.test.ts).
  *
  * They are realistic composites of common, hard engineering problems: no real company data,
  * no fake links, no credentials. Seed them with `npm run db:seed:problems -- --owner <email>`.
  */
-import type { Difficulty, EstimatedEffort, HelpLevel } from "../../src/generated/prisma/enums";
-import { aiProblems } from "./launch-problems-ai";
-import { softwareProblems } from "./launch-problems-se";
+import type { Difficulty, EstimatedEffort, HelpLevel } from "../../../src/generated/prisma/enums";
+import { aiProblems } from "./ai-ml";
+import { softwareProblems } from "./software-engineering";
 
 export type StarterProblem = {
   /** Stable key; the problem id becomes `starter-<key>` so seeding is idempotent. */

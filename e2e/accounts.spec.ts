@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { listSubjects, waitForEmailLink } from "./mailpit";
+import { listSubjects, waitForEmailLink } from "./support/mailpit";
 
 // One fresh account per run; the steps share it, so they run in order.
 test.describe.configure({ mode: "serial" });

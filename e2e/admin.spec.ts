@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { insertProblem, makeUser, runSql, setRole, signUpVerified } from "./helpers";
+import { insertProblem, makeUser, runSql, setRole, signUpVerified } from "./support/helpers";
 
 test.setTimeout(300_000);
 
