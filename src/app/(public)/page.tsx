@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { TaxonomyIcon } from "@/components/taxonomy-icon";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/states";
+import { Alert, Skeleton } from "@/components/ui/states";
 import { siteConfig } from "@/config/site";
 import { listActiveDomains } from "@/modules/taxonomy/queries";
 
@@ -16,9 +16,12 @@ const steps = [
   { title: "Resolve", text: "The accepted solution is recorded, and the solver earns reputation and a portfolio entry." },
 ];
 
-export default function LandingPage() {
+export default function LandingPage({ searchParams }: PageProps<"/">) {
   return (
     <>
+      <Suspense fallback={null}>
+        <DeletedNotice searchParams={searchParams} />
+      </Suspense>
       <section className="mx-auto flex max-w-content flex-col items-start gap-6 px-4 pt-20 pb-16 sm:px-6 sm:pt-28">
         <Badge tone="accent">Early build</Badge>
         <h1 className="max-w-3xl text-4xl leading-[1.1] font-semibold tracking-tight text-foreground sm:text-5xl">
@@ -97,6 +100,15 @@ function DomainGridSkeleton() {
       {Array.from({ length: 8 }, (_, i) => (
         <Skeleton key={i} className="h-40" />
       ))}
+    </div>
+  );
+}
+
+async function DeletedNotice({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
+  if ((await searchParams).deleted !== "1") return null;
+  return (
+    <div className="mx-auto max-w-content px-4 pt-6 sm:px-6">
+      <Alert tone="success" title="Your account was deleted">Your personal data has been erased. Thank you for being part of Techsoul.</Alert>
     </div>
   );
 }

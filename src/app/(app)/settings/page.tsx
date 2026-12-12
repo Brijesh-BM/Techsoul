@@ -10,6 +10,7 @@ import { requireUser } from "@/modules/auth/dal";
 import { countOtherSessions } from "@/modules/auth/session";
 import { emailNotificationsEnabled } from "@/modules/notifications/queries";
 import { EmailPreferenceForm } from "@/components/settings/email-preference-form";
+import { DeleteAccountForm } from "@/components/settings/delete-account-form";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -71,10 +72,14 @@ async function Settings({ searchParams }: Pick<PageProps<"/settings">, "searchPa
         </form>
       </Section>
 
-      <Section title="Delete account">
-        <p className="text-sm text-muted">
-          Account deletion and personal-data export arrive with the administration phase (Phase 8).
-        </p>
+      <Section title="Your data">
+        <p className="text-sm text-muted">Download everything Techsoul stores about you as a JSON file, including drafts and private content.</p>
+        <div>
+          <a href="/api/me/export" className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm font-medium hover:bg-surface" download>
+            Download my data
+          </a>
+        </div>
+        <DeleteAccountForm />
       </Section>
     </>
   );

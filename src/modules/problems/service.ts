@@ -206,3 +206,25 @@ export async function createRevision(
   });
   return number;
 }
+
+/** Record an uploaded file as a problem resource (the bytes are already stored). */
+export async function createFileResource(
+  problem: Pick<EditableProblem, "id" | "status" | "resources">,
+  ownerId: string,
+  meta: { kind: Prisma.ProblemResourceCreateInput["kind"]; label: string },
+  stored: { key: string; originalName: string; extension: string; mimeType: string; size: number; sha256: string },
+) {
+  const resource = await db.problemResource.create({
+    data: {
+      problem: { connect: { id: problem.id } },
+      kind: meta.kind,
+      label: meta.label,
+      order: problem.resources.length,
+      // MVP: allowlist + content check + scan hook passed (Blueprint E.9).
+      file: { create: { ...stored, ownerId, scanStatus: "CLEAN" as const } },
+    },
+    select: { id: true },
+  });
+  if (problem.status !== "DRAFT") await db.problem.update({ where: { id: problem.id }, data: { lastActivityAt: new Date() } });
+  return resource;
+}

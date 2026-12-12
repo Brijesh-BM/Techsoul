@@ -11,7 +11,7 @@ export async function listProblemSolutions(problemId: string, viewer: CurrentUse
   const rows = await db.solution.findMany({
     where: {
       problemId,
-      OR: [{ firstSubmittedAt: { not: null } }, ...(viewer ? [{ solverId: viewer.id }] : [])],
+      OR: [{ firstSubmittedAt: { not: null }, removedAt: null }, ...(viewer ? [{ solverId: viewer.id }] : [])],
     },
     orderBy: [{ firstSubmittedAt: { sort: "asc", nulls: "last" } }],
     select: {

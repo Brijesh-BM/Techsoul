@@ -38,6 +38,7 @@ export async function getWorkspace(problem: { id: string; creatorId: string; rev
         createdAt: true,
         editedAt: true,
         deletedAt: true,
+        removedAt: true,
         authorId: true,
         author: { select: person },
         clarification: { select: { unpinnedAt: true, revision: true } },
@@ -57,7 +58,9 @@ export async function getWorkspace(problem: { id: string; creatorId: string; rev
   ]);
 
   // Only link @mentions of people who exist.
-  const mentioned = [...new Set(comments.flatMap((c) => (c.deletedAt ? [] : extractMentions(c.body))))];
+  // Removed (moderation) comments are shown like deleted ones: the text is never sent.
+  for (const c of comments) if (c.removedAt) c.body = "";
+  const mentioned = [...new Set(comments.flatMap((c) => (c.deletedAt || c.removedAt ? [] : extractMentions(c.body))))];
   const known = mentioned.length
     ? new Set((await db.user.findMany({ where: { usernameKey: { in: mentioned }, status: "ACTIVE" }, select: { usernameKey: true } })).map((u) => u.usernameKey))
     : new Set<string>();
@@ -74,8 +77,8 @@ export async function getWorkspace(problem: { id: string; creatorId: string; rev
   for (const c of comments) if (c.parentId) replies.set(c.parentId, [...(replies.get(c.parentId) ?? []), enrich(c)]);
   const threads = comments
     .filter((c) => !c.parentId)
-    // Hide deleted top-level comments that have no replies.
-    .filter((c) => !c.deletedAt || replies.has(c.id))
+    // Hide deleted or removed top-level comments that have no replies.
+    .filter((c) => (!c.deletedAt && !c.removedAt) || replies.has(c.id))
     .map((c) => ({ ...enrich(c), replies: replies.get(c.id) ?? [] }));
 
   const viewerParticipation =
@@ -92,7 +95,7 @@ export async function getWorkspace(problem: { id: string; creatorId: string; rev
     interestedCount,
     viewerParticipation,
     threads,
-    commentCount: comments.filter((c) => !c.deletedAt).length,
+    commentCount: comments.filter((c) => !c.deletedAt && !c.removedAt).length,
     knownMentions: [...known],
     clarifications,
     activities,

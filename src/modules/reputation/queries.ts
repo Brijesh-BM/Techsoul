@@ -52,7 +52,7 @@ export async function getReputationProfile(userId: string) {
 
   const byDomain = new Map<string, number>();
   for (const a of accepted) byDomain.set(a.problem.domain.id, (byDomain.get(a.problem.domain.id) ?? 0) + 1);
-  const reviewDays = reviews.map((r) => Number(r.days));
+  const reviewDays = reviews.map((r) => Number(r.days)).filter((d) => d >= 0);
   const medianReviewDays = median(reviewDays);
 
   return {

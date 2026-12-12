@@ -12,7 +12,7 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 | 5 — Solutions | ✅ Complete (11 Dec 2026) |
 | 6 — Review | ✅ Complete (11 Dec 2026) |
 | 7 — Notifications, dashboards, reputation | ✅ Complete (11 Dec 2026) |
-| 8 — Admin & security | Next |
+| 8 — Admin & security | ✅ Complete (11 Dec 2026) |
 
 ---
 
@@ -492,3 +492,78 @@ Tracks each phase against [TECHSOUL_BLUEPRINT.md](TECHSOUL_BLUEPRINT.md) (Part E
 - **Badges are computed, not stored** (no `Badge` / `UserBadge` tables). They always match the data and need no backfills; storing them can come later if badges need dates.
 - **"Helpful vote" (+2, E.7) is not built:** comment voting is a separate feature. All other E.7 events are in.
 - **Background jobs use an idempotent sweep** run by cron (`npm run jobs` or the protected endpoint) instead of pg-boss (E.10). That is simpler to operate with the same outcome; a queue can replace it when volume needs one.
+
+---
+
+## Phase 8 — Admin & security ✅
+
+**Completion condition (v1 §24, E.11):** administrators can review reports and manage the platform; permissions, file validation, private resources and the audit trail hold; legal and data-protection basics are in place.
+
+### Delivered
+- **Reporting (D.12, v1 §17.2):**
+  - A **Report** button on problems, solutions, comments and profiles, offering only the reasons that fit each kind of content: spam, fake problem, abuse, malicious file, unauthorized security challenge, misleading, inappropriate, copyright, undisclosed AI.
+  - You can only report what you can see. Duplicate open reports are ignored, and reports are limited to 20 a day.
+- **Admin area `/admin`** (moderators and admins; others get a 404):
+  - **Overview:** what needs attention (open reports, the first-problem queue, technology suggestions), the **C15 platform-health metrics** (time to first participant and first solution, % with a solution in 14 days, acceptance rate, median time to first review, resolved within 30 days as the North Star, weekly active solvers, appeals per 100 reviews) and totals.
+  - **Reports:** dismiss, **remove content** (hidden from users, **kept for the record**, author −50 reputation, author and reporter notified, malicious files flagged so they can't be downloaded) or **suspend the author**. Actioned and dismissed lists, and **restore** (which reverses the penalty).
+  - **Users:** search; **suspend** with a reason (signed out everywhere immediately) or reactivate. Role and **trust-level overrides** are admin-only.
+  - **Problems:** every problem in any status, with restore. Removal always goes through a report, so there is always a recorded reason.
+  - **Taxonomy:** domain launch status (Featured / Standard / Early access) and availability, problem-type availability, and **approving or rejecting technology suggestions**.
+  - **Moderation history:** the audit log, filterable by action.
+- **Technology suggestions (D.2, deferred from Phase 2):** "Can't find a technology? Suggest it" on Post a Problem. Suggestions stay unavailable until approved, and the suggester is notified.
+- **Removed content** is hidden everywhere it would appear (discussion, solution lists and pages, downloads, counters, review state, Community, profile counts) but stays in the database. Staff can still open it.
+- **Audited staff access (E.6):** every time a moderator or admin opens a sealed solution, an audit entry is written and a notice is shown.
+- **Malware scanning (E.9, C7):** a ClamAV client (INSTREAM protocol) runs when `CLAMAV_HOST` is set, and **fails closed** if the scanner is configured but unreachable. Problem resources now use the same upload pipeline as solution artifacts.
+- **Data rights (C12, DPDP):**
+  - **Download my data:** a JSON export of everything, including drafts and private content, rate-limited and audited.
+  - **Delete my account:** password plus typing DELETE. It erases personal data, drafts, files, bookmarks, notifications and sessions; withdraws pending solutions; and closes open problems fairly (pending solutions become Not selected). Published content stays, attributed to "Deleted user", and the account's email and username are freed.
+- **Security headers:**
+  - A **Content-Security-Policy**: own origin only, `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'self'`, `base-uri 'self'`.
+  - Cross-Origin-Opener-Policy.
+  - **HSTS** and `upgrade-insecure-requests` whenever the app URL is HTTPS.
+- **Legal drafts updated:** Terms and Privacy now describe sealed solutions, the license grant, appeals, track records, moderation, AI disclosure and data rights. They are still marked as drafts pending legal review.
+- **Architecture:** pages and route handlers no longer touch Prisma. Download authorization, file resources and file artifacts moved into module services.
+- **Database:** migration `admin` adds Report, removal timestamps on Comment and Solution, technology suggester, and suspension and deletion details on User.
+
+### Verified
+- 132 unit tests (moderation rules and technology-name validation added). Lint, typecheck and build are clean.
+- **15 Playwright tests, all passing** in about 6 minutes. The new admin test checks:
+  - A non-staff user gets a 404.
+  - Reporting a comment and a problem.
+  - Removing the comment: hidden, kept in the database, author −50 and notified, reporter thanked.
+  - Dismissing the other report; restoring the comment (penalty reversed).
+  - Suspending the author (their session ends immediately), then reactivating.
+  - Audit entries for remove, restore, dismiss, suspend and unsuspend.
+  - Technology suggestion → approval → usable in the picker.
+  - Data export (attachment, own data, 401 when signed out).
+  - Account deletion: profile gone, the open problem closed and shown as "Deleted user", the old credentials rejected.
+  - CSP and nosniff headers.
+- The full suite was rerun with the new CSP: every earlier phase still passes.
+- Visual check of the solution editor, the review panel, a resolved problem, Home, a profile with reputation, Notifications, Admin and Community.
+
+### Deviations
+- **CSP allows inline scripts.** The statically prerendered shell (Cache Components) can't carry a per-request nonce, so `script-src` keeps `'unsafe-inline'`. User content is never rendered as HTML (Markdown with raw HTML disabled), which limits the risk.
+- **The ClamAV integration is not exercised in automated tests** (no daemon in the local Docker stack). Without `CLAMAV_HOST`, validated files are treated as clean, as planned for the MVP.
+
+---
+
+## Launch MVP status (Blueprint E.11)
+
+**Phases 0–8 are complete.** Every item of the v1 §26 initial-release acceptance criteria is implemented and covered by the end-to-end tests:
+
+| v1 §26 area | Where it is verified |
+|---|---|
+| Account and profile | `accounts.spec` |
+| Problem creation (types, domains, technologies, structured description, resources, publish, edit) | `problems.spec` |
+| Discovery (browse, search, filter, workspace, bookmarks) | `discovery.spec` |
+| Participation and discussion (join, many participants, questions, activity) | `workspace.spec` |
+| Solutions (multiple independent solutions, artifacts, links, revisions, previous versions) | `solutions.spec`, `review.spec` |
+| Review and resolution (review, request changes, reject, accept, accepted solution identified, resolved) | `review.spec` |
+| Administration and security (reports, permissions, file validation, private resources, logged actions) | `admin.spec`, plus sealed-access and download checks throughout |
+| Visual quality (one design system, desktop and mobile, loading/empty/success/error states) | Screenshot reviews each phase |
+
+**Before a public launch** (outside the code, from Blueprint Part F):
+- Legal review of the Terms and Privacy drafts, including DPDP compliance.
+- A production deployment: managed PostgreSQL, S3/R2, a transactional email provider, a ClamAV sidecar, and a cron hitting `/api/internal/jobs`.
+- Seed 50–100 real problems in Software Engineering and AI/ML (C4).
+- Pick launch moderators.

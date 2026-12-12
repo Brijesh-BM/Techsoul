@@ -14,6 +14,7 @@ export const PROTECTED_PREFIXES = [
   "/settings",
   "/onboarding",
   "/moderation",
+  "/admin",
 ] as const;
 
 /** Problem editor: /problems/<id>/edit (the problem page itself is public). */

@@ -156,7 +156,7 @@ export async function trackRecords(creatorIds: string[]): Promise<Map<string, Tr
       COUNT(*) FILTER (WHERE p.status = 'RESOLVED') AS resolved,
       COUNT(*) FILTER (WHERE p.status = 'CLOSED' AND p."resolvedSolutionId" IS NULL
         AND EXISTS (SELECT 1 FROM solutions s WHERE s."problemId" = p.id AND s."firstSubmittedAt" IS NOT NULL)) AS "closedUnsolved",
-      (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY fr.days) FROM first_reviews fr WHERE fr."creatorId" = p."creatorId") AS "medianReviewDays",
+      (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY fr.days) FROM first_reviews fr WHERE fr."creatorId" = p."creatorId" AND fr.days >= 0) AS "medianReviewDays",
       COALESCE((SELECT w.n FROM waiting w WHERE w."creatorId" = p."creatorId"), 0) AS awaiting
     FROM problems p WHERE p."creatorId" = ANY(${creatorIds}) AND p."publishedAt" IS NOT NULL GROUP BY p."creatorId"`;
   return new Map(

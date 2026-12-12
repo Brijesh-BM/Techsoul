@@ -719,7 +719,7 @@ Admins can override any level.
 | Auth | **In-house database sessions** (Lucia-style: random token in an httpOnly cookie, SHA-256 hash stored in PostgreSQL) with email and password (Argon2id), email verification and password reset; GitHub and Google OAuth later. *Changed from Auth.js in Phase 1: Auth.js cannot keep database sessions for email-and-password sign-in, and "log out of all devices" and account suspension need them.* | v1 §19.3, C13 |
 | Files | **S3-compatible storage** (SeaweedFS locally — MinIO no longer publishes public images; a managed S3/R2 in production) | v1 §19.3, E.9 |
 | Search | PostgreSQL full-text search (tsvector) in the MVP; a dedicated search engine later | Simple, no extra infrastructure |
-| Background jobs | **pg-boss** (Postgres-backed queue) for notifications, reminders, stale checks and scans | No extra infrastructure |
+| Background jobs | **Idempotent sweeps** run by a scheduler (`npm run jobs` or `POST /api/internal/jobs` with `CRON_SECRET`) for reminders, stale checks, inactivity and appeals. *Changed from pg-boss in Phase 7: same outcomes with less to operate; a queue can be added when volume needs one.* | No extra infrastructure |
 | Email | A transactional email provider (dev: a local mail catcher) | Verification and reset |
 | Testing | Vitest (unit), Playwright (end-to-end) | v1 §27.4 |
 | Local dev | Docker Compose for Postgres, SeaweedFS (S3) and Mailpit (mail catcher) | Reproducible setup |

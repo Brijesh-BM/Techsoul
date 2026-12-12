@@ -34,7 +34,7 @@ export async function refreshProblemCounters(tx: Tx, problemId: string, touch = 
   const activeWorkers = await tx.workspaceParticipant.count({
     where: { problemId, leftAt: null, kind: "WORKING", lastActivityAt: { gte: inactiveCutoff() } },
   });
-  const commentCount = await tx.comment.count({ where: { problemId, deletedAt: null } });
+  const commentCount = await tx.comment.count({ where: { problemId, deletedAt: null, removedAt: null } });
   await tx.problem.update({
     where: { id: problemId },
     data: {

@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { SolutionStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
+import { recordAudit } from "@/modules/audit/service";
 import type { CurrentUser } from "@/modules/auth/dal";
 import { canTransition, SUBMITTED_STATUSES } from "./rules";
 
@@ -56,10 +57,15 @@ export async function getSolutionForViewer(id: string, viewer: CurrentUser | nul
   const isSolver = viewer?.id === solution.solverId;
   const isCreator = viewer?.id === solution.problem.creatorId;
   const neverSubmitted = solution.status === "DRAFT" || (solution.status === "WITHDRAWN" && !solution.firstSubmittedAt);
-  const visible = isSolver || (!neverSubmitted && (isCreator || isStaff(viewer) || solution.isPublished));
+  const removed = Boolean(solution.removedAt);
+  // Removed by moderation: only the solver (with a notice) and staff can still open it.
+  const visible = isSolver || (!neverSubmitted && (isStaff(viewer) || (!removed && (isCreator || solution.isPublished))));
   if (!visible) return null;
   // Others never see an unsubmitted draft version.
   const versions = isSolver ? solution.versions : solution.versions.filter((v) => v.submittedAt);
+  const staffOnly = isStaff(viewer) && !isSolver && !isCreator && !(solution.isPublished && !removed);
+  // E.6: staff may open sealed solutions for moderation — every such view is audited.
+  if (staffOnly) await recordAudit({ actorId: viewer!.id, action: "moderation.solution.view", targetType: "Solution", targetId: solution.id });
   return { ...solution, versions, isSolver, isCreator, viewerIsStaff: isStaff(viewer) && !isSolver && !isCreator };
 }
 
@@ -83,7 +89,7 @@ export async function transition(
 
 /** Keep the problem's solution counter exact (cards, "most solutions", "needs solutions"). */
 export async function refreshSolutionCount(tx: Tx, problemId: string) {
-  const solutionCount = await tx.solution.count({ where: { problemId, status: { in: SUBMITTED_STATUSES } } });
+  const solutionCount = await tx.solution.count({ where: { problemId, status: { in: SUBMITTED_STATUSES }, removedAt: null } });
   await tx.problem.update({ where: { id: problemId }, data: { solutionCount } });
 }
 
@@ -130,7 +136,7 @@ export const AWAITING_REVIEW: SolutionStatus[] = ["SUBMITTED", "UNDER_REVIEW", "
  */
 export async function refreshReviewState(tx: Tx, problemId: string) {
   const problem = await tx.problem.findUniqueOrThrow({ where: { id: problemId }, select: { status: true } });
-  const waiting = await tx.solution.count({ where: { problemId, status: { in: AWAITING_REVIEW } } });
+  const waiting = await tx.solution.count({ where: { problemId, status: { in: AWAITING_REVIEW }, removedAt: null } });
   if (waiting > 0 && (problem.status === "OPEN" || problem.status === "IN_PROGRESS")) {
     await tx.problem.update({ where: { id: problemId }, data: { status: "UNDER_REVIEW" } });
   } else if (waiting === 0 && problem.status === "UNDER_REVIEW") {
@@ -139,4 +145,26 @@ export async function refreshReviewState(tx: Tx, problemId: string) {
     });
     await tx.problem.update({ where: { id: problemId }, data: { status: workers > 0 ? "IN_PROGRESS" : "OPEN" } });
   }
+}
+
+/** Record an uploaded file as an artifact of a draft version (the bytes are already stored). */
+export async function createFileArtifact(
+  versionId: string,
+  order: number,
+  ownerId: string,
+  meta: { family: Prisma.SolutionArtifactCreateInput["family"]; label: string; isEvidence: boolean },
+  stored: { key: string; originalName: string; extension: string; mimeType: string; size: number; sha256: string },
+) {
+  return db.solutionArtifact.create({
+    data: {
+      version: { connect: { id: versionId } },
+      family: meta.family,
+      source: "FILE",
+      label: meta.label,
+      isEvidence: meta.isEvidence,
+      order,
+      file: { create: { ...stored, ownerId, scanStatus: "CLEAN" as const } },
+    },
+    select: { id: true },
+  });
 }

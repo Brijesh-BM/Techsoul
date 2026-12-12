@@ -12,6 +12,7 @@ import { PublishPanel } from "@/components/problems/publish-panel";
 import { ResourceManager } from "@/components/problems/resource-manager";
 import { DraftStepForm } from "@/components/problems/step-form";
 import { TypeFields } from "@/components/problems/type-fields";
+import { SuggestTechnology } from "@/components/problems/suggest-technology";
 import { WizardProgress } from "@/components/problems/wizard-progress";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -153,7 +154,7 @@ async function DraftWizard({ problem, step }: { problem: EditableProblem; step: 
   if (step === 1) {
     const [categories, domains, technologies] = await Promise.all([listActiveCategories(), listActiveDomains(), listTechnologyOptions()]);
     body = (
-      <DraftStepForm problemId={problem.id} step={1} autosave={false}>
+      <DraftStepForm problemId={problem.id} step={1} autosave={false} after={<SuggestTechnology />}>
         <TypeFields
           categories={categories}
           domains={domains}

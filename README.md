@@ -37,6 +37,8 @@ Useful URLs in development:
 | http://localhost:3000/problems/new | Post a Problem (requires a verified email) |
 | http://localhost:3000/my-problems | Your drafts and problems |
 | http://localhost:3000/moderation | First-problem moderation queue (moderators only) |
+| http://localhost:3000/admin | Administration: reports, users, problems, taxonomy, moderation history, platform metrics (staff only) |
+| http://localhost:3000/about | How it works (public) |
 | http://localhost:3000/styleguide | Design system reference (development only) |
 | http://localhost:3000/api/health | Health check (database connectivity) |
 | http://localhost:8025 | Mailpit — emails sent by the app |
@@ -49,7 +51,8 @@ Useful URLs in development:
 | `npm run check` | Lint + typecheck + unit tests (run before every commit) |
 | `npm run test:e2e` | Browser tests in Microsoft Edge against a production build (run `npm run build` and `services:up` first) |
 | `npm run storage:init` | Create the storage bucket and check it works |
-| `npm run user:role -- <email> <USER\|MODERATOR\|ADMIN>` | Grant a staff role (audited) until the admin area exists |
+| `npm run user:role -- <email> <USER\|MODERATOR\|ADMIN>` | Grant a staff role from the command line (audited). Make the first admin this way; after that use `/admin/users`. |
+| `npm run jobs` | Run the scheduled jobs once (reminders, stale problems, inactivity, unanswered appeals). Schedule every 15 minutes, or call `POST /api/internal/jobs` with `Authorization: Bearer $CRON_SECRET`. |
 | `npm run services:up` / `services:down` | Start / stop local Docker services |
 | `npm run db:migrate` | Create/apply a migration after editing `prisma/schema.prisma` |
 | `npm run db:seed` | Seed the taxonomy (idempotent) |
@@ -71,10 +74,10 @@ src/
   components/
     ui/                   Design-system primitives (button, form, badge, card, tabs, dialog, states…)
     layout/               App shell, navigation, logo
-    auth/, profile/, problems/, workspace/, discovery/, settings/, forms/   Feature components
+    auth/, profile/, problems/, workspace/, solutions/, reviews/, discovery/, reputation/, moderation/, admin/, settings/, forms/   Feature components
   config/                 Site and navigation configuration
   lib/                    env validation, db client, helpers
-  modules/<name>/         Domain modules (service layer): auth, profiles, problems, workspace, discovery, bookmarks, files, email, rate-limit, taxonomy, audit, system
+  modules/<name>/         Domain modules (service layer): auth, profiles, problems, workspace, solutions, reviews, discovery, bookmarks, notifications, reputation, dashboard, moderation, admin, account, jobs, files, email, rate-limit, taxonomy, audit, system
   generated/prisma/       Generated Prisma client (git-ignored)
 e2e/                      Playwright end-to-end tests
 tests/                    Test stubs
@@ -83,6 +86,9 @@ tests/                    Test stubs
 ## Conventions
 
 - **Modular monolith.** Business logic lives in `src/modules/<module>`; pages and route handlers call module services, never Prisma directly.
+- **Server Actions are public endpoints.** Every exported action re-checks the session and permissions itself; never trust an argument for who the user is.
+- **Notifications go through `notify()`** (`src/modules/notifications/notify.ts`): in-app always, email for important events if the user allows it, deduplicated, never throwing.
+- **Every staff action is audited** (`recordAudit`), and removed content is hidden, never deleted.
 - **Validate every input with Zod** and enforce permissions on the server.
 - **Design tokens only.** Use `bg-surface`, `text-muted`, `border-border`, `text-accent` and friends — no raw hex values. Build screens from `src/components/ui`.
 - **Taxonomy is data.** Domains, problem types and technologies live in the database, never hardcoded in components.

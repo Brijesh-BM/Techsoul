@@ -85,7 +85,7 @@ export async function communityOverview() {
   const since = new Date(Date.now() - 30 * 24 * 3600 * 1000);
   const [discussions, resolved, topics, contributors] = await Promise.all([
     db.comment.findMany({
-      where: { parentId: null, deletedAt: null, problem: { status: { in: PUBLIC_STATUSES }, visibility: "PUBLIC" } },
+      where: { parentId: null, deletedAt: null, removedAt: null, problem: { status: { in: PUBLIC_STATUSES }, visibility: "PUBLIC" } },
       orderBy: { createdAt: "desc" },
       take: 8,
       select: {

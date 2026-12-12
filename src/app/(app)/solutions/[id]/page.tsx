@@ -18,6 +18,7 @@ import { getSolutionForViewer } from "@/modules/solutions/service";
 import { AppealForm, AppealResponseForm, HonorableMentionForm, PublishToggle, ReviewPanel } from "@/components/reviews/review-forms";
 import { ReviewHistory, WhatChanged } from "@/components/reviews/what-changed";
 import { formatDate } from "@/components/problems/problem-overview";
+import { ReportButton } from "@/components/moderation/report-button";
 import { markUnderReview } from "@/modules/reviews/actions";
 import { canAppeal } from "@/modules/reviews/rules";
 import { ACCEPTING_STATUSES } from "@/modules/solutions/rules";
@@ -58,6 +59,15 @@ async function SolutionDetailView({ params, searchParams }: PageProps<"/solution
       <ButtonLink href={`/problems/${solution.problem.id}?tab=solutions`} variant="ghost" size="sm" className="-ml-3 self-start">
         <ArrowLeft aria-hidden /> {solution.problem.title}
       </ButtonLink>
+
+      {solution.removedAt && (
+        <Alert tone="error" title="Removed by a moderator">
+          This solution is hidden from everyone except {solution.isSolver ? "you" : "the solver"} and moderators.
+        </Alert>
+      )}
+      {solution.viewerIsStaff && !solution.isPublished && (
+        <Alert title="Moderator access">You are viewing a sealed solution for moderation. This view is recorded in the audit log.</Alert>
+      )}
 
       {query.submitted && solution.isSolver && (
         <Alert tone="success" title="Submitted">
@@ -165,6 +175,8 @@ async function SolutionDetailView({ params, searchParams }: PageProps<"/solution
       {previous && insider && <WhatChanged current={version} previous={previous} />}
 
       {insider && <ReviewHistory reviews={solution.reviews} />}
+
+      {user && !solution.isSolver && <ReportButton targetType="SOLUTION" targetId={solution.id} label="Report this solution" />}
 
       <section className="flex flex-col gap-3 border-t border-border pt-6">
         <h2 className="text-base font-semibold">Status history</h2>

@@ -8,6 +8,7 @@ import { getActivitySummary, getPublicProfile } from "@/modules/profiles/queries
 import { trackRecords } from "@/modules/discovery/search";
 import { getReputationProfile } from "@/modules/reputation/queries";
 import { ReputationSection } from "@/components/reputation/reputation-section";
+import { ReportButton } from "@/components/moderation/report-button";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -30,6 +31,7 @@ async function Profile({ params }: Pick<PageProps<"/u/[username]">, "params">) {
 
   return <ProfileView profile={profile} activity={activity} trackRecord={records.get(profile.id)} isOwner={viewer?.id === profile.id}>
       <ReputationSection rep={rep} isOwner={viewer?.id === profile.id} />
+      {viewer && viewer.id !== profile.id && <ReportButton targetType="USER" targetId={profile.id} label="Report this user" />}
     </ProfileView>;
 }
 

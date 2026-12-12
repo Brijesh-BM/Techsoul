@@ -78,14 +78,17 @@ enum TechnologyKind {
 
 /// Technology tag, e.g. Python, React, YOLO, Docker, PostgreSQL, ESP32.
 model Technology {
-  id         String         @id @default(cuid())
-  slug       String         @unique
-  name       String
-  kind       TechnologyKind @default(OTHER)
+  id            String         @id @default(cuid())
+  slug          String         @unique
+  name          String
+  kind          TechnologyKind @default(OTHER)
   /// User-suggested tags stay unapproved until a moderator approves them (Blueprint D.2).
-  isApproved Boolean        @default(true)
-  createdAt  DateTime       @default(now())
-  updatedAt  DateTime       @updatedAt
+  isApproved    Boolean        @default(true)
+  /// Who suggested it (unapproved suggestions only).
+  suggestedById String?
+  suggestedBy   User?          @relation("TechSuggestions", fields: [suggestedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   domains  DomainTechnology[]
   users    UserTechnology[]
@@ -167,31 +170,37 @@ model User {
   /// Receive emails for important events (v1 §15). In-app notifications are always on.
   emailNotifications    Boolean    @default(true)
   lastLoginAt           DateTime?
+  suspendedAt           DateTime?
+  suspensionReason      String?
+  deletedAt             DateTime?
   createdAt             DateTime   @default(now())
   updatedAt             DateTime   @updatedAt
 
-  profile              UserProfile?
-  sessions             Session[]
-  emailVerifications   EmailVerificationToken[]
-  passwordResets       PasswordResetToken[]
-  domains              UserDomain[]
-  technologies         UserTechnology[]
-  skills               UserSkill[]
-  auditLogs            AuditLog[]
-  problems             Problem[]                @relation("ProblemCreator")
-  problemRevisions     ProblemRevision[]        @relation("ProblemRevisionAuthor")
-  problemActivities    ProblemActivity[]        @relation("ProblemActivityActor")
-  moderations          ProblemModeration[]      @relation("ProblemModerator")
-  files                FileObject[]             @relation("FileOwner")
-  bookmarks            Bookmark[]
-  participations       WorkspaceParticipant[]
-  comments             Comment[]                @relation("CommentAuthor")
-  pinnedClarifications Clarification[]          @relation("ClarificationPinnedBy")
-  solutions            Solution[]               @relation("Solver")
-  solutionEvents       SolutionStatusEvent[]
-  reviews              Review[]                 @relation("Reviewer")
-  reputationEvents     ReputationEvent[]
-  notifications        Notification[]
+  profile               UserProfile?
+  sessions              Session[]
+  emailVerifications    EmailVerificationToken[]
+  passwordResets        PasswordResetToken[]
+  domains               UserDomain[]
+  technologies          UserTechnology[]
+  skills                UserSkill[]
+  auditLogs             AuditLog[]
+  problems              Problem[]                @relation("ProblemCreator")
+  problemRevisions      ProblemRevision[]        @relation("ProblemRevisionAuthor")
+  problemActivities     ProblemActivity[]        @relation("ProblemActivityActor")
+  moderations           ProblemModeration[]      @relation("ProblemModerator")
+  files                 FileObject[]             @relation("FileOwner")
+  bookmarks             Bookmark[]
+  participations        WorkspaceParticipant[]
+  comments              Comment[]                @relation("CommentAuthor")
+  pinnedClarifications  Clarification[]          @relation("ClarificationPinnedBy")
+  solutions             Solution[]               @relation("Solver")
+  solutionEvents        SolutionStatusEvent[]
+  reviews               Review[]                 @relation("Reviewer")
+  reputationEvents      ReputationEvent[]
+  notifications         Notification[]
+  reportsFiled          Report[]                 @relation("Reporter")
+  reportsResolved       Report[]                 @relation("ReportResolver")
+  suggestedTechnologies Technology[]             @relation("TechSuggestions")
 
   @@map("users")
 }
@@ -717,6 +726,8 @@ model Comment {
   editedAt  DateTime?
   deletedAt DateTime?
   createdAt DateTime    @default(now())
+  /// Hidden by a moderator (D.12). Kept for the record; differs from the author deleting it.
+  removedAt DateTime?
 
   problem       Problem        @relation(fields: [problemId], references: [id], onDelete: Cascade)
   author        User           @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
@@ -840,6 +851,8 @@ model Solution {
   honorableNote    String?
   isPublished      Boolean        @default(false)
   publishedAt      DateTime?
+  /// Hidden by a moderator (D.12). Kept for the record.
+  removedAt        DateTime?
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
@@ -1058,4 +1071,57 @@ model Notification {
   @@index([userId, readAt, createdAt])
   @@index([userId, createdAt])
   @@map("notifications")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Reports and moderation (Phase 8 — v1 §17, Blueprint D.12)
+// ─────────────────────────────────────────────────────────────
+
+enum ReportTargetType {
+  PROBLEM
+  SOLUTION
+  COMMENT
+  USER
+}
+
+/// D.12 reasons (v1 §17.2 plus copyright and undisclosed AI).
+enum ReportReason {
+  SPAM
+  FAKE_PROBLEM
+  ABUSE
+  MALICIOUS_FILE
+  UNAUTHORIZED_SECURITY
+  MISLEADING
+  INAPPROPRIATE
+  COPYRIGHT
+  UNDISCLOSED_AI
+}
+
+enum ReportStatus {
+  OPEN
+  DISMISSED
+  ACTIONED
+}
+
+/// A user report. Never deleted: reported content can't disappear without a record (v1 §17.3).
+model Report {
+  id           String           @id @default(cuid())
+  reporterId   String?
+  targetType   ReportTargetType
+  targetId     String
+  reason       ReportReason
+  details      String?
+  status       ReportStatus     @default(OPEN)
+  resolvedById String?
+  resolution   String?
+  createdAt    DateTime         @default(now())
+  resolvedAt   DateTime?
+
+  reporter   User? @relation("Reporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  resolvedBy User? @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@index([reporterId, createdAt])
+  @@map("reports")
 }

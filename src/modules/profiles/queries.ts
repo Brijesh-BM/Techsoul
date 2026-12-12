@@ -85,7 +85,7 @@ export async function getActivitySummary(userId: string) {
     db.problem.count({ where: { creatorId: userId, status: { in: PUBLIC_STATUSES } } }),
     db.solution.count({ where: { solverId: userId, firstSubmittedAt: { not: null } } }),
     db.solution.count({ where: { solverId: userId, status: "ACCEPTED" } }),
-    db.comment.count({ where: { authorId: userId, deletedAt: null, problem: { status: { in: PUBLIC_STATUSES } } } }),
+    db.comment.count({ where: { authorId: userId, deletedAt: null, removedAt: null, problem: { status: { in: PUBLIC_STATUSES } } } }),
   ]);
   return { problemsCreated, solutionsSubmitted, acceptedSolutions, discussionReplies };
 }

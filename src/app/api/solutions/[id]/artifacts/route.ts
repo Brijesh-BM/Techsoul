@@ -1,13 +1,12 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { ArtifactFamily } from "@/generated/prisma/enums";
-import { db } from "@/lib/db";
 import { getCurrentUser } from "@/modules/auth/dal";
 import { deleteObject } from "@/modules/files/storage";
 import { receiveUpload, storeUpload } from "@/modules/files/upload";
 import { consumeRateLimit, formatRetryAfter } from "@/modules/rate-limit/service";
 import { SOLUTION_LIMITS } from "@/modules/solutions/rules";
-import { getEditableVersion, versionBytes } from "@/modules/solutions/service";
+import { createFileArtifact, getEditableVersion, versionBytes } from "@/modules/solutions/service";
 
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
 const meta = z.object({
@@ -43,18 +42,13 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/solutio
 
   const stored = await storeUpload("solution-artifacts", upload);
   try {
-    const artifact = await db.solutionArtifact.create({
-      data: {
-        version: { connect: { id: found.version.id } },
-        family: parsed.data.family,
-        source: "FILE",
-        label: parsed.data.label || upload.name,
-        isEvidence: parsed.data.isEvidence,
-        order: found.version.artifacts.length,
-        file: { create: { ...stored, ownerId: user.id, scanStatus: "CLEAN" as const } },
-      },
-      select: { id: true },
-    });
+    const artifact = await createFileArtifact(
+      found.version.id,
+      found.version.artifacts.length,
+      user.id,
+      { family: parsed.data.family, label: parsed.data.label || upload.name, isEvidence: parsed.data.isEvidence },
+      stored,
+    );
     return Response.json({ id: artifact.id, mayExecuteCode: upload.mayExecuteCode }, { status: 201 });
   } catch (error) {
     await deleteObject(stored.key).catch(() => {});

@@ -32,8 +32,8 @@ export async function SidebarAccount() {
         </span>
       </Link>
       {(user.role === "MODERATOR" || user.role === "ADMIN") && (
-        <Link href="/moderation" className="flex items-center gap-3 rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface hover:text-foreground">
-          <ShieldCheck className="size-4 text-subtle" aria-hidden /> Moderation
+        <Link href="/admin" className="flex items-center gap-3 rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface hover:text-foreground">
+          <ShieldCheck className="size-4 text-subtle" aria-hidden /> Admin
         </Link>
       )}
       <Link href="/settings" className="flex items-center gap-3 rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface hover:text-foreground">

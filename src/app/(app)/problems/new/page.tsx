@@ -3,6 +3,7 @@ import { MailCheck } from "lucide-react";
 import { Suspense } from "react";
 import { NewProblemForm } from "@/components/problems/new-problem-form";
 import { WizardProgress } from "@/components/problems/wizard-progress";
+import { SuggestTechnology } from "@/components/problems/suggest-technology";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Skeleton } from "@/components/ui/states";
@@ -47,6 +48,7 @@ async function NewProblem() {
     <>
       <WizardProgress current={1} />
       <NewProblemForm categories={categories} domains={domains} technologies={technologies} />
+      <SuggestTechnology />
     </>
   );
 }

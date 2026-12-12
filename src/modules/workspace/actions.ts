@@ -245,7 +245,7 @@ export async function postCommentAction(_prev: FormState, formData: FormData): P
 
 async function ownEditableComment(commentId: string, userId: string) {
   const comment = await db.comment.findFirst({
-    where: { id: commentId, authorId: userId, deletedAt: null },
+    where: { id: commentId, authorId: userId, deletedAt: null, removedAt: null },
     select: { id: true, problemId: true, clarification: { select: { unpinnedAt: true } }, problem: { select: { status: true } } },
   });
   if (!comment) return { error: "This comment can't be changed." } as const;
@@ -300,7 +300,7 @@ export async function pinClarificationAction(_prev: FormState, formData: FormDat
   const user = await requireVerified();
   if (!isUser(user)) return user;
   const comment = await db.comment.findFirst({
-    where: { id: str(formData, "commentId"), deletedAt: null },
+    where: { id: str(formData, "commentId"), deletedAt: null, removedAt: null },
     select: { id: true, body: true, problemId: true, authorId: true, clarification: { select: { id: true, unpinnedAt: true } } },
   });
   const problem = comment ? await getJoinableProblem(comment.problemId) : null;

@@ -8,6 +8,7 @@ import { avatarUrl } from "@/modules/profiles/avatar-url";
 import { COMMENT_KIND_LABELS } from "@/modules/workspace/rules";
 import type { CommentThread, Workspace } from "@/modules/workspace/queries";
 import { CommentControls, CommentForm } from "./comment-controls";
+import { ReportButton } from "@/components/moderation/report-button";
 
 type Viewer = { id: string; verified: boolean } | null;
 type Comment = Omit<CommentThread, "replies">;
@@ -101,7 +102,8 @@ function CommentItem({
   topLevel?: boolean;
 }) {
   const name = comment.author.profile?.displayName ?? comment.author.username;
-  const deleted = Boolean(comment.deletedAt);
+  const removed = Boolean(comment.removedAt);
+  const deleted = Boolean(comment.deletedAt) || removed;
   const own = viewer?.id === comment.authorId;
 
   return (
@@ -130,8 +132,13 @@ function CommentItem({
         canPin={Boolean(viewer?.id === creatorId && open && !deleted)}
         pinned={comment.pinned}
       >
-        {deleted ? <p className="text-sm text-subtle italic">This comment was deleted.</p> : <Markdown mentions={mentions}>{comment.body}</Markdown>}
+        {deleted ? (
+          <p className="text-sm text-subtle italic">{removed ? "This comment was removed by a moderator." : "This comment was deleted."}</p>
+        ) : (
+          <Markdown mentions={mentions}>{comment.body}</Markdown>
+        )}
       </CommentControls>
+      {viewer && !own && !deleted && <ReportButton targetType="COMMENT" targetId={comment.id} />}
     </article>
   );
 }

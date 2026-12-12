@@ -3,30 +3,44 @@ import { LegalDraft } from "@/components/layout/legal-draft";
 
 export const metadata: Metadata = { title: "Privacy" };
 
+/** Draft privacy notice (Blueprint B.13, C12 — India's DPDP Act 2023). Must be reviewed for compliance before launch. */
 export default function PrivacyPage() {
   return (
-    <LegalDraft title="Privacy Policy">
+    <LegalDraft title="Privacy Notice">
       <h2>What we collect</h2>
       <ul>
-        <li>Account data: email address, username, name and a securely hashed password.</li>
-        <li>Profile data you choose to add: picture, headline, experience, location, links, skills and interests.</li>
-        <li>Session data needed to keep you signed in, such as the device’s browser name.</li>
+        <li>Account: email, username, a hashed password (Argon2id), and when you confirmed you are 18+ and accepted the terms.</li>
+        <li>Profile: what you choose to add — name, headline, experience, location, links, skills and a profile picture (location data in photos is removed).</li>
+        <li>Activity: problems, solutions, comments, bookmarks, participation, reviews, reputation and notifications.</li>
+        <li>Security: active sessions (device description), rate-limit counters and an audit log of administrative and security actions.</li>
       </ul>
+
       <h2>What is public</h2>
       <p>
-        Your name, username, profile picture, headline, skills and activity are public. Your email address is never
-        shown. You can hide your location and links in your profile settings.
+        Your profile (you can hide location and links), public problems, comments, solution titles and statuses, and
+        solutions you choose to publish. Your email address is never shown. Solution contents are sealed (see the Terms).
       </p>
-      <h2>How we protect it</h2>
-      <ul>
-        <li>Passwords are hashed with Argon2id; session and email-link tokens are stored only as hashes.</li>
-        <li>Profile pictures are re-encoded, which removes location and other photo metadata.</li>
-        <li>We don’t sell personal data and don’t use it for advertising.</li>
-      </ul>
+
+      <h2>Why we use it</h2>
+      <p>To run the platform: accounts, matching problems to skills, notifications, reviews, reputation, moderation and security. We don’t sell personal data or show ads.</p>
+
+      <h2>Emails</h2>
+      <p>Account emails (verification, password) are always sent. Emails about activity can be turned off in Settings; in-app notifications remain.</p>
+
       <h2>Your rights</h2>
+      <ul>
+        <li><strong>Access:</strong> download everything we hold about you from Settings → Your data.</li>
+        <li><strong>Correction:</strong> edit your profile and content at any time.</li>
+        <li>
+          <strong>Erasure:</strong> delete your account from Settings. Your personal data, drafts, bookmarks and notifications are
+          erased; published problems, submitted solutions and comments remain for the people who rely on them, attributed to “Deleted user”.
+        </li>
+      </ul>
+
+      <h2>Storage and security</h2>
       <p>
-        You can correct your data anytime in your profile. Account deletion and data export arrive before public
-        launch. The final policy will be reviewed for compliance with India’s Digital Personal Data Protection Act.
+        Data is stored in a managed database and private object storage. Files are only downloadable through short-lived,
+        authorized links. This notice will be reviewed for compliance with India’s Digital Personal Data Protection Act before launch.
       </p>
     </LegalDraft>
   );

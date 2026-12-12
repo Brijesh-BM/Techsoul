@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { ModerationPanel } from "@/components/problems/moderation-panel";
 import { ProblemOverview, ResourceList } from "@/components/problems/problem-overview";
 import { Discussion } from "@/components/workspace/discussion";
+import { ReportButton } from "@/components/moderation/report-button";
 import { ParticipationPanel } from "@/components/workspace/participation-panel";
 import { ActivityTimeline, Clarifications, ParticipantList } from "@/components/workspace/workspace-sections";
 import { getWorkspace } from "@/modules/workspace/queries";
@@ -81,6 +82,7 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
         {isPublic && (
           <BookmarkButton problemId={problem.id} initial={saved} signedIn={Boolean(user)} returnTo={`/problems/${problem.id}`} withLabel />
         )}
+        {isPublic && user && !problem.isCreator && <ReportButton targetType="PROBLEM" targetId={problem.id} className="self-center" />}
         {problem.isCreator && ACTIVE_STATUSES.includes(problem.status) && (
           <ButtonLink href={`/problems/${problem.id}/edit`} variant="secondary" size="sm">
             <Pencil aria-hidden /> Edit problem
