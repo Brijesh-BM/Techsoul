@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import type { ArtifactFamily, ArtifactSource } from "@/generated/prisma/enums";
 import { cn } from "@/lib/cn";
-import { ACCEPT_ATTRIBUTE, formatBytes, mayExecuteCode } from "@/modules/files/validation";
+import { formatBytes, mayExecuteCode } from "@/modules/files/validation";
 import { addArtifactAction, removeArtifactAction } from "@/modules/solutions/actions";
 import { FAMILY_LABELS, SOLUTION_LIMITS as L } from "@/modules/solutions/rules";
 
@@ -139,8 +139,8 @@ function UploadForm({ solutionId }: { solutionId: string }) {
         }
       }}
     >
-      <Field label="File" htmlFor="artifact-file" error={error ?? undefined} hint="Up to 25 MB per file and 100 MB per version. Executables are refused.">
-        <input id="artifact-file" name="file" type="file" accept={ACCEPT_ATTRIBUTE} className="text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-surface" />
+      <Field label="File" htmlFor="artifact-file" error={error ?? undefined} hint="Up to 25 MB per file and 100 MB per version: documents, code, images, video, audio, archives or model files. Executables are refused.">
+        <input id="artifact-file" name="file" type="file" className="text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-surface" />
       </Field>
       <CommonFields prefix="upload" defaultFamily="CODE" />
       <div><Button type="submit" size="sm" variant="secondary" loading={busy}>Upload</Button></div>
