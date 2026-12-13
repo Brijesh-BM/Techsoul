@@ -7,7 +7,7 @@ import { FormMessage, initialFormState } from "@/components/forms/form-message";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
 import type { ResourceKind } from "@/generated/prisma/enums";
-import { formatBytes, mayExecuteCode } from "@/modules/files/validation";
+import { ACCEPT_ATTRIBUTE, formatBytes, mayExecuteCode } from "@/modules/files/validation";
 import { addLinkResourceAction, removeResourceAction } from "@/modules/problems/actions";
 import { LIMITS, RESOURCE_KIND_LABELS } from "@/modules/problems/constants";
 
@@ -120,11 +120,12 @@ function UploadForm({ problemId }: { problemId: string }) {
       <p className="flex items-center gap-2 text-sm font-medium">
         <Upload className="size-4 text-muted" aria-hidden /> Upload a file
       </p>
-      <Field label="File" htmlFor="resource-file" error={error ?? undefined} hint="Up to 25 MB: documents, code, logs, images, video, audio (MP3, WAV, OGG), archives or model files. Executables are refused.">
+      <Field label="File" htmlFor="resource-file" error={error ?? undefined}>
         <input
           id="resource-file"
           name="file"
           type="file"
+          accept={ACCEPT_ATTRIBUTE}
           className="text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-surface"
         />
       </Field>

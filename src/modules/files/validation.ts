@@ -160,7 +160,7 @@ export function checkUpload(name: string, bytes: Uint8Array): FileCheck {
   if (looksExecutable(bytes)) return { ok: false, error: "Executable files and installers can't be uploaded." };
   const rule = RULES[extension];
   if (!rule) {
-    return { ok: false, error: extension ? `.${extension} files aren't allowed. Use a common document, code, image, video, audio, archive or model format.` : "Files need an extension, e.g. .log or .zip." };
+    return { ok: false, error: extension ? `.${extension} files aren't allowed. Use a common document, code, image, archive or model format.` : "Files need an extension, e.g. .log or .zip." };
   }
   if (!rule.check(bytes)) {
     return {
@@ -174,6 +174,13 @@ export function checkUpload(name: string, bytes: Uint8Array): FileCheck {
 export function mayExecuteCode(extension: string): boolean {
   return CODE_ON_LOAD.has(extension);
 }
+
+/** For the file input's `accept` attribute (a hint; the server decides). */
+export const ACCEPT_ATTRIBUTE = Object.keys(RULES)
+  .filter((e) => e !== "dockerfile" && e !== "makefile" && e !== "tar.gz")
+  .map((e) => `.${e}`)
+  .concat(".tar.gz")
+  .join(",");
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
