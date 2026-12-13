@@ -1,8 +1,10 @@
 import { ArrowRight, ArrowUpRight, Orbit } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense, type CSSProperties } from "react";
+import { Suspense } from "react";
 import { HeroConstellation } from "@/components/landing/hero-constellation";
+import { SolveStory } from "@/components/landing/solve-story";
+import { WhyGrid } from "@/components/landing/why-grid";
 import { CountUp } from "@/components/motion/count-up";
 import { Reveal } from "@/components/motion/reveal";
 import { RotatingWords } from "@/components/motion/rotating-words";
@@ -14,14 +16,6 @@ import { ButtonLink } from "@/components/ui/button";
 import { Alert, Skeleton } from "@/components/ui/states";
 import { getLandingPulse, type PulseProblem } from "@/modules/discovery/space";
 import { listActiveDomains } from "@/modules/taxonomy/queries";
-
-const steps = [
-  { title: "Post", text: "Describe a real problem with its context, resources and measurable acceptance criteria." },
-  { title: "Work", text: "Skilled people join, ask questions and work on it in the tools they already use." },
-  { title: "Submit", text: "Solutions arrive as complete packages: explanation, code, models, designs and evidence." },
-  { title: "Review", text: "Each solution is checked against your criteria. Request changes or accept the best one." },
-  { title: "Resolve", text: "The accepted solution is recorded, and the solver earns reputation and a portfolio entry." },
-];
 
 const fields = ["code", "models", "infrastructure", "hardware", "data", "design"];
 
@@ -83,36 +77,34 @@ export default function LandingPage({ searchParams }: PageProps<"/">) {
         <Pulse />
       </Suspense>
 
-      {/* How it works ---------------------------------------------- */}
+      {/* How it works: one example problem plays out its lifecycle as you scroll ----- */}
       <section aria-labelledby="how-it-works" className="relative border-y border-border bg-white/60 backdrop-blur-sm">
-        <div className="mx-auto max-w-content px-4 py-20 sm:px-6">
-          <Reveal>
-            <p className="font-mono text-xs tracking-[0.2em] text-accent uppercase">The path</p>
-            <h2 id="how-it-works" className="mt-2 text-3xl font-semibold tracking-[-0.02em]">
+        <div className="mx-auto max-w-content px-4 pt-20 pb-10 sm:px-6">
+          <Reveal className="max-w-2xl">
+            <p className="font-mono text-xs tracking-[0.2em] text-accent uppercase">Watch a problem get solved</p>
+            <h2 id="how-it-works" className="mt-2 text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">
               How it works
             </h2>
+            <p className="mt-3 text-[15px] leading-relaxed text-muted">
+              Scroll through one problem’s whole life — from a clear definition of “solved” to an accepted, evidence-backed solution.
+            </p>
           </Reveal>
-          <Reveal className="relative mt-12">
-            {/* The path draws itself as the section scrolls in. */}
-            <div aria-hidden className="absolute top-[15px] right-0 left-0 hidden h-px bg-border lg:block">
-              <div className="draw-line h-full bg-gradient-to-r from-accent via-accent-glow to-accent/0" />
-            </div>
-            <ol className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-6">
-              {steps.map((step, index) => (
-                <li
-                  key={step.title}
-                  className="step-in relative flex flex-col gap-2"
-                  style={{ "--step-delay": `${200 + index * 160}ms` } as CSSProperties}
-                >
-                  <span className="relative z-10 grid size-8 place-items-center rounded-full border border-border bg-white font-mono text-xs shadow-sm">
-                    0{index + 1}
-                  </span>
-                  <h3 className="mt-2 text-base font-semibold">{step.title}</h3>
-                  <p className="text-sm leading-relaxed text-muted">{step.text}</p>
-                </li>
-              ))}
-            </ol>
-          </Reveal>
+          <div className="mt-12">
+            <SolveStory />
+          </div>
+        </div>
+      </section>
+
+      {/* Why Techsoul ------------------------------------------------ */}
+      <section aria-labelledby="why" className="mx-auto max-w-content px-4 pt-20 sm:px-6">
+        <Reveal className="max-w-2xl">
+          <p className="font-mono text-xs tracking-[0.2em] text-accent uppercase">Why Techsoul</p>
+          <h2 id="why" className="mt-2 text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">
+            Built for problems that need proof
+          </h2>
+        </Reveal>
+        <div className="mt-10">
+          <WhyGrid />
         </div>
       </section>
 

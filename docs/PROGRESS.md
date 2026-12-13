@@ -653,3 +653,32 @@ It also checks for unique keys and titles, the 50–100 total, and variety.
   - The rule now: the backdrop is static; the logo's moon and the launcher orbit only on hover; the launcher pulses 3 times after load; and the decorative canvases run at about 30 fps and stop offscreen and in hidden tabs.
   - Idle pages now measure 0–1% of a core.
   - Continuous motion is reserved for places where it's the point: Space, the landing hero and the auth panel.
+
+### Redesign, round 2: product-specific pages
+Each page is built around something only Techsoul has — acceptance criteria, the solution lifecycle and problems as stars — rather than generic cards and lists.
+
+- **Landing:**
+  - "Watch a problem get solved" replaces the five static steps. It's a scroll-driven story (`components/landing/solve-story.tsx`) in which one example problem, pinned beside the text, plays out its lifecycle:
+    - its criteria appear;
+    - solvers join and ask a question;
+    - a solution package assembles;
+    - each criterion is ticked off with its evidence;
+    - an ACCEPTED stamp lands.
+  - The stage is computed from the scroll position, so it is right after a reload. On phones the example pins to the bottom of the screen.
+  - "Why Techsoul" (`why-grid.tsx`) has five tiles, each stating one real guarantee: criteria first, evidence-based review, uploaded code never runs, a portfolio of accepted work, and Space. Each tile has a micro-interaction that plays on hover only.
+- **Explore:**
+  - A dark "Mission of the day" briefing leads the page: the open problem that has waited longest for a first solution, with its codename, what "solved" means, difficulty, effort and waiting time. The two runners-up sit beside it.
+  - Results use a two-column grid on wide screens.
+- **Problem card ("dossier"):**
+  - a status rail;
+  - a facts strip: acceptance-criteria count (as checkboxes), a difficulty gauge, effort, and days unsolved or help needed;
+  - a 5-bar activity signal;
+  - the whole card is clickable.
+  - The card query now also selects `_count.criteria`.
+- **Home ("Mission control"):**
+  - a greeting in the visitor's own time zone;
+  - a one-line briefing written from real counts;
+  - instrument tiles that turn dark and lit only when something needs action;
+  - ongoing work drawn as lifecycle tracks.
+- **My Solutions:** a pipeline. Groups are labelled by whose move it is, and each solution shows its lifecycle track and version pips.
+- **`LifecycleTrack`** (`components/solutions/lifecycle-track.tsx`) shows the stages Joined → Drafting → Submitted → In review → Decision. Loops and outcomes are marked: changes requested, accepted, rejected, not selected and withdrawn. Every state is shown on `/styleguide` (dev only).

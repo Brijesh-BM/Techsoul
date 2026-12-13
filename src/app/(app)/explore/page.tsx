@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Compass, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ExploreControls } from "@/components/discovery/explore-controls";
+import { MissionCard, WaitingRow } from "@/components/discovery/mission-card";
 import { ProblemCard } from "@/components/discovery/problem-card";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader, SectionTitle } from "@/components/ui/page-header";
@@ -64,12 +65,19 @@ async function Explore({ searchParams }: Pick<PageProps<"/explore">, "searchPara
               See all
             </Link>
           </div>
-          <div className="grid gap-3 lg:grid-cols-3">
-            {spotlight.map((p, i) => (
-              <Reveal key={p.id} delay={Math.min(i, 8) * 45}>
-                <ProblemCard problem={p} signedIn={Boolean(user)} returnTo={returnTo} now={now} morph={false} />
-              </Reveal>
-            ))}
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <Reveal>
+              <MissionCard problem={spotlight[0]} now={now} />
+            </Reveal>
+            {spotlight.length > 1 && (
+              <div className="grid gap-3">
+                {spotlight.slice(1).map((p, i) => (
+                  <Reveal key={p.id} delay={120 + i * 80}>
+                    <WaitingRow problem={p} now={now} />
+                  </Reveal>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -109,7 +117,7 @@ async function Explore({ searchParams }: Pick<PageProps<"/explore">, "searchPara
             }
           />
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="grid gap-3 xl:grid-cols-2">
             {results.items.map((p, i) => (
               <Reveal key={p.id} delay={Math.min(i, 8) * 45}>
                 <ProblemCard problem={p} signedIn={Boolean(user)} returnTo={returnTo} now={now} />

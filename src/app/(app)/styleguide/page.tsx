@@ -17,6 +17,7 @@ import {
   solutionStatuses,
 } from "@/components/ui/status-badge";
 import { Tabs } from "@/components/ui/tabs";
+import { LifecycleTrack } from "@/components/solutions/lifecycle-track";
 import { DialogDemo } from "./dialog-demo";
 
 export const metadata: Metadata = { title: "Design system" };
@@ -211,6 +212,17 @@ export default function StyleguidePage() {
           <Alert tone="error" title="Upload failed">
             Executable files are not allowed.
           </Alert>
+        </div>
+      </Section>
+
+      <Section title="Solution lifecycle track">
+        <div className="grid gap-x-10 gap-y-6 rounded-lg border border-border p-5 md:grid-cols-2">
+          {([null, "DRAFT", "SUBMITTED", "UNDER_REVIEW", "CHANGES_REQUESTED", "REVISED", "ACCEPTED", "REJECTED", "NOT_SELECTED", "WITHDRAWN"] as const).map((s) => (
+            <div key={s ?? "joined"} className="flex flex-col gap-2">
+              <span className="font-mono text-[11px] text-muted">{s ?? "joined, no solution"}</span>
+              <LifecycleTrack status={s} />
+            </div>
+          ))}
         </div>
       </Section>
 
