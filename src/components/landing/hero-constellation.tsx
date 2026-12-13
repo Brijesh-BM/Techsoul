@@ -87,13 +87,13 @@ export function HeroConstellation({ className }: { className?: string }) {
           const dy = a.y - b.y;
           const d = Math.hypot(dx, dy);
           if (d > LINK) continue;
-          let alpha = (1 - d / LINK) * 0.22;
-          let color = "255,255,255";
+          let alpha = (1 - d / LINK) * 0.16;
+          let color = "23,23,23";
           if (pointer.active) {
             const pd = Math.hypot((a.x + b.x) / 2 - pointer.x, (a.y + b.y) / 2 - pointer.y);
             if (pd < 170) {
               alpha += (1 - pd / 170) * 0.45;
-              color = "127,191,140";
+              color = "82,125,91";
             }
           }
           ctx.strokeStyle = `rgba(${color},${alpha})`;
@@ -112,9 +112,9 @@ export function HeroConstellation({ className }: { className?: string }) {
           ctx.beginPath();
           ctx.arc(n.x, n.y, n.r * 4.5, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = "rgba(152,208,164,0.95)";
+          ctx.fillStyle = "rgba(82,125,91,0.95)";
         } else {
-          ctx.fillStyle = `rgba(255,255,255,${0.55 * tw})`;
+          ctx.fillStyle = `rgba(23,23,23,${0.42 * tw})`;
         }
         ctx.beginPath();
         ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);

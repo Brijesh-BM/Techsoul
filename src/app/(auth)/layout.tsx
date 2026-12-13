@@ -6,7 +6,7 @@ import { MiniStarfield } from "@/components/space/mini-starfield";
 /** Authentication and onboarding, in the night style: the form beside a night-sky panel (desktop). */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="theme-night night-frame grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <div className="night-frame grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="relative flex flex-col">
         <header className="flex h-16 items-center px-6 sm:px-10">
           <Logo />
@@ -15,7 +15,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           <PageTransition>{children}</PageTransition>
         </main>
       </div>
-      <aside aria-hidden className="relative hidden overflow-hidden border-l border-border lg:block">
+      <aside aria-hidden className="theme-night relative hidden overflow-hidden border-l border-border bg-background lg:block">
         <div className="absolute inset-0 bg-[radial-gradient(55%_45%_at_35%_30%,rgb(82_125_91/0.28),transparent_70%)]" />
         <MiniStarfield />
         {/* An orbit diagram, drawn in hairlines. */}

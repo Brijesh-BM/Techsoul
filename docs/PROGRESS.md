@@ -717,3 +717,4 @@ The public site (landing, How it works, terms, privacy) and the auth group (logi
   - New `NightSection`: rule, bracket title and mono action.
   - Home instruments are numbered `[01]–[04]`.
   - Problem detail boxes use mono captions.
+- **Back to white (owner's request):** the product uses the light palette again. The night structure stays everywhere: bracket labels, hairline rules, square corners (radius tokens zeroed on `:root`), numbered rows and line art. `.theme-night` now marks only two deliberate dark bands: the landing page's Space section and the starfield panel beside the auth forms.

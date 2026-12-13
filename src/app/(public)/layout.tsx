@@ -13,7 +13,7 @@ import { getCurrentUser } from "@/modules/auth/dal";
  */
 export default function PublicLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="theme-night night-frame flex min-h-dvh flex-col">
+    <div className="night-frame flex min-h-dvh flex-col">
       <SmoothScroll />
       <header className="fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 sm:pt-4">
         <div className="glass mx-auto flex h-14 max-w-[88rem] items-center justify-between border border-border px-3 sm:px-4">

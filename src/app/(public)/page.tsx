@@ -151,7 +151,7 @@ export default function LandingPage({ searchParams }: PageProps<"/">) {
       </section>
 
       {/* Space ------------------------------------------------------- */}
-      <section aria-label="Space" className="relative isolate overflow-hidden">
+      <section aria-label="Space" className="theme-night relative isolate overflow-hidden bg-background text-foreground">
         <MiniStarfield density={0.0005} />
         <div aria-hidden className="absolute top-1/2 left-1/2 -z-10 size-[60rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgb(82_125_91/0.25),transparent_60%)]" />
         <div className="relative mx-auto flex max-w-content flex-col items-center gap-8 px-6 py-32 text-center sm:px-10 md:py-44">

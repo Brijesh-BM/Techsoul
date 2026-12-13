@@ -315,7 +315,7 @@
   top: 0;
   bottom: 0;
   width: 1px;
-  background: rgb(255 255 255 / 0.08);
+  background: var(--color-border);
   pointer-events: none;
   z-index: 1;
 }
@@ -361,8 +361,8 @@
   background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
 }
 
-/* Night: square, hairline geometry. Pills, avatars and dots (rounded-full) keep their circles. */
-.theme-night {
+/* Square, hairline geometry across the product. Pills, avatars and dots (rounded-full) keep their circles. */
+:root {
   --radius-xs: 0px;
   --radius-sm: 0px;
   --radius-md: 0px;
