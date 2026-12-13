@@ -594,3 +594,62 @@ It also checks for unique keys and titles, the 50–100 total, and variety.
 - Without `--owner`, a clearly labelled "Techsoul Starter Problems" account is created. Nobody can sign in to it, so use `--owner` in production so someone can review solutions.
 
 **Before launch, the owner must prepare the materials the problems mention** ("the provided dataset/script/evaluation set") and attach them as resources or links, or edit the wording. Solvers will ask for them in the discussion.
+
+## Redesign — motion, depth and Space ✅
+
+**Goal:** the first version looked generic. This pass gives Techsoul a recognisable identity ("a universe of problems") while keeping the v1 §21 palette: white, near-black and gray with one green accent.
+
+**Design system v2** (`src/app/globals.css`, appended block):
+- **Tokens:** ink and space colours, an accent glow, expo, quint and spring easings, lift and glow shadows.
+- **Backgrounds:** a drifting green aurora over a masked blueprint dot grid behind every shell (`.app-backdrop`), glass headers and sidebars, and grain.
+- **Motion vocabulary:** fade-up, scroll reveal (`<Reveal>`, staggered), cursor spotlight with lift (`<Spotlight>`), button sheen, shimmer skeletons, rotating words, count-up numbers, orbit and float.
+- **Route transitions** with React `<ViewTransition>`:
+  - pages blur-fade in and out;
+  - the sidebar's active pill and the tab underline glide between items;
+  - tab panels crossfade and stay mounted, so forms keep their state;
+  - a problem card's title morphs into the problem page heading.
+- **Reduced motion:** everything respects `prefers-reduced-motion`. The Space flight then navigates immediately.
+
+**Problem codenames** (`src/lib/codename.ts`):
+- Every problem gets a deterministic star name from its id, e.g. `VEGA-7Q4`: an FNV-1a hash, a star name and three Crockford base-32 characters.
+- It appears on cards, the problem header, the landing marquee and in Space, and you can search for it in Space.
+- It is display-only: URLs still use the id.
+
+**Space** (`/space`, `src/components/space/`):
+- **Launcher:** a floating orb at the bottom right of every shell. It is hidden in Space itself and in the editors.
+- **The star map:** a full-screen canvas.
+  - Every public problem is a star, coloured by status and sized by activity.
+  - Stars are clustered by domain in coloured nebulae and joined by constellation lines.
+  - Background stars move with parallax, and shooting stars cross the sky.
+- **Controls:** drag, wheel and pinch to zoom; hover cards; search by codename, title or technology; domain chips; and an accessible list view.
+- **The flight:** choosing a star plays a camera dive and hyperspace streaks, then opens the problem. The problem page plays a short arrival (`WarpArrival`), only straight after a jump.
+- The data comes from `listSpaceProblems()` in `modules/discovery/space.ts`.
+
+**Pages:**
+- **Landing:**
+  - an interactive constellation hero that reacts to the cursor;
+  - rotating domain words;
+  - a live marquee of recent problems with codenames;
+  - count-up platform totals;
+  - a "how it works" path that draws itself;
+  - spotlight domain cards;
+  - a dark Space teaser.
+- **Auth:** a split layout with a starfield panel.
+- **Shell:** an animated logo mark.
+- **Lists:** Explore, Home and Bookmarks reveal cards with a stagger.
+- **Problem header:** a gradient hero with a codename chip.
+
+**Tests:** `e2e/space.spec.ts` covers:
+- the launcher;
+- the map;
+- searching by codename and the list view;
+- the flight landing on the problem page;
+- leaving Space with Escape.
+
+### Deviations
+- Space is a dark page. This is an intentional exception to the light theme of v1 §21: it's a distinct place in the product, and the auth side panel and the landing teaser echo it.
+- A card's title morphs only where that problem appears once on the page. Duplicate sections pass `morph={false}`, because view-transition names must be unique.
+- **Motion budget:** an idle page must not keep animating. The first version had an always-drifting aurora and looping orbits on every page, which kept an idle page at 77–98% of a CPU core in the browser, slow enough to make the E2E suite time out.
+  - The rule now: the backdrop is static; the logo's moon and the launcher orbit only on hover; the launcher pulses 3 times after load; and the decorative canvases run at about 30 fps and stop offscreen and in hidden tabs.
+  - Idle pages now measure 0–1% of a core.
+  - Continuous motion is reserved for places where it's the point: Space, the landing hero and the auth panel.

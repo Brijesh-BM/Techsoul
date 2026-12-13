@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/motion/reveal";
 import type { Metadata } from "next";
 import { ArrowLeft, ArrowRight, Compass, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -64,8 +65,10 @@ async function Explore({ searchParams }: Pick<PageProps<"/explore">, "searchPara
             </Link>
           </div>
           <div className="grid gap-3 lg:grid-cols-3">
-            {spotlight.map((p) => (
-              <ProblemCard key={p.id} problem={p} signedIn={Boolean(user)} returnTo={returnTo} now={now} />
+            {spotlight.map((p, i) => (
+              <Reveal key={p.id} delay={Math.min(i, 8) * 45}>
+                <ProblemCard problem={p} signedIn={Boolean(user)} returnTo={returnTo} now={now} morph={false} />
+              </Reveal>
             ))}
           </div>
         </section>
@@ -107,8 +110,10 @@ async function Explore({ searchParams }: Pick<PageProps<"/explore">, "searchPara
           />
         ) : (
           <div className="flex flex-col gap-3">
-            {results.items.map((p) => (
-              <ProblemCard key={p.id} problem={p} signedIn={Boolean(user)} returnTo={returnTo} now={now} />
+            {results.items.map((p, i) => (
+              <Reveal key={p.id} delay={Math.min(i, 8) * 45}>
+                <ProblemCard problem={p} signedIn={Boolean(user)} returnTo={returnTo} now={now} />
+              </Reveal>
             ))}
           </div>
         )}

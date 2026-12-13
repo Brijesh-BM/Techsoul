@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { startTransition, useEffect, useId, useRef, useState, ViewTransition, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export type TabItem = {
@@ -40,7 +40,8 @@ export function Tabs({
   }, [defaultTab]);
 
   function setActive(id: string) {
-    setActiveState(id);
+    // A transition lets the underline glide and the panel crossfade (React <ViewTransition>).
+    startTransition(() => setActiveState(id));
     if (urlParam) {
       const url = new URL(window.location.href);
       if (id === items[0]?.id) url.searchParams.delete(urlParam);
@@ -71,7 +72,7 @@ export function Tabs({
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="flex gap-1 overflow-x-auto border-b border-border"
+        className="relative flex gap-1 overflow-x-auto border-b border-border"
       >
         {items.map((item) => {
           const selected = item.id === active;
@@ -89,12 +90,15 @@ export function Tabs({
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(item.id)}
               className={cn(
-                "-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
-                selected
-                  ? "border-foreground text-foreground"
-                  : "border-transparent text-muted hover:text-foreground",
+                "relative -mb-px inline-flex items-center gap-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
+                selected ? "text-foreground" : "text-muted hover:text-foreground",
               )}
             >
+              {selected && (
+                <ViewTransition name={`tab-indicator-${baseId.replace(/[^a-zA-Z0-9]/g, "")}`} share="indicator" default="none">
+                  <span aria-hidden className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-foreground" />
+                </ViewTransition>
+              )}
               {item.label}
               {item.count !== undefined && (
                 <span className="rounded-sm bg-surface px-1.5 text-xs text-muted">{item.count}</span>
@@ -104,17 +108,20 @@ export function Tabs({
         })}
       </div>
       {items.map((item) => (
-        <div
-          key={item.id}
-          role="tabpanel"
-          id={`${baseId}-panel-${item.id}`}
-          aria-labelledby={`${baseId}-tab-${item.id}`}
-          hidden={item.id !== active}
-          tabIndex={0}
-          className="pt-5 focus-visible:outline-none"
-        >
-          {item.content}
-        </div>
+        // A stable wrapper per panel: content stays mounted (forms keep their state) and the
+        // hidden toggle inside the boundary plays a crossfade on change.
+        <ViewTransition key={item.id} update="panel" default="none">
+          <div
+            role="tabpanel"
+            id={`${baseId}-panel-${item.id}`}
+            aria-labelledby={`${baseId}-tab-${item.id}`}
+            hidden={item.id !== active}
+            tabIndex={0}
+            className="pt-5 focus-visible:outline-none"
+          >
+            {item.content}
+          </div>
+        </ViewTransition>
       ))}
     </div>
   );

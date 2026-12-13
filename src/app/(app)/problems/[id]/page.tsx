@@ -26,6 +26,7 @@ import { getProblemForViewer, getPublicProblemMeta } from "@/modules/problems/qu
 import { isBookmarked } from "@/modules/bookmarks/queries";
 import { awaitingResponse, trackRecords } from "@/modules/discovery/search";
 import { BookmarkButton } from "@/components/discovery/bookmark-button";
+import { WarpArrival } from "@/components/space/warp-arrival";
 import { PUBLIC_STATUSES } from "@/modules/problems/constants";
 
 /**
@@ -75,6 +76,7 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
 
   return (
     <>
+      <WarpArrival problemId={problem.id} />
       <Banners problem={problem} query={query} />
       {problem.status === "PENDING_REVIEW" && problem.viewerIsModerator && !problem.isCreator && <ModerationPanel problemId={problem.id} />}
 

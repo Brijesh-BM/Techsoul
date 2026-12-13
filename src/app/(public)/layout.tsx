@@ -3,11 +3,14 @@ import { Suspense } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Logo } from "@/components/layout/logo";
 import { getCurrentUser } from "@/modules/auth/dal";
+import { PageTransition } from "@/components/motion/page-transition";
+import { SpaceLauncher } from "@/components/space/space-launcher";
 
 export default function PublicLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-border">
+      <div aria-hidden className="app-backdrop" />
+      <header className="glass sticky top-0 z-30 border-b border-border/60">
         <div className="mx-auto flex h-16 max-w-content items-center justify-between px-4 sm:px-6">
           <Logo />
           <nav aria-label="Account" className="flex items-center gap-2">
@@ -20,8 +23,11 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
         </div>
       </header>
       <main id="main" className="flex-1">
-        {children}
+        <PageTransition>{children}</PageTransition>
       </main>
+      <Suspense fallback={null}>
+        <SpaceLauncher />
+      </Suspense>
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-content flex-col gap-3 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>© Techsoul</p>

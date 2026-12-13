@@ -8,6 +8,8 @@ import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
 import { NavList } from "./nav-list";
 import { SidebarNav } from "./sidebar-nav";
+import { PageTransition } from "@/components/motion/page-transition";
+import { SpaceLauncher } from "@/components/space/space-launcher";
 
 /**
  * Application frame (v1 §5): sidebar navigation on desktop,
@@ -24,10 +26,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <div aria-hidden className="app-backdrop" />
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-border px-3 py-5 lg:flex">
+      <aside className="glass sticky top-0 hidden h-dvh flex-col gap-6 border-r border-border/70 px-3 py-5 lg:flex">
         <Logo href="/home" className="px-3" />
-        <ButtonLink href={postProblemHref} className="mx-1">
+        <ButtonLink href={postProblemHref} className="btn-sheen mx-1 shadow-[0_8px_24px_-12px_rgb(23_23_23/0.6)]">
           <Plus aria-hidden />
           Post a Problem
         </ButtonLink>
@@ -43,7 +46,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-col">
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 border-b border-border bg-white/95 px-3 backdrop-blur lg:hidden">
+        <header className="glass sticky top-0 z-10 flex h-14 items-center justify-between gap-2 border-b border-border/70 px-3 lg:hidden">
           <div className="flex items-center gap-1">
             <Suspense fallback={<div className="size-9" />}>
               <MobileNav badges={badges} />
@@ -65,9 +68,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Suspense fallback={null}>
             <VerifyEmailBanner />
           </Suspense>
-          {children}
+          <PageTransition>{children}</PageTransition>
         </main>
       </div>
+      <Suspense fallback={null}>
+        <SpaceLauncher />
+      </Suspense>
     </div>
   );
 }

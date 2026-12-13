@@ -1,10 +1,11 @@
 import { Download, ExternalLink, ShieldCheck, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, Tag } from "@/components/ui/badge";
 import { ProblemStatusBadge } from "@/components/ui/status-badge";
 import { TaxonomyIcon } from "@/components/ui/taxonomy-icon";
+import { codename } from "@/lib/codename";
 import { formatBytes, mayExecuteCode } from "@/modules/files/validation";
 import { DIFFICULTY_LABELS, EFFORT_LABELS, HELP_LEVELS, RESOURCE_KIND_LABELS } from "@/modules/problems/constants";
 import type { ProblemView } from "@/modules/problems/queries";
@@ -41,8 +42,16 @@ export function ProblemOverview({
 
   return (
     <article className="flex flex-col gap-8">
-      <header className="flex flex-col gap-4">
+      <header className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-border bg-white/70 p-5 shadow-[0_1px_0_rgba(0,0,0,0.02)] backdrop-blur-sm sm:p-7">
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_100%_0%,rgba(82,125,91,0.12),transparent_60%),radial-gradient(40%_60%_at_0%_100%,rgba(11,13,16,0.05),transparent_70%)]" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-blueprint opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent_75%)]" />
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+          {problem.id && (
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-ink px-2 py-0.5 font-mono text-[11px] tracking-[0.14em] text-white shadow-sm" title="Problem codename">
+              <span aria-hidden className="size-1.5 rounded-full bg-accent-glow" />
+              {codename(problem.id)}
+            </span>
+          )}
           <ProblemStatusBadge status={problem.status} />
           <span className="inline-flex items-center gap-1.5">
             <TaxonomyIcon name={problem.category.icon} className="size-3.5" /> {problem.category.name}
@@ -53,7 +62,11 @@ export function ProblemOverview({
           </span>
           {problem.domain.launchStatus === "EARLY_ACCESS" && <Badge tone="outline">Early access</Badge>}
         </div>
-        <h1 className="text-2xl leading-tight font-semibold tracking-tight text-balance">{problem.title || "Untitled problem"}</h1>
+        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] text-balance sm:text-3xl">
+          <ViewTransition name={`problem-title-${problem.id}`} share="morph" default="none">
+            <span>{problem.title || "Untitled problem"}</span>
+          </ViewTransition>
+        </h1>
         {problem.summary && <p className="max-w-3xl text-[15px] leading-relaxed text-muted">{problem.summary}</p>}
 
         <dl className="flex flex-wrap gap-x-6 gap-y-2 text-[13px]">

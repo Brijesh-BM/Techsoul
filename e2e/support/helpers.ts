@@ -27,6 +27,8 @@ export async function signUpVerified(page: Page, user: TestUser) {
   await expect(page).toHaveURL(/\/home/);
 
   await page.goto(await waitForEmailLink(user.email, /verify/i, "/verify-email"));
+  // Same reason: the 20-per-15-minutes verification limit is per IP, and every test account shares one.
+  await clearRateLimits("verify:ip:");
   await page.getByRole("button", { name: "Verify my email" }).click();
   await expect(page.getByText("Your email is verified.")).toBeVisible();
 }

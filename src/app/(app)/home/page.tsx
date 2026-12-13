@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/motion/reveal";
 import type { Metadata } from "next";
 import { Bell, Compass, FileCheck2, Hammer, Inbox, Sparkles, UserRound } from "lucide-react";
 import Link from "next/link";
@@ -104,7 +105,7 @@ async function Dashboard() {
           <p className="text-sm text-muted">No open problems match your skills right now. Check back soon, or broaden your interests.</p>
         ) : (
           <div className="flex flex-col gap-3">
-            {matching.items.map((p) => <ProblemCard key={p.id} problem={p} signedIn returnTo="/home" now={now} />)}
+            {matching.items.map((p, i) => <Reveal key={p.id} delay={Math.min(i, 8) * 45}><ProblemCard problem={p} signedIn returnTo="/home" now={now} /></Reveal>)}
           </div>
         )}
       </Section>
@@ -112,7 +113,7 @@ async function Dashboard() {
       {needs.length > 0 && (
         <Section title="Needs a first solution" action={<Link href="/explore?sort=needs" className="text-[13px] font-medium hover:underline">See all</Link>}>
           <div className="grid gap-3 lg:grid-cols-3">
-            {needs.map((p) => <ProblemCard key={p.id} problem={p} signedIn returnTo="/home" now={now} />)}
+            {needs.map((p, i) => <Reveal key={p.id} delay={Math.min(i, 8) * 45}><ProblemCard problem={p} signedIn returnTo="/home" now={now} morph={false} /></Reveal>)}
           </div>
         </Section>
       )}
@@ -122,7 +123,7 @@ async function Dashboard() {
           <p className="text-sm text-muted">No activity yet.</p>
         ) : (
           <div className="grid gap-3 lg:grid-cols-2">
-            {active.map((p) => <ProblemCard key={p.id} problem={p} signedIn returnTo="/home" now={now} />)}
+            {active.map((p, i) => <Reveal key={p.id} delay={Math.min(i, 8) * 45}><ProblemCard problem={p} signedIn returnTo="/home" now={now} morph={false} /></Reveal>)}
           </div>
         )}
       </Section>

@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/motion/reveal";
 import type { Metadata } from "next";
 import { Bookmark } from "lucide-react";
 import { Suspense } from "react";
@@ -41,8 +42,10 @@ async function List() {
   const now = new Date();
   return (
     <div className="flex flex-col gap-3">
-      {problems.map((p) => (
-        <ProblemCard key={p.id} problem={p} signedIn returnTo="/bookmarks" now={now} />
+      {problems.map((p, i) => (
+        <Reveal key={p.id} delay={Math.min(i, 8) * 45}>
+          <ProblemCard problem={p} signedIn returnTo="/bookmarks" now={now} />
+        </Reveal>
       ))}
     </div>
   );

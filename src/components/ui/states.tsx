@@ -19,13 +19,19 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-lg border border-dashed border-border px-6 py-14 text-center",
+        "flex animate-fade-up flex-col items-center justify-center rounded-xl border border-dashed border-border bg-white/60 px-6 py-14 text-center backdrop-blur-sm",
         className,
       )}
     >
       {Icon && (
-        <div className="mb-4 flex size-10 items-center justify-center rounded-md bg-surface text-muted">
-          <Icon className="size-5" aria-hidden />
+        <div className="relative mb-5 flex size-14 items-center justify-center">
+          <span aria-hidden className="absolute inset-0 rounded-full border border-dashed border-border-strong animate-orbit [animation-duration:18s]" />
+          <span aria-hidden className="absolute inset-0 animate-orbit [animation-duration:7s]">
+            <span className="absolute top-0 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-accent shadow-[0_0_8px_rgb(82_125_91/0.6)]" />
+          </span>
+          <span className="flex size-9 items-center justify-center rounded-full bg-white text-muted shadow-sm ring-1 ring-border animate-float">
+            <Icon className="size-4.5" aria-hidden />
+          </span>
         </div>
       )}
       <h3 className="text-[15px] font-semibold text-foreground">{title}</h3>
@@ -71,5 +77,5 @@ export function Alert({
 
 /** Loading placeholder block. Compose several to mirror the real layout. */
 export function Skeleton({ className, ...props }: ComponentProps<"div">) {
-  return <div aria-hidden className={cn("animate-pulse rounded-md bg-surface", className)} {...props} />;
+  return <div aria-hidden className={cn("shimmer-surface rounded-md", className)} {...props} />;
 }

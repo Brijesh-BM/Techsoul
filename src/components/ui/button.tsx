@@ -9,12 +9,12 @@ import { Spinner } from "./spinner";
  */
 const variants = {
   primary:
-    "bg-foreground text-white hover:bg-foreground/90 disabled:bg-foreground/40 border border-transparent",
+    "btn-sheen bg-[linear-gradient(180deg,#2a2a2a,#111)] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_6px_16px_-8px_rgb(17_17_17/0.6)] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_10px_24px_-10px_rgb(17_17_17/0.7)] disabled:opacity-40 border border-transparent",
   secondary:
     "bg-white text-foreground border border-border hover:bg-surface hover:border-border-strong disabled:text-subtle",
   ghost: "bg-transparent text-foreground border border-transparent hover:bg-surface disabled:text-subtle",
   accent:
-    "bg-accent text-white border border-transparent hover:bg-accent-hover disabled:bg-accent/40",
+    "btn-sheen bg-accent text-white border border-transparent shadow-[0_8px_20px_-10px_rgb(82_125_91/0.8)] hover:bg-accent-hover disabled:bg-accent/40",
   danger:
     "bg-white text-danger border border-danger-border hover:bg-danger-surface disabled:text-danger/50",
 } as const;
@@ -36,7 +36,7 @@ export function buttonClasses({
 }: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}) {
   return cn(
     "inline-flex shrink-0 items-center justify-center rounded-md font-medium whitespace-nowrap",
-    "transition-colors disabled:cursor-not-allowed [&_svg]:size-4 [&_svg]:shrink-0",
+    "transition-[color,background-color,border-color,box-shadow,transform] duration-200 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 [&_svg]:size-4 [&_svg]:shrink-0",
     variants[variant],
     sizes[size],
     className,
