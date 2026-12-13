@@ -26,7 +26,7 @@ export function NavList({
       {mainNav.map((item) => {
         const active = pathname ? isNavItemActive(pathname, item.href) : false;
         const Icon = item.icon;
-        const pill = <span aria-hidden className="absolute inset-0 -z-10 rounded-md bg-white shadow-sm ring-1 ring-border" />;
+        const pill = <span aria-hidden className="absolute inset-0 -z-10 rounded-md bg-panel shadow-sm ring-1 ring-border" />;
         return (
           <li key={item.href}>
             <Link

@@ -209,7 +209,7 @@ export function ProfileView({
 
 function Stat({ label, value, accent }: { label: string; value: number; accent?: boolean }) {
   return (
-    <div className="flex flex-col gap-1 bg-white p-4">
+    <div className="flex flex-col gap-1 bg-panel p-4">
       <dt className="text-xs text-muted">{label}</dt>
       <dd className={accent && value > 0 ? "text-2xl font-semibold text-success" : "text-2xl font-semibold"}>{value}</dd>
     </div>

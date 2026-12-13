@@ -42,7 +42,7 @@ export function MobileNav({ badges }: { badges?: Record<string, import("react").
           if (event.target === ref.current) close();
         }}
         aria-label="Navigation"
-        className="m-0 h-dvh max-h-none w-72 max-w-[85vw] border-r border-border bg-white p-0 shadow-overlay"
+        className="m-0 h-dvh max-h-none w-72 max-w-[85vw] border-r border-border bg-panel p-0 shadow-overlay"
       >
         <div className="flex h-full flex-col gap-6 p-4">
           <div className="flex items-center justify-between">

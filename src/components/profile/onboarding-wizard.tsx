@@ -45,7 +45,7 @@ export function OnboardingWizard({
             <span
               className={cn(
                 "flex size-5 items-center justify-center rounded-full border font-medium",
-                i <= step ? "border-foreground bg-foreground text-white" : "border-border-strong text-muted",
+                i <= step ? "border-foreground bg-foreground text-background" : "border-border-strong text-muted",
               )}
             >
               {i + 1}
@@ -58,7 +58,7 @@ export function OnboardingWizard({
 
       <form
         action={action}
-        className="rounded-lg border border-border bg-white p-6 shadow-xs sm:p-8"
+        className="rounded-lg border border-border bg-panel p-6 shadow-xs sm:p-8"
         noValidate
         onKeyDown={(e) => {
           // Enter in a text field (e.g. the technology search) must not finish onboarding early.

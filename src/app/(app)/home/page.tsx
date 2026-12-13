@@ -51,7 +51,7 @@ async function Bridge({ searchParams }: Pick<PageProps<"/home">, "searchParams">
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="relative isolate animate-fade-up overflow-hidden rounded-2xl border border-border bg-white/70 p-6 backdrop-blur-sm sm:p-8">
+      <header className="relative isolate animate-fade-up overflow-hidden rounded-2xl border border-border bg-panel/70 p-6 backdrop-blur-sm sm:p-8">
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(50%_90%_at_100%_0%,rgba(127,191,140,0.18),transparent_60%)]" />
         {/* A small static orrery: you (the planet) and the work orbiting you. */}
         <div aria-hidden className="pointer-events-none absolute top-1/2 -right-16 -z-10 hidden size-64 -translate-y-1/2 rounded-full border border-dashed border-border-strong/60 md:block">
@@ -122,7 +122,7 @@ async function Dashboard() {
                 : `/problems/${w.id}`;
               return (
                 <Reveal as="li" key={w.id} delay={Math.min(i, 6) * 50}>
-                  <div className="group grid gap-4 rounded-xl border border-border bg-white/80 p-4 backdrop-blur-sm transition-[border-color,box-shadow] duration-300 hover:border-border-strong hover:shadow-lift md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:items-center">
+                  <div className="group grid gap-4 rounded-xl border border-border bg-panel/80 p-4 backdrop-blur-sm transition-[border-color,box-shadow] duration-300 hover:border-border-strong hover:shadow-lift md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:items-center">
                     <div className="flex min-w-0 flex-col gap-1">
                       <div className="flex items-center gap-2 text-xs text-muted">
                         <span className="font-mono text-[10.5px] tracking-wider">{codename(w.id)}</span>
@@ -186,7 +186,7 @@ function Instrument({ icon: Icon, label, value, href, alert, delay }: { icon: ty
         href={href}
         className={cn(
           "group relative flex h-full flex-col justify-between gap-6 overflow-hidden rounded-xl border p-4 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:shadow-lift",
-          alert ? "border-ink bg-ink text-white" : "border-border bg-white/80 backdrop-blur-sm hover:border-border-strong",
+          alert ? "border-foreground bg-foreground text-background" : "border-border bg-panel/80 backdrop-blur-sm hover:border-border-strong",
         )}
       >
         {alert && <span aria-hidden className="absolute -top-10 -right-10 size-28 rounded-full bg-[radial-gradient(circle,rgba(127,191,140,0.45),transparent_65%)]" />}
@@ -198,7 +198,7 @@ function Instrument({ icon: Icon, label, value, href, alert, delay }: { icon: ty
         </span>
         <span className="flex flex-col">
           <span className="text-3xl font-semibold tracking-[-0.03em] tabular-nums">{value}</span>
-          <span className={cn("text-[13px]", alert ? "text-white/70" : "text-muted")}>{label}</span>
+          <span className={cn("text-[13px]", alert ? "text-background/70" : "text-muted")}>{label}</span>
         </span>
       </Link>
     </Reveal>

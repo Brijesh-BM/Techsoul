@@ -120,7 +120,7 @@ export function AvatarForm({ name, currentUrl }: { name: string; currentUrl: str
               const file = e.target.files?.[0];
               setPreview(file ? URL.createObjectURL(file) : null);
             }}
-            className="text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-surface"
+            className="text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-panel file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-surface"
           />
           {uploadState.fieldErrors?.avatar && (
             <p className="text-[13px] text-danger" role="alert">{uploadState.fieldErrors.avatar}</p>

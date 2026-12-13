@@ -61,7 +61,7 @@ async function Taxonomy() {
               {admin ? (
                 <ActionForm action={updateDomainAction} submitLabel="Save">
                   <input type="hidden" name="domainId" value={d.id} />
-                  <select name="launchStatus" defaultValue={d.launchStatus} aria-label={`Launch status of ${d.name}`} className="h-8 rounded-md border border-border bg-white px-2 text-sm">
+                  <select name="launchStatus" defaultValue={d.launchStatus} aria-label={`Launch status of ${d.name}`} className="h-8 rounded-md border border-border bg-panel px-2 text-sm">
                     <option value="FEATURED">Featured</option>
                     <option value="STANDARD">Standard</option>
                     <option value="EARLY_ACCESS">Early access</option>

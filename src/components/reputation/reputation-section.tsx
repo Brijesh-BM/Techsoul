@@ -12,7 +12,7 @@ export function ReputationSection({ rep, isOwner }: { rep: ReputationProfile; is
       <section aria-labelledby="standing" className="flex flex-col gap-4">
         <SectionTitle><span id="standing">Reputation</span></SectionTitle>
         <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
-          <div className="flex flex-col gap-1 bg-white p-4">
+          <div className="flex flex-col gap-1 bg-panel p-4">
             <span className="flex items-center gap-1.5 text-[13px] text-muted"><Medal className="size-3.5" aria-hidden /> Tier</span>
             <span className="text-xl font-semibold">{rep.tier}</span>
             {rep.next && (
@@ -26,12 +26,12 @@ export function ReputationSection({ rep, isOwner }: { rep: ReputationProfile; is
               </span>
             )}
           </div>
-          <div className="flex flex-col gap-1 bg-white p-4">
+          <div className="flex flex-col gap-1 bg-panel p-4">
             <span className="flex items-center gap-1.5 text-[13px] text-muted"><Award className="size-3.5" aria-hidden /> Reputation</span>
             <span className="text-xl font-semibold tabular-nums">{rep.points}</span>
             <span className="text-xs text-muted">From accepted solutions, mentions, clarifications.</span>
           </div>
-          <div className="flex flex-col gap-1 bg-white p-4">
+          <div className="flex flex-col gap-1 bg-panel p-4">
             <span className="flex items-center gap-1.5 text-[13px] text-muted"><Gauge className="size-3.5" aria-hidden /> Reliability</span>
             <span className="text-xl font-semibold tabular-nums">{rep.reliability === null ? "—" : `${rep.reliability}%`}</span>
             <span className="text-xs text-muted">

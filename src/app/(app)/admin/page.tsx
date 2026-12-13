@@ -56,7 +56,7 @@ async function Dashboard() {
         <SectionTitle>Platform health (C15)</SectionTitle>
         <dl className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
           {metrics.map((x) => (
-            <div key={x.label} className="flex flex-col gap-1 bg-white p-4">
+            <div key={x.label} className="flex flex-col gap-1 bg-panel p-4">
               <dt className="text-[13px] text-muted">{x.label}</dt>
               <dd className="text-xl font-semibold tabular-nums">{x.value}</dd>
               <dd className="text-xs text-subtle">{x.why}</dd>

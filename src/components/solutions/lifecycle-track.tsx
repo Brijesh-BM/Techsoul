@@ -65,7 +65,7 @@ export function LifecycleTrack({ status, className }: { status: SolutionStatus |
               {current ? (
                 <span
                   className={cn(
-                    "grid size-4 place-items-center rounded-full text-white ring-4",
+                    "grid size-4 place-items-center rounded-full text-background ring-4",
                     outcome === "won" && "bg-success ring-success/15",
                     outcome === "lost" && "bg-danger ring-danger/15",
                     outcome === "stopped" && "bg-subtle ring-border",
@@ -79,7 +79,7 @@ export function LifecycleTrack({ status, className }: { status: SolutionStatus |
                   {outcome === "progress" && <span className="size-1.5 rounded-full bg-accent-glow" />}
                 </span>
               ) : (
-                <span className={cn("block size-2 rounded-full", done ? "bg-foreground/70" : "border border-border-strong bg-white")} />
+                <span className={cn("block size-2 rounded-full", done ? "bg-foreground/70" : "border border-border-strong bg-panel")} />
               )}
             </span>
           );

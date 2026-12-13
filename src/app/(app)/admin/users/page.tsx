@@ -68,12 +68,12 @@ async function List({ searchParams }: Pick<PageProps<"/admin/users">, "searchPar
                 {admin && (
                   <ActionForm action={setRoleAndTrustAction} submitLabel="Save access">
                     <input type="hidden" name="userId" value={u.id} />
-                    <select name="role" defaultValue={u.role} aria-label="Role" className="h-8 rounded-md border border-border bg-white px-2 text-sm">
+                    <select name="role" defaultValue={u.role} aria-label="Role" className="h-8 rounded-md border border-border bg-panel px-2 text-sm">
                       <option value="USER">User</option>
                       <option value="MODERATOR">Moderator</option>
                       <option value="ADMIN">Admin</option>
                     </select>
-                    <select name="trustLevel" defaultValue={String(u.trustLevel)} aria-label="Trust level" className="h-8 rounded-md border border-border bg-white px-2 text-sm">
+                    <select name="trustLevel" defaultValue={String(u.trustLevel)} aria-label="Trust level" className="h-8 rounded-md border border-border bg-panel px-2 text-sm">
                       {[0, 1, 2, 3].map((t) => <option key={t} value={t}>Trust {t}</option>)}
                     </select>
                   </ActionForm>

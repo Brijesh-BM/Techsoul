@@ -78,7 +78,7 @@ export async function UnreadBadge() {
   const count = await unreadCount(user.id);
   if (!count) return null;
   return (
-    <span className="rounded-full bg-foreground px-1.5 text-[11px] leading-5 font-medium text-white tabular-nums" aria-label={`${count} unread`}>
+    <span className="rounded-full bg-foreground px-1.5 text-[11px] leading-5 font-medium text-background tabular-nums" aria-label={`${count} unread`}>
       {count > 99 ? "99+" : count}
     </span>
   );

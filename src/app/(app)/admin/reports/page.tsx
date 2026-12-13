@@ -56,7 +56,7 @@ async function Queue({ searchParams }: Pick<PageProps<"/admin/reports">, "search
               {r.status === "OPEN" ? (
                 <ActionForm action={resolveReportAction} submitLabel="Apply">
                   <input type="hidden" name="reportId" value={r.id} />
-                  <select name="action" aria-label="Action" defaultValue="dismiss" className="h-8 rounded-md border border-border bg-white px-2 text-sm">
+                  <select name="action" aria-label="Action" defaultValue="dismiss" className="h-8 rounded-md border border-border bg-panel px-2 text-sm">
                     <option value="dismiss">Dismiss (no violation)</option>
                     <option value="remove">Remove content</option>
                     <option value="suspend">Suspend the author</option>

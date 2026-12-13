@@ -14,7 +14,7 @@ export function WizardProgress({ current, problemId }: { current: number; proble
               <span
                 className={cn(
                   "flex size-5 items-center justify-center rounded-full border text-[11px] font-medium tabular-nums",
-                  state === "current" && "border-foreground bg-foreground text-white",
+                  state === "current" && "border-foreground bg-foreground text-background",
                   state === "done" && "border-foreground text-foreground",
                   state === "todo" && "border-border-strong text-muted",
                 )}

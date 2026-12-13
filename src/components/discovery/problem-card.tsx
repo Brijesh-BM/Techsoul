@@ -72,7 +72,7 @@ export function ProblemCard({
 
   return (
     <Spotlight className="group/card h-full rounded-xl">
-      <article className="relative flex h-full flex-col gap-3 overflow-hidden rounded-xl border border-border bg-white/85 p-4 pl-5 backdrop-blur-sm transition-[border-color] duration-300 group-hover/card:border-border-strong sm:p-5 sm:pl-6">
+      <article className="relative flex h-full flex-col gap-3 overflow-hidden rounded-xl border border-border bg-panel/85 p-4 pl-5 backdrop-blur-sm transition-[border-color] duration-300 group-hover/card:border-border-strong sm:p-5 sm:pl-6">
         {/* Status rail */}
         <span aria-hidden className={`absolute inset-y-0 left-0 w-[3px] ${RAIL[problem.status] ?? "bg-border-strong"} transition-[width] duration-300 group-hover/card:w-[5px]`} />
 
@@ -191,7 +191,7 @@ export function ProblemCard({
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5 bg-white px-3 py-2">
+    <div className="flex flex-col gap-0.5 bg-panel px-3 py-2">
       <dt className="font-mono text-[10px] tracking-wider text-subtle uppercase">{label}</dt>
       <dd className="font-medium text-foreground">{children}</dd>
     </div>

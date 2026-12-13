@@ -36,7 +36,7 @@ async function List({ searchParams }: Pick<PageProps<"/admin/problems">, "search
     <>
       <form method="get" className="flex flex-wrap gap-2" role="search">
         <Input name="q" defaultValue={q} placeholder="Title contains…" aria-label="Search problems" className="max-w-xs" />
-        <select name="status" defaultValue={status ?? ""} aria-label="Status" className="h-9 rounded-md border border-border bg-white px-2 text-sm">
+        <select name="status" defaultValue={status ?? ""} aria-label="Status" className="h-9 rounded-md border border-border bg-panel px-2 text-sm">
           <option value="">Any status</option>
           {problemStatuses.map((s) => <option key={s} value={s}>{s.replace("_", " ").toLowerCase()}</option>)}
         </select>

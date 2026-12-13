@@ -707,6 +707,6 @@ The public site (landing, How it works, terms, privacy) and the auth group (logi
   7. the Space call to action.
 
   `why-grid.tsx` was removed.
-- **Signed-in app:** stays on the light palette.
+- **Signed-in app:** also night now, applied with `theme-night` on `<html>` so dialogs and menus inherit it. Hardcoded white and ink classes were swapped for `bg-panel` and `text-background`.
 - **Deviation:** the public site departs from the v1 §21 light palette, at the owner's request.
 - **Verified:** lint, typecheck and 318/318 unit tests pass. E2E: 15 of 16 pass; the failure is the known community "Top contributors" assertion caused by data accumulated from earlier runs.

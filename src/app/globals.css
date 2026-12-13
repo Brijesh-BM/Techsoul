@@ -350,3 +350,13 @@
   .split-word > span { transform: none; transition: none; }
   .line-art * { stroke-dashoffset: 0 !important; transition: none !important; }
 }
+
+/* Night: the app backdrop's dot grid turns to faint white points. */
+.theme-night .app-backdrop::before {
+  background:
+    radial-gradient(40% 35% at 18% 12%, rgb(82 125 91 / 0.16), transparent 70%),
+    radial-gradient(45% 40% at 70% 95%, rgb(82 125 91 / 0.08), transparent 70%);
+}
+.theme-night .app-backdrop::after {
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
+}

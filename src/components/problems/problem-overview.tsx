@@ -42,12 +42,12 @@ export function ProblemOverview({
 
   return (
     <article className="flex flex-col gap-8">
-      <header className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-border bg-white/70 p-5 shadow-[0_1px_0_rgba(0,0,0,0.02)] backdrop-blur-sm sm:p-7">
+      <header className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-border bg-panel/70 p-5 shadow-[0_1px_0_rgba(0,0,0,0.02)] backdrop-blur-sm sm:p-7">
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_100%_0%,rgba(82,125,91,0.12),transparent_60%),radial-gradient(40%_60%_at_0%_100%,rgba(11,13,16,0.05),transparent_70%)]" />
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-blueprint opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent_75%)]" />
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
           {problem.id && (
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-ink px-2 py-0.5 font-mono text-[11px] tracking-[0.14em] text-white shadow-sm" title="Problem codename">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-2 py-0.5 font-mono text-[11px] tracking-[0.14em] text-background shadow-sm" title="Problem codename">
               <span aria-hidden className="size-1.5 rounded-full bg-accent-glow" />
               {codename(problem.id)}
             </span>

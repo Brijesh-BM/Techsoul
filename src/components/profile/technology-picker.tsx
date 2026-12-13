@@ -76,7 +76,7 @@ export function TechnologyPicker({
               <button
                 type="button"
                 onClick={() => toggle(id)}
-                className="inline-flex items-center gap-1 rounded-sm bg-foreground py-0.5 pr-1.5 pl-2 font-mono text-xs text-white hover:bg-foreground/85"
+                className="inline-flex items-center gap-1 rounded-sm bg-foreground py-0.5 pr-1.5 pl-2 font-mono text-xs text-background hover:bg-foreground/85"
                 aria-label={`Remove ${byId.get(id)?.name ?? "technology"}`}
               >
                 {byId.get(id)?.name ?? "Unknown"}
@@ -124,8 +124,8 @@ export function TechnologyPicker({
                         className={cn(
                           "rounded-sm border px-2 py-0.5 font-mono text-xs transition-colors",
                           checked
-                            ? "border-foreground bg-foreground text-white"
-                            : "border-border bg-white text-foreground/80 hover:border-border-strong",
+                            ? "border-foreground bg-foreground text-background"
+                            : "border-border bg-panel text-foreground/80 hover:border-border-strong",
                           disabled && "cursor-not-allowed opacity-40",
                         )}
                       >

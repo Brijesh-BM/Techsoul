@@ -62,7 +62,7 @@ async function List() {
                 const href = s.status === "DRAFT" || (v && !v.submittedAt) ? `/solutions/${s.id}/edit` : `/solutions/${s.id}`;
                 return (
                   <Reveal as="li" key={s.id} delay={Math.min(i, 6) * 50}>
-                    <div className="group grid gap-4 rounded-xl border border-border bg-white/80 p-4 backdrop-blur-sm transition-[border-color,box-shadow] duration-300 hover:border-border-strong hover:shadow-lift lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-center">
+                    <div className="group grid gap-4 rounded-xl border border-border bg-panel/80 p-4 backdrop-blur-sm transition-[border-color,box-shadow] duration-300 hover:border-border-strong hover:shadow-lift lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-center">
                       <div className="flex min-w-0 flex-col gap-1.5">
                         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                           <span className="rounded border border-border bg-surface px-1.5 py-px font-mono text-[10.5px] tracking-wider text-foreground/70">{codename(s.problem.id)}</span>

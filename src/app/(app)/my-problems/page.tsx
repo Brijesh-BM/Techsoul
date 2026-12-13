@@ -79,7 +79,7 @@ async function List({ searchParams }: Pick<PageProps<"/my-problems">, "searchPar
                   )}
                 </div>
                 {(queue.get(p.id) ?? 0) > 0 && (
-                  <Link href={`/problems/${p.id}?tab=solutions`} className="self-start rounded-full bg-foreground px-2 py-0.5 text-xs font-medium text-white sm:self-center">
+                  <Link href={`/problems/${p.id}?tab=solutions`} className="self-start rounded-full bg-foreground px-2 py-0.5 text-xs font-medium text-background sm:self-center">
                     {queue.get(p.id)} to review
                   </Link>
                 )}

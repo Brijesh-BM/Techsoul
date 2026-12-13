@@ -89,7 +89,7 @@ export function WaitingRow({ problem, now }: { problem: ProblemCardData; now: Da
   return (
     <Link
       href={`/problems/${problem.id}`}
-      className="group flex h-full flex-col justify-between gap-3 rounded-xl border border-border bg-white/80 p-4 backdrop-blur-sm transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lift"
+      className="group flex h-full flex-col justify-between gap-3 rounded-xl border border-border bg-panel/80 p-4 backdrop-blur-sm transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lift"
     >
       <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] tracking-wider text-muted">
         <span className="transition-colors group-hover:text-accent">{codename(problem.id)}</span>

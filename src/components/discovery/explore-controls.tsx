@@ -104,7 +104,7 @@ export function ExploreControls({
       <details ref={detailsRef} className="group rounded-lg border border-border" open>
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
           <SlidersHorizontal className="size-4 text-muted" aria-hidden /> Filters
-          {filtering && <span className="rounded-sm bg-foreground px-1.5 text-xs text-white">{activeFilterCount(query)}</span>}
+          {filtering && <span className="rounded-sm bg-foreground px-1.5 text-xs text-background">{activeFilterCount(query)}</span>}
         </summary>
         <div className="grid gap-4 border-t border-border p-4 sm:grid-cols-2 lg:grid-cols-4">
           <FilterSelect label="Domain" name="domain" value={query.domain} onChange={autoSubmit}>

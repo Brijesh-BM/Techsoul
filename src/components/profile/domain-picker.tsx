@@ -66,7 +66,7 @@ export function DomainPicker({
                 aria-hidden
                 className={cn(
                   "flex size-4 items-center justify-center rounded-sm border",
-                  checked ? "border-foreground bg-foreground text-white" : "border-border-strong",
+                  checked ? "border-foreground bg-foreground text-background" : "border-border-strong",
                 )}
               >
                 {checked && <Check className="size-3" strokeWidth={3} />}

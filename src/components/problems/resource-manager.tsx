@@ -126,7 +126,7 @@ function UploadForm({ problemId }: { problemId: string }) {
           name="file"
           type="file"
           accept={ACCEPT_ATTRIBUTE}
-          className="text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-surface"
+          className="text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-panel file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-surface"
         />
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
