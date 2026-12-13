@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Moderation history", robots: { index
 export default function AuditPage({ searchParams }: PageProps<"/admin/audit">) {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Moderation history" description="Every administrative and security-relevant action, newest first. Entries can't be edited or deleted from the app." />
+      <PageHeader eyebrow="Admin" title="Moderation history" description="Every administrative and security-relevant action, newest first. Entries can't be edited or deleted from the app." />
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <Log searchParams={searchParams} />
       </Suspense>

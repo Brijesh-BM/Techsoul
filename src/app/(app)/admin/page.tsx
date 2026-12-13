@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 export default function AdminPage() {
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Administration" description="Moderation queues and platform health. Every action you take here is recorded." />
+      <PageHeader eyebrow="Admin" title="Administration" description="Moderation queues and platform health. Every action you take here is recorded." />
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <Dashboard />
       </Suspense>

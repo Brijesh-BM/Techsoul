@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Edit profile" };
 export default function EditProfilePage() {
   return (
     <div className="flex max-w-3xl flex-col gap-10">
-      <PageHeader title="Edit profile" description="This is how other people on Techsoul see you." />
+      <PageHeader eyebrow="Account" title="Edit profile" description="This is how other people on Techsoul see you." />
       <Suspense fallback={<Skeleton className="h-[40rem] w-full" />}>
         <EditProfile />
       </Suspense>

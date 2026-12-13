@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Settings" };
 export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
   return (
     <div className="flex max-w-3xl flex-col gap-10">
-      <PageHeader title="Settings" description="Your account, security and sessions." />
+      <PageHeader eyebrow="Account" title="Settings" description="Your account, security and sessions." />
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <Settings searchParams={searchParams} />
       </Suspense>

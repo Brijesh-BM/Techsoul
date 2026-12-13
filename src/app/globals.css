@@ -360,3 +360,14 @@
 .theme-night .app-backdrop::after {
   background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
 }
+
+/* Night: square, hairline geometry. Pills, avatars and dots (rounded-full) keep their circles. */
+.theme-night {
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+}

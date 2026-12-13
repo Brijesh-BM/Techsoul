@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Post a Problem" };
 export default function NewProblemPage() {
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <PageHeader
+      <PageHeader eyebrow="New problem"
         title="Post a Problem"
         description="Describe a hard technical problem so the right people can solve it. Your draft is saved as you go."
       />

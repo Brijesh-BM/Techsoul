@@ -1,6 +1,6 @@
 import { Reveal } from "@/components/motion/reveal";
 import type { Metadata } from "next";
-import { ArrowLeft, ArrowRight, Compass, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Compass } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ExploreControls } from "@/components/discovery/explore-controls";
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default function ExplorePage({ searchParams }: PageProps<"/explore">) {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
+      <PageHeader eyebrow="Discovery"
         title="Explore Problems"
         description="Find a problem that matches your skills. Every problem lists its acceptance criteria, so you know what “solved” means before you start."
       />
@@ -52,16 +52,15 @@ async function Explore({ searchParams }: Pick<PageProps<"/explore">, "searchPara
       <ExploreControls query={query} domains={options.domains} categories={options.categories} technologies={technologies} />
 
       {spotlight.length > 0 && (
-        <section className="flex flex-col gap-3" aria-labelledby="needs-first">
+        <section className="flex flex-col gap-5 border-t border-border pt-5" aria-labelledby="needs-first">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <SectionTitle className="flex items-center gap-2">
-                <Sparkles className="size-4 text-accent" aria-hidden />
+              <SectionTitle>
                 <span id="needs-first">Needs a first solution</span>
               </SectionTitle>
-              <p className="text-[13px] text-muted">Open problems nobody has solved yet, longest-waiting first.</p>
+              <p className="mt-2 text-[13px] text-muted">Open problems nobody has solved yet, longest-waiting first.</p>
             </div>
-            <Link href={exploreHref(query, { sort: "needs" })} className="shrink-0 text-[13px] font-medium hover:underline">
+            <Link href={exploreHref(query, { sort: "needs" })} className="shrink-0 font-mono text-[12px] tracking-[0.08em] text-muted uppercase transition-colors hover:text-foreground">
               See all
             </Link>
           </div>

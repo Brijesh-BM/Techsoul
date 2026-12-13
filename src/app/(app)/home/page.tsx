@@ -8,7 +8,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { formatDate } from "@/components/problems/problem-overview";
 import { LifecycleTrack } from "@/components/solutions/lifecycle-track";
 import { ButtonLink } from "@/components/ui/button";
-import { SectionTitle } from "@/components/ui/page-header";
+import { NightSection } from "@/components/ui/page-header";
 import { Alert, Skeleton } from "@/components/ui/states";
 import { ProblemStatusBadge, type SolutionStatus } from "@/components/ui/status-badge";
 import { cn } from "@/lib/cn";
@@ -101,13 +101,13 @@ async function Dashboard() {
   return (
     <>
       <section aria-label="Needs your attention" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Instrument icon={Inbox} label="Solutions to review" value={attention.toReview} href="/my-problems" alert={attention.toReview > 0} delay={0} />
-        <Instrument icon={FileCheck2} label="Changes requested of you" value={attention.changesRequested} href="/my-solutions" alert={attention.changesRequested > 0} delay={60} />
-        <Instrument icon={Hammer} label="Solution drafts" value={attention.drafts} href="/my-solutions" delay={120} />
-        <Instrument icon={Bell} label="Unread notifications" value={attention.unread} href="/notifications" alert={attention.unread > 0} delay={180} />
+        <Instrument n={1} icon={Inbox} label="Solutions to review" value={attention.toReview} href="/my-problems" alert={attention.toReview > 0} delay={0} />
+        <Instrument n={2} icon={FileCheck2} label="Changes requested of you" value={attention.changesRequested} href="/my-solutions" alert={attention.changesRequested > 0} delay={60} />
+        <Instrument n={3} icon={Hammer} label="Solution drafts" value={attention.drafts} href="/my-solutions" delay={120} />
+        <Instrument n={4} icon={Bell} label="Unread notifications" value={attention.unread} href="/notifications" alert={attention.unread > 0} delay={180} />
       </section>
 
-      <Section title="My ongoing work" icon={Hammer} action={<Link href="/my-solutions" className="text-[13px] font-medium hover:underline">My Solutions</Link>}>
+      <Section title="My ongoing work" icon={Hammer} action={<Link href="/my-solutions">My Solutions</Link>}>
         {work.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border-strong p-5 text-sm text-muted">
             You’re not working on anything right now.{" "}
@@ -143,7 +143,7 @@ async function Dashboard() {
         )}
       </Section>
 
-      <Section title="Picked for your skills" icon={Sparkles} action={<Link href="/explore" className="text-[13px] font-medium hover:underline">Explore</Link>}>
+      <Section title="Picked for your skills" icon={Sparkles} action={<Link href="/explore">Explore</Link>}>
         {!matching.configured ? (
           <p className="text-sm text-muted">
             Add your domains and technologies to your <Link href="/profile/edit" className="font-medium underline underline-offset-2">profile</Link> to see problems picked for you.
@@ -158,7 +158,7 @@ async function Dashboard() {
       </Section>
 
       {needs.length > 0 && (
-        <Section title="Needs a first solution" action={<Link href="/explore?sort=needs" className="text-[13px] font-medium hover:underline">See all</Link>}>
+        <Section title="Needs a first solution" action={<Link href="/explore?sort=needs">See all</Link>}>
           <div className="grid gap-3 lg:grid-cols-3">
             {needs.map((p, i) => <Reveal key={p.id} delay={Math.min(i, 8) * 45}><ProblemCard problem={p} signedIn returnTo="/home" now={now} morph={false} /></Reveal>)}
           </div>
@@ -179,7 +179,7 @@ async function Dashboard() {
 }
 
 /** A dashboard instrument: quiet when there's nothing to do, dark and lit when something needs you. */
-function Instrument({ icon: Icon, label, value, href, alert, delay }: { icon: typeof Inbox; label: string; value: number; href: string; alert?: boolean; delay: number }) {
+function Instrument({ n, icon: Icon, label, value, href, alert, delay }: { n: number; icon: typeof Inbox; label: string; value: number; href: string; alert?: boolean; delay: number }) {
   return (
     <Reveal delay={delay}>
       <Link
@@ -191,7 +191,10 @@ function Instrument({ icon: Icon, label, value, href, alert, delay }: { icon: ty
       >
         {alert && <span aria-hidden className="absolute -top-10 -right-10 size-28 rounded-full bg-[radial-gradient(circle,rgba(127,191,140,0.45),transparent_65%)]" />}
         <span aria-hidden className="flex items-center justify-between">
-          <Icon className={cn("size-4", alert ? "text-accent-glow" : "text-subtle")} />
+          <span className={cn("flex items-center gap-2 font-mono text-[11px]", alert ? "text-accent-glow" : "text-subtle")}>
+            [{String(n).padStart(2, "0")}]
+            <Icon className="size-3.5" />
+          </span>
           <span className={cn("font-mono text-[10px] tracking-[0.18em] uppercase", alert ? "text-accent-glow" : "text-subtle")}>
             {alert ? "Action needed" : value === 0 ? "Clear" : "Open"}
           </span>
@@ -205,17 +208,10 @@ function Instrument({ icon: Icon, label, value, href, alert, delay }: { icon: ty
   );
 }
 
-function Section({ title, icon: Icon, action, children }: { title: string; icon?: typeof Inbox; action?: ReactNode; children: ReactNode }) {
+function Section({ title, action, children }: { title: string; icon?: typeof Inbox; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex items-end justify-between gap-4">
-        <SectionTitle className="flex items-center gap-2">
-          {Icon && <Icon className="size-4 text-muted" aria-hidden />}
-          {title}
-        </SectionTitle>
-        {action}
-      </div>
+    <NightSection title={title} action={action}>
       {children}
-    </section>
+    </NightSection>
   );
 }

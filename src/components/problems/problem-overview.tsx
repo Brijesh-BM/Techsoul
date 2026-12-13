@@ -1,3 +1,4 @@
+import { SectionTitle } from "@/components/ui/page-header";
 import { Download, ExternalLink, ShieldCheck, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { ViewTransition, type ReactNode } from "react";
@@ -186,8 +187,8 @@ function Meta({ label, children }: { label: string; children: ReactNode }) {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-base font-semibold">{title}</h2>
+    <section className="flex flex-col gap-4 border-t border-border pt-5">
+      <SectionTitle>{title}</SectionTitle>
       {children}
     </section>
   );
@@ -196,7 +197,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Box({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2 rounded-md border border-border p-4">
-      <h2 className="text-[13px] font-medium text-muted">{title}</h2>
+      <h2 className="font-mono text-[11px] tracking-[0.08em] text-subtle uppercase">{title}</h2>
       <Prose>{children}</Prose>
     </section>
   );

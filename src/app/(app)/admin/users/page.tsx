@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Users", robots: { index: false } };
 export default function UsersPage({ searchParams }: PageProps<"/admin/users">) {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Users" description="Suspending signs the user out everywhere immediately. Role and trust changes are admin-only. All changes are audited." />
+      <PageHeader eyebrow="Admin" title="Users" description="Suspending signs the user out everywhere immediately. Role and trust changes are admin-only. All changes are audited." />
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <List searchParams={searchParams} />
       </Suspense>

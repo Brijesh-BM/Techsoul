@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "My Problems" };
 export default function MyProblemsPage({ searchParams }: PageProps<"/my-problems">) {
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader
+      <PageHeader eyebrow="Workspace"
         title="My Problems"
         description="Problems you have posted and the solutions waiting for your review."
         actions={

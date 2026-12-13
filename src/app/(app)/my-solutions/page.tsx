@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "My Solutions" };
 export default function MySolutionsPage() {
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="My Solutions" description="Solutions you are drafting or have submitted, and where each one stands." />
+      <PageHeader eyebrow="Workspace" title="My Solutions" description="Solutions you are drafting or have submitted, and where each one stands." />
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <List />
       </Suspense>

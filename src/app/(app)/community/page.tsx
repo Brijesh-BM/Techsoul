@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 export default function CommunityPage() {
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Community" description="What people are working on: open discussions, problems just resolved, busy topics and the most helpful contributors this month." />
+      <PageHeader eyebrow="People" title="Community" description="What people are working on: open discussions, problems just resolved, busy topics and the most helpful contributors this month." />
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <Overview />
       </Suspense>

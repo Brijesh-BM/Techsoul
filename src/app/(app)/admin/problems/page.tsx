@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Problems", robots: { index: false } 
 export default function AdminProblemsPage({ searchParams }: PageProps<"/admin/problems">) {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Problems" description="Every problem, any status. To remove one, act on a report so there is always a recorded reason." />
+      <PageHeader eyebrow="Admin" title="Problems" description="Every problem, any status. To remove one, act on a report so there is always a recorded reason." />
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <List searchParams={searchParams} />
       </Suspense>

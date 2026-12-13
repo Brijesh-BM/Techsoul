@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Bookmarks" };
 export default function BookmarksPage() {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
+      <PageHeader eyebrow="Saved"
         title="Bookmarks"
         description="Problems you saved to come back to. Saving a problem doesn’t join it — nobody is notified."
       />

@@ -31,7 +31,7 @@ async function List() {
   const now = new Date();
   return (
     <>
-      <PageHeader
+      <PageHeader eyebrow="Inbox"
         title="Notifications"
         description={unread ? `${unread} unread. Important ones are also emailed — change that in Settings.` : "You're all caught up."}
         actions={

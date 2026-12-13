@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Taxonomy", robots: { index: false } 
 export default function TaxonomyPage() {
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Taxonomy" description="Launch status and availability of domains and problem types (admins), and technology suggestions from creators (moderators)." />
+      <PageHeader eyebrow="Admin" title="Taxonomy" description="Launch status and availability of domains and problem types (admins), and technology suggestions from creators (moderators)." />
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <Taxonomy />
       </Suspense>

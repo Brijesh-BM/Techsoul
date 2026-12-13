@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Reports", robots: { index: false } }
 export default function ReportsPage({ searchParams }: PageProps<"/admin/reports">) {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Reports" description="Oldest first. Removing hides content from users but keeps it for the record; the author loses 50 reputation. Everything is audited." />
+      <PageHeader eyebrow="Admin" title="Reports" description="Oldest first. Removing hides content from users but keeps it for the record; the author loses 50 reputation. Everything is audited." />
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <Queue searchParams={searchParams} />
       </Suspense>

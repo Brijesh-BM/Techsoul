@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Moderation" };
 export default function ModerationPage({ searchParams }: PageProps<"/moderation">) {
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader
+      <PageHeader eyebrow="Moderation"
         title="Moderation"
         description="Every user’s first problem waits here before going public. Oldest first. The full admin area arrives in Phase 8."
       />
