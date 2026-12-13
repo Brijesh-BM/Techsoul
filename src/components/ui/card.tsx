@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 /** Bordered surface. Avoid nesting cards inside cards (v1 §21.3). */
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("rounded-lg border border-border bg-white", className)} {...props} />;
+  return <div className={cn("rounded-lg border border-border bg-panel", className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: ComponentProps<"div">) {

@@ -58,7 +58,7 @@ function StatusPill({ look, className }: { look: Look; className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-border bg-white py-0.5 pr-2.5 pl-2 text-xs font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border border-border bg-panel py-0.5 pr-2.5 pl-2 text-xs font-medium whitespace-nowrap",
         look.text,
         className,
       )}

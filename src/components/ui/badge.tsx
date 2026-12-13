@@ -3,9 +3,9 @@ import { cn } from "@/lib/cn";
 
 const tones = {
   neutral: "bg-surface text-foreground border-border",
-  outline: "bg-white text-muted border-border",
+  outline: "bg-panel text-muted border-border",
   accent: "bg-accent-surface text-success border-accent-border",
-  dark: "bg-foreground text-white border-foreground",
+  dark: "bg-foreground text-background border-foreground",
   warning: "bg-warning-surface text-warning border-warning-border",
   danger: "bg-danger-surface text-danger border-danger-border",
 } as const;

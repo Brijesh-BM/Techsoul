@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 const controlBase = cn(
-  "w-full rounded-md border bg-white text-sm text-foreground placeholder:text-subtle",
+  "w-full rounded-md border bg-panel text-sm text-foreground placeholder:text-subtle",
   "transition-colors outline-none",
   "focus-visible:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/10",
   "disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted",

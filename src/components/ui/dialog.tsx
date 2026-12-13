@@ -47,7 +47,7 @@ export function Dialog({
         if (event.target === ref.current) onClose();
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] max-w-lg rounded-lg border border-border bg-white p-0 text-foreground shadow-overlay",
+        "m-auto w-[calc(100%-2rem)] max-w-lg rounded-lg border border-border bg-panel p-0 text-foreground shadow-overlay",
         className,
       )}
     >

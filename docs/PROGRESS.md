@@ -682,3 +682,31 @@ Each page is built around something only Techsoul has — acceptance criteria, t
   - ongoing work drawn as lifecycle tracks.
 - **My Solutions:** a pipeline. Groups are labelled by whose move it is, and each solution shows its lifecycle track and version pips.
 - **`LifecycleTrack`** (`components/solutions/lifecycle-track.tsx`) shows the stages Joined → Drafting → Submitted → In review → Decision. Loops and outcomes are marked: changes requested, accepted, rejected, not selected and withdrawn. Every state is shown on `/styleguide` (dev only).
+
+### Redesign, round 3: the night public site
+
+The public site (landing, How it works, terms, privacy) and the auth group (login, signup, onboarding) now use a black "night" theme. Its design language: big tight display type, mono bracket labels such as `• [HOW IT WORKS]`, hairline rules framing the viewport, numbered rows, a right-aligned spec sheet and line-art domain cards. The accent stays Techsoul green, which glows as #7FBF8C on black.
+
+- **Theme:** `.theme-night` in `globals.css` re-maps the color tokens for a subtree. UI components use the new `--color-panel` token instead of a literal white, so they work in both themes.
+- **Building blocks:** these live in `src/components/night/`:
+  - `Eyebrow`: the scramble-decode label;
+  - `SplitHeading`: words rise on view;
+  - `BracketLink`;
+  - `LineArt`: per-domain drawings, stroke-drawn on view;
+  - `SideTab`;
+  - `SmoothScroll`: Lenis, off under reduced motion.
+
+  There is also `src/components/motion/in-view.tsx`.
+- **Landing:** sections in order:
+  1. a full-screen hero under a glass header;
+  2. the mission statement;
+  3. a live marquee and spec sheet;
+  4. the `[01]–[04]` why-rows;
+  5. the scroll story;
+  6. the line-art domain grid;
+  7. the Space call to action.
+
+  `why-grid.tsx` was removed.
+- **Signed-in app:** stays on the light palette.
+- **Deviation:** the public site departs from the v1 §21 light palette, at the owner's request.
+- **Verified:** lint, typecheck and 318/318 unit tests pass. E2E: 15 of 16 pass; the failure is the known community "Top contributors" assertion caused by data accumulated from earlier runs.

@@ -16,6 +16,8 @@
   --color-border-strong: #d4d4d4;
   --color-surface: #f7f7f7;
   --color-surface-hover: #f0f0f0;
+  /* Raised surfaces (cards, inputs, dialogs): white by day, near-black in .theme-night */
+  --color-panel: #ffffff;
 
   /* The one accent */
   --color-accent: #527d5b;
@@ -253,4 +255,98 @@
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; filter: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* ───────────────────────────────────────────────────────────────
+ * Night theme — the public site (landing, about, legal, auth).
+ * Pure black, white type, thin rules and the accent as a glow.
+ * Re-maps the neutral tokens, so every token-based component follows.
+ * ─────────────────────────────────────────────────────────────── */
+.theme-night {
+  color-scheme: dark;
+  --color-background: #000000;
+  --color-foreground: #f4f4f4;
+  --color-muted: #8e8e8e;
+  --color-subtle: #5e5e5e;
+  --color-border: #1d1d1d;
+  --color-border-strong: #2f2f2f;
+  --color-surface: #0b0b0b;
+  --color-surface-hover: #141414;
+  --color-panel: #070707;
+
+  --color-accent: #7fbf8c;
+  --color-accent-hover: #98d0a4;
+  --color-accent-surface: #0c1a10;
+  --color-accent-border: #234a2c;
+  --color-success: #7fbf8c;
+
+  --color-danger: #ff8f80;
+  --color-danger-surface: #1f0d0a;
+  --color-danger-border: #4d2019;
+  --color-warning: #e7c56f;
+  --color-warning-surface: #1a1509;
+  --color-warning-border: #4a3c16;
+
+  --shadow-lift: 0 24px 60px -24px rgb(0 0 0 / 0.9), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-glow: 0 0 0 1px rgb(127 191 140 / 0.25), 0 10px 40px -12px rgb(127 191 140 / 0.35);
+
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+}
+.theme-night ::selection { background: rgb(127 191 140 / 0.35); color: #fff; }
+/* The primary button inverts: white on black. */
+.theme-night .btn-primary {
+  background: #f4f4f4;
+  color: #000;
+  box-shadow: none;
+}
+.theme-night .btn-primary:hover { background: #ffffff; box-shadow: 0 0 0 4px rgb(255 255 255 / 0.08); }
+.theme-night .glass { background-color: rgb(0 0 0 / 0.62); }
+.theme-night .shimmer-surface { background-image: linear-gradient(90deg, #0b0b0b 0%, #161616 40%, #0b0b0b 80%); }
+/* Accent buttons on black: dark text on the light green. */
+.theme-night .bg-accent { color: #04130a; }
+
+/* Night signatures ----------------------------------------------- */
+/* Hairline frame down both edges of the viewport. */
+.night-frame::before,
+.night-frame::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgb(255 255 255 / 0.08);
+  pointer-events: none;
+  z-index: 1;
+}
+.night-frame::before { left: 20px; }
+.night-frame::after { right: 20px; }
+@media (max-width: 640px) {
+  .night-frame::before { left: 8px; }
+  .night-frame::after { right: 8px; }
+}
+
+/* Word-by-word rise for display headings (<SplitHeading>). */
+.split-word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.split-word > span {
+  display: inline-block;
+  transform: translateY(105%);
+  transition: transform 0.9s var(--ease-out-expo) var(--d, 0ms);
+}
+[data-visible="true"] .split-word > span { transform: none; }
+
+/* Line-art that draws itself once visible (<LineArt>). */
+.line-art path, .line-art circle, .line-art ellipse, .line-art line, .line-art polyline, .line-art rect {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.6s var(--ease-in-out-quint) var(--d, 0ms);
+}
+[data-visible="true"] .line-art path, [data-visible="true"] .line-art circle, [data-visible="true"] .line-art ellipse,
+[data-visible="true"] .line-art line, [data-visible="true"] .line-art polyline, [data-visible="true"] .line-art rect {
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .split-word > span { transform: none; transition: none; }
+  .line-art * { stroke-dashoffset: 0 !important; transition: none !important; }
 }

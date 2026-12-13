@@ -1,32 +1,45 @@
 import { Logo } from "@/components/layout/logo";
 import { PageTransition } from "@/components/motion/page-transition";
+import { Eyebrow } from "@/components/night/eyebrow";
 import { MiniStarfield } from "@/components/space/mini-starfield";
 
-/** Authentication and onboarding: the form beside a living night-sky panel (desktop). */
+/** Authentication and onboarding, in the night style: the form beside a night-sky panel (desktop). */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <div className="relative flex flex-col bg-surface">
-        <div aria-hidden className="app-backdrop" />
-        <header className="flex h-16 items-center px-4 sm:px-6">
+    <div className="theme-night night-frame grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="relative flex flex-col">
+        <header className="flex h-16 items-center px-6 sm:px-10">
           <Logo />
         </header>
         <main id="main" className="flex flex-1 justify-center px-4 pt-6 pb-16 sm:pt-12">
           <PageTransition>{children}</PageTransition>
         </main>
       </div>
-      <aside aria-hidden className="relative hidden overflow-hidden bg-space lg:block">
-        <div className="absolute inset-0 bg-[radial-gradient(60%_50%_at_30%_30%,rgb(82_125_91/0.35),transparent_70%),radial-gradient(50%_40%_at_80%_80%,rgb(63_143_166/0.25),transparent_70%)]" />
+      <aside aria-hidden className="relative hidden overflow-hidden border-l border-border lg:block">
+        <div className="absolute inset-0 bg-[radial-gradient(55%_45%_at_35%_30%,rgb(82_125_91/0.28),transparent_70%)]" />
         <MiniStarfield />
+        {/* An orbit diagram, drawn in hairlines. */}
+        <svg viewBox="0 0 400 400" className="absolute top-[12%] left-1/2 w-[min(70%,26rem)] -translate-x-1/2 text-white/25">
+          <circle cx="200" cy="200" r="150" fill="none" stroke="currentColor" />
+          <ellipse cx="200" cy="200" rx="190" ry="70" fill="none" stroke="currentColor" transform="rotate(-18 200 200)" />
+          <ellipse cx="200" cy="200" rx="120" ry="40" fill="none" stroke="currentColor" transform="rotate(28 200 200)" />
+          <circle cx="200" cy="200" r="22" fill="url(#planet)" />
+          <circle cx="361" cy="146" r="4" fill="#7fbf8c" />
+          <circle cx="110" cy="250" r="3" fill="#fff" />
+          <defs>
+            <radialGradient id="planet" cx="35%" cy="30%">
+              <stop offset="0" stopColor="#c9f3d3" />
+              <stop offset="0.6" stopColor="#527d5b" />
+              <stop offset="1" stopColor="#1d3324" />
+            </radialGradient>
+          </defs>
+        </svg>
         <div className="absolute inset-x-12 bottom-14 flex flex-col gap-5 text-white">
-          <span className="relative flex size-14 items-center justify-center animate-float">
-            <span className="absolute size-14 rounded-full border border-white/20 animate-pulse-ring" />
-            <span className="size-6 rounded-full bg-[radial-gradient(circle_at_35%_30%,#c9f3d3,#527d5b_60%,#1d3324)] shadow-[0_0_30px_rgb(127_191_140/0.8)]" />
-          </span>
-          <p className="max-w-md text-3xl leading-tight font-semibold tracking-tight text-balance">
+          <Eyebrow>Techsoul</Eyebrow>
+          <p className="max-w-md text-4xl leading-[1.05] font-medium tracking-[-0.04em] text-balance">
             Every hard problem is a star. Somewhere, someone knows how to reach it.
           </p>
-          <p className="max-w-md text-sm leading-relaxed text-white/60">
+          <p className="max-w-md text-sm leading-relaxed text-white/55">
             Post problems with clear acceptance criteria. Solve others’ and build a portfolio of accepted work.
           </p>
         </div>

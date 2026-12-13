@@ -47,8 +47,8 @@ const FILES = [
 ];
 
 const SOLVERS = [
-  { initials: "MK", tone: "bg-foreground text-white" },
-  { initials: "RS", tone: "bg-accent text-white" },
+  { initials: "MK", tone: "bg-foreground text-background" },
+  { initials: "RS", tone: "bg-accent text-background" },
   { initials: "LT", tone: "bg-surface-hover text-foreground" },
 ];
 
@@ -110,9 +110,9 @@ export function SolveStory() {
             <span
               className={cn(
                 "relative z-10 grid size-8 shrink-0 place-items-center rounded-full border font-mono text-xs transition-all duration-500",
-                i < stage && "border-foreground bg-foreground text-white",
-                i === stage && "scale-110 border-accent bg-white text-accent shadow-glow",
-                i > stage && "border-border bg-white text-subtle",
+                i < stage && "border-foreground bg-foreground text-background",
+                i === stage && "scale-110 border-accent bg-panel text-accent shadow-glow",
+                i > stage && "border-border bg-panel text-subtle",
               )}
             >
               {i < stage ? <Check className="size-3.5" aria-hidden /> : `0${i + 1}`}
@@ -132,7 +132,7 @@ export function SolveStory() {
           <p className="mb-2 hidden font-mono text-[10.5px] tracking-[0.2em] text-subtle uppercase lg:block">An example problem</p>
           <div
             aria-hidden
-            className="relative overflow-hidden rounded-2xl border border-border bg-white shadow-lift"
+            className="relative overflow-hidden rounded-2xl border border-border bg-panel shadow-lift"
           >
             <span
               className={cn(
@@ -143,7 +143,7 @@ export function SolveStory() {
             <div className="flex flex-col gap-4 p-5 pl-6 sm:p-6 sm:pl-7">
               {/* Header */}
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                <span className="rounded bg-ink px-1.5 py-0.5 font-mono text-[10.5px] tracking-wider text-white">LYRA-K4P</span>
+                <span className="rounded bg-foreground px-1.5 py-0.5 font-mono text-[10.5px] tracking-wider text-background">LYRA-K4P</span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 font-medium text-foreground">
                   <span
                     className={cn(
@@ -165,7 +165,7 @@ export function SolveStory() {
                       {SOLVERS.map((s, i) => (
                         <span
                           key={s.initials}
-                          className={cn("grid size-7 place-items-center rounded-full text-[10px] font-semibold ring-2 ring-white transition-all duration-500", s.tone, stage >= 1 ? "translate-x-0 opacity-100" : "translate-x-3 opacity-0")}
+                          className={cn("grid size-7 place-items-center rounded-full text-[10px] font-semibold ring-2 ring-panel transition-all duration-500", s.tone, stage >= 1 ? "translate-x-0 opacity-100" : "translate-x-3 opacity-0")}
                           style={{ transitionDelay: `${i * 90}ms` }}
                         >
                           {s.initials}
@@ -191,7 +191,7 @@ export function SolveStory() {
                         <span
                           className={cn(
                             "mt-0.5 grid size-4 shrink-0 place-items-center rounded-[4px] border transition-all duration-300",
-                            done ? "border-success bg-success text-white" : "border-border-strong bg-white",
+                            done ? "border-success bg-success text-background" : "border-border-strong bg-panel",
                           )}
                           style={{ transitionDelay: done ? `${i * 220}ms` : "0ms" }}
                         >
@@ -222,7 +222,7 @@ export function SolveStory() {
                         <span
                           key={f.name}
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-2 py-1 font-mono text-[11px] transition-all duration-500",
+                            "inline-flex items-center gap-1.5 rounded-md border border-border bg-panel px-2 py-1 font-mono text-[11px] transition-all duration-500",
                             stage >= 2 ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
                           )}
                           style={{ transitionDelay: `${150 + i * 110}ms` }}
