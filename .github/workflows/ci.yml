@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      TEST_DATABASE_URL: postgresql://techsoul:techsoul_dev_password@localhost:5433/techsoul_test?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: cp .env.example .env
+      - run: npm ci
+      - run: docker compose up -d --wait postgres
+      - run: npm run check
+      - run: npm run test:integration
+      - run: npm run db:deploy && npm run db:seed
+      - run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: cp .env.example .env
+      - run: npm ci
+      - run: docker compose up -d --wait
+      - run: npm run db:deploy && npm run db:seed
+      - run: npm run storage:init
+      - run: npx playwright install --with-deps msedge
+      - run: npm run build
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: test-results/

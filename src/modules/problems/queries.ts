@@ -1,6 +1,7 @@
 import "server-only";
 import type { CurrentUser } from "@/modules/auth/dal";
 import { db } from "@/lib/db";
+import { canViewProblem } from "./access";
 import { PUBLIC_STATUSES } from "./constants";
 import { parseTemplateFields } from "./template-fields";
 
@@ -31,13 +32,8 @@ export async function getProblemForViewer(id: string, viewer: CurrentUser | null
   });
   if (!problem) return null;
 
+  if (!canViewProblem(problem, viewer)) return null;
   const isCreator = viewer?.id === problem.creatorId;
-  const visible =
-    PUBLIC_STATUSES.includes(problem.status) ||
-    (problem.status === "DRAFT" && isCreator) ||
-    (problem.status === "PENDING_REVIEW" && (isCreator || isModerator(viewer))) ||
-    (problem.status === "REMOVED" && isModerator(viewer));
-  if (!visible) return null;
 
   return {
     ...problem,
@@ -112,6 +108,7 @@ export async function findSimilarProblems(query: string, excludeId?: string): Pr
     FROM problems, to_tsquery('english', ${tsquery}) AS q
     WHERE "searchVector" @@ q
       AND status::text = ANY(${PUBLIC_STATUSES as string[]})
+      AND visibility = 'PUBLIC'
       AND id <> ${excludeId ?? ""}
     ORDER BY ts_rank("searchVector", q) DESC, "publishedAt" DESC
     LIMIT 5`;

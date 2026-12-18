@@ -4,7 +4,17 @@ import { artifactChanges, canAppeal, lineDiff, validateReview } from "./rules";
 describe("review decisions (Blueprint D.6, C11)", () => {
   it("accept needs a complete scorecard", () => {
     expect(validateReview("ACCEPT", ["MET", null], "", 2)).toHaveProperty("scorecard");
-    expect(validateReview("ACCEPT", ["MET", "PARTIAL"], "", 2)).toEqual({});
+    expect(validateReview("ACCEPT", ["MET", "MET"], "", 2)).toEqual({});
+  });
+
+  it("accepting unmet or partial criteria needs a confirmation and a reason", () => {
+    const reason = "The latency target no longer matters for this release.";
+    for (const weak of ["PARTIAL", "NOT_MET"] as const) {
+      expect(Object.keys(validateReview("ACCEPT", ["MET", weak], "", 2)).sort()).toEqual(["acceptUnmet", "feedback"]);
+      expect(validateReview("ACCEPT", ["MET", weak], reason, 2)).toHaveProperty("acceptUnmet");
+      expect(validateReview("ACCEPT", ["MET", weak], "Fine", 2, true)).toHaveProperty("feedback");
+      expect(validateReview("ACCEPT", ["MET", weak], reason, 2, true)).toEqual({});
+    }
   });
 
   it("request changes needs written feedback", () => {

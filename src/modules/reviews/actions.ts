@@ -5,7 +5,7 @@ import { after } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { CloseReason, CriterionResult, type ReviewDecision } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
-import { str } from "@/lib/form-data";
+import { bool, str } from "@/lib/form-data";
 import { getCurrentUser } from "@/modules/auth/dal";
 import type { FormState } from "@/modules/auth/schemas";
 import { notify, type NotifyInput } from "@/modules/notifications/notify";
@@ -13,7 +13,7 @@ import { ACCEPTING_STATUSES, PENDING_STATUSES } from "@/modules/solutions/rules"
 import { refreshReviewState, refreshSolutionCount, transition } from "@/modules/solutions/service";
 import { inactiveCutoff } from "@/modules/workspace/rules";
 import { awardReputation } from "@/modules/reputation/service";
-import { APPEAL_RESPONSE_DAYS, canAppeal, CLOSE_REASONS, REVIEW_LIMITS, validateReview } from "./rules";
+import { APPEAL_RESPONSE_DAYS, canAppeal, CLOSE_REASONS, REVIEW_LIMITS, unmetAcceptanceErrors, validateReview } from "./rules";
 
 type Tx = Prisma.TransactionClient;
 
@@ -41,7 +41,7 @@ async function loadForCreator(solutionId: string, creatorId: string) {
       solver: { select: { id: true } },
     },
   });
-  if (!solution || solution.problem.creatorId !== creatorId || !solution.versions[0]) return null;
+  if (!solution || solution.removedAt || solution.problem.creatorId !== creatorId || !solution.versions[0]) return null;
   const version = solution.versions[0];
   // E.3: review against the criteria the version was submitted under (copied into its self-check).
   const criteria = version.assessments.length ? version.assessments.map((a) => ({ text: a.criterionText })) : solution.problem.criteria;
@@ -74,6 +74,10 @@ export async function markUnderReview(solutionId: string) {
     }),
   );
 }
+
+/** What the creator typed, so a refused submit doesn't wipe the form. */
+const typedValues = (formData: FormData) =>
+  Object.fromEntries([...formData].filter((e): e is [string, string] => typeof e[1] === "string"));
 
 /** Scorecard rows from the form: sc.<i> and scn.<i>. */
 function readScorecard(formData: FormData, criteria: { text: string }[]) {
@@ -116,10 +120,12 @@ async function acceptInTx(tx: Tx, s: Loaded, reviewerId: string, feedback: strin
     },
   });
   await transition(tx, s, "ACCEPTED", reviewerId, feedback || null, { acceptedAt: now });
-  await tx.problem.update({
-    where: { id: s.problem.id },
+  // Conditional write: two acceptances at the same moment must not both win.
+  const resolved = await tx.problem.updateMany({
+    where: { id: s.problem.id, status: { in: ACCEPTING_STATUSES } },
     data: { status: "RESOLVED", resolvedSolutionId: s.id, resolvedAt: now, lastActivityAt: now },
   });
+  if (resolved.count !== 1) throw new Error("This problem is already finished. Reload and try again.");
 
   const others = await tx.solution.findMany({
     where: { problemId: s.problem.id, id: { not: s.id }, status: { in: PENDING_STATUSES } },
@@ -174,8 +180,8 @@ export async function reviewSolutionAction(_prev: FormState, formData: FormData)
   if (!["ACCEPT", "REQUEST_CHANGES", "REJECT"].includes(decision)) return { message: "Choose a decision." };
   const scorecard = readScorecard(formData, s.criteria);
   const feedback = str(formData, "feedback").trim();
-  const errors = validateReview(decision, scorecard.map((r) => r.result), feedback, s.criteria.length);
-  if (Object.keys(errors).length) return { fieldErrors: errors, message: Object.values(errors)[0] };
+  const errors = validateReview(decision, scorecard.map((r) => r.result), feedback, s.criteria.length, bool(formData, "acceptUnmet"));
+  if (Object.keys(errors).length) return { fieldErrors: errors, message: Object.values(errors)[0], values: typedValues(formData) };
 
   const notes = await db.$transaction(async (tx): Promise<NotifyInput[]> => {
     let current = s;
@@ -293,7 +299,16 @@ export async function respondAppealAction(_prev: FormState, formData: FormData):
   const outcome = str(formData, "outcome");
   const response = str(formData, "response").trim();
   if (response.length < REVIEW_LIMITS.appealResponse) return { fieldErrors: { response: "Explain your decision to the solver." } };
-  if (outcome === "accept" && !ACCEPTING_STATUSES.includes(s.problem.status)) return { message: "This problem is already finished." };
+  if (outcome === "accept") {
+    if (!ACCEPTING_STATUSES.includes(s.problem.status)) return { message: "This problem is already finished." };
+    // The rejected scorecard still stands, so reversing to "accepted" is held to the same rule.
+    const scored = await db.criterionAssessment.findMany({ where: { versionId: s.version.id, by: "CREATOR" }, select: { criterionIndex: true, result: true } });
+    const results = s.criteria.map((_, i) => scored.find((a) => a.criterionIndex === i)?.result ?? null);
+    const errors = unmetAcceptanceErrors(results, response, bool(formData, "acceptUnmet"));
+    if (Object.keys(errors).length) {
+      return { fieldErrors: { ...errors, response: errors.feedback ?? "" }, message: errors.acceptUnmet ?? errors.feedback, values: typedValues(formData) };
+    }
+  }
 
   const notes = await db.$transaction(async (tx): Promise<NotifyInput[]> => {
     const status = outcome === "accept" ? "REVERSED_TO_ACCEPTED" : outcome === "changes" ? "REVERSED_TO_CHANGES" : "UPHELD";
@@ -379,7 +394,7 @@ export async function publishSolutionAction(_prev: FormState, formData: FormData
   const user = await getCurrentUser();
   if (!user) return { message: "Sign in first." };
   const s = await db.solution.findFirst({
-    where: { id: str(formData, "solutionId"), solverId: user.id, status: { in: ["ACCEPTED", "NOT_SELECTED"] }, problem: { status: { in: ["RESOLVED", "CLOSED"] } } },
+    where: { id: str(formData, "solutionId"), solverId: user.id, status: { in: ["ACCEPTED", "NOT_SELECTED"] }, removedAt: null, problem: { status: { in: ["RESOLVED", "CLOSED"] } } },
     select: { id: true, problemId: true, isPublished: true, publishedAt: true },
   });
   if (!s) return { message: "This solution can't be published." };

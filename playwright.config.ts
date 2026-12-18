@@ -23,6 +23,8 @@ export default defineConfig({
   webServer: {
     command: `npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}/api/health`,
+    // Local test server only: there is no ClamAV daemon here.
+    env: { ALLOW_UNSCANNED_UPLOADS: "true" },
     reuseExistingServer: true,
     timeout: 60_000,
   },

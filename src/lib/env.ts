@@ -28,6 +28,8 @@ const serverEnvSchema = z.object({
   CRON_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(24, "CRON_SECRET must be at least 24 characters").optional()),
   /** Optional ClamAV daemon for malware scanning (Blueprint E.9), e.g. "localhost:3310". */
   CLAMAV_HOST: z.preprocess((v) => (v === "" ? undefined : v), z.string().optional()),
+  /** Production only: accept uploads without a malware scanner. Never set this on a public server. */
+  ALLOW_UNSCANNED_UPLOADS: z.string().optional().transform((v) => v === "true"),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

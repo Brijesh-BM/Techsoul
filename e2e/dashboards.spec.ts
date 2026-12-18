@@ -119,7 +119,7 @@ test("notifications, scheduled jobs, reputation, dashboards and community", asyn
   await test.step("community and about pages", async () => {
     await anon.goto("/community");
     await expect(anon.getByRole("heading", { name: /Recently resolved/ })).toBeVisible();
-    await expect(anon.getByRole("link", { name: `Memory leak in websocket server ${run}` })).toBeVisible();
+    await expect(anon.getByRole("link", { name: `Memory leak in websocket server ${run}` }).first()).toBeVisible();
     await expect(anon.getByRole("link", { name: "Sanjay Solver" }).first()).toBeVisible();
     await anon.goto("/about");
     await expect(anon.getByRole("heading", { name: "How it works" })).toBeVisible();

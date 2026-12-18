@@ -35,7 +35,7 @@ async function Editor({ params }: Pick<PageProps<"/solutions/[id]/edit">, "param
   }
   const { solution, version } = found;
   const licenses = await listLicenses();
-  const self = new Map(version.assessments.map((a) => [a.criterionIndex, a]));
+  const self = new Map(version.assessments.map((a) => [a.criterionText, a]));
   const changeRequest = solution.status === "CHANGES_REQUESTED" ? await latestChangeRequest(solution.id) : null;
 
   return (
@@ -70,10 +70,10 @@ async function Editor({ params }: Pick<PageProps<"/solutions/[id]/edit">, "param
           aiDisclosure: version.aiDisclosure,
           licenseId: version.licenseId,
           changeNote: version.changeNote,
-          selfCheck: solution.problem.criteria.map((c, i) => {
-            const a = self.get(i);
+          selfCheck: solution.problem.criteria.map((c) => {
+            const a = self.get(c.text);
             // A criterion edited since the self-check was saved must be checked again.
-            return a && a.criterionText === c.text ? { result: a.result, note: a.note } : { result: null, note: null };
+            return a ? { result: a.result, note: a.note } : { result: null, note: null };
           }),
         }}
       >

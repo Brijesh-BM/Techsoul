@@ -16,7 +16,7 @@ import { isHttpUrl } from "@/modules/problems/template-fields";
 import { consumeRateLimit, formatRetryAfter } from "@/modules/rate-limit/service";
 import { refreshProblemCounters, touchParticipant } from "@/modules/workspace/service";
 import { ACCEPTING_STATUSES, evaluateSolution, SOLUTION_LIMITS as L } from "./rules";
-import { getEditableVersion, refreshReviewState, refreshSolutionCount, transition, type EditableSolution } from "./service";
+import { getEditableVersion, lockSolution, refreshReviewState, refreshSolutionCount, transition, withEditableVersion, type EditableSolution } from "./service";
 
 const editUrl = (id: string) => `/solutions/${id}/edit`;
 
@@ -114,33 +114,47 @@ export async function saveSolutionAction(_prev: FormState, formData: FormData): 
   if (parsed.data.licenseId && !(await db.license.findUnique({ where: { id: parsed.data.licenseId }, select: { id: true } }))) {
     return { fieldErrors: { licenseId: "Choose one of the listed licenses." } };
   }
-  const selfCheck = readSelfCheck(formData, solution.problem.criteria);
+  const confirmed = bool(formData, "confirmTerms");
 
-  await db.$transaction(async (tx) => {
-    await tx.solutionVersion.update({ where: { id: version.id }, data: parsed.data });
-    await tx.criterionAssessment.deleteMany({ where: { versionId: version.id, by: "SOLVER" } });
+  // The daily limit is counted outside the lock, and only for a first submission that looks complete.
+  if (intent === "submit" && confirmed && solution.status === "DRAFT") {
+    const selfCheck = readSelfCheck(formData, solution.problem.criteria).map((s) => s.result);
+    if (submissionProblem({ solution, version }, parsed.data, selfCheck) === null) {
+      const limit = await consumeRateLimit(`solution-submit:${user.id}`, solutionsPerDay(user.trustLevel), 24 * 3600);
+      if (!limit.ok) return { message: `You've reached today's limit for new solutions. Try again ${formatRetryAfter(limit.retryAfterSeconds)}.` };
+    }
+  }
+
+  const outcome = await withEditableVersion(solution.id, user.id, async (tx, current) => {
+    const selfCheck = readSelfCheck(formData, current.solution.problem.criteria);
+    await tx.solutionVersion.update({ where: { id: current.version.id }, data: parsed.data });
+    await tx.criterionAssessment.deleteMany({ where: { versionId: current.version.id, by: "SOLVER" } });
     await tx.criterionAssessment.createMany({
       data: selfCheck
         .filter((s) => s.result)
-        .map((s) => ({ versionId: version.id, by: "SOLVER" as const, criterionIndex: s.index, criterionText: s.text, result: s.result!, note: s.note })),
+        .map((s) => ({ versionId: current.version.id, by: "SOLVER" as const, criterionIndex: s.index, criterionText: s.text, result: s.result!, note: s.note })),
     });
-    await touchParticipant(tx, solution.problemId, user.id); // a draft save keeps the attempt active (D.4)
+    await touchParticipant(tx, current.solution.problemId, user.id); // a draft save keeps the attempt active (D.4)
+    if (intent !== "submit") return { submitted: null };
+
+    const refused = submissionProblem(current, parsed.data, selfCheck.map((s) => s.result));
+    if (refused) return { refused };
+    if (!confirmed) return { refused: { fieldErrors: { confirmTerms: "Confirm the license and submission terms." } } };
+    await freeze(tx, current, user.id, parsed.data.changeNote);
+    return { submitted: current };
   });
 
-  if (intent !== "submit") {
+  if (!outcome) return { message: "This solution can't be edited right now." };
+  if ("refused" in outcome) return outcome.refused!;
+  if (!outcome.submitted) {
     if (intent !== "autosave") refresh(solution.id, solution.problemId);
     return { ok: true, message: intent === "autosave" ? undefined : "Draft saved." };
   }
-  return submit(found, user, parsed.data, selfCheck.map((s) => s.result), bool(formData, "confirmTerms"));
+  return announce(outcome.submitted, parsed.data);
 }
 
-async function submit(
-  { solution, version }: EditableSolution,
-  user: { id: string; trustLevel: number },
-  data: z.infer<typeof draftSchema>,
-  selfCheck: (CriterionResult | null)[],
-  confirmed: boolean,
-): Promise<FormState> {
+/** Why this draft can't be submitted, or null when it can. */
+function submissionProblem({ solution, version }: EditableSolution, data: z.infer<typeof draftSchema>, selfCheck: (CriterionResult | null)[]): FormState | null {
   const problem = solution.problem;
   if (!ACCEPTING_STATUSES.includes(problem.status)) return { message: "This problem no longer accepts solutions." };
   if (deadlinePassed(problem.deadlineAt)) return { message: "The deadline for this problem has passed." };
@@ -148,36 +162,37 @@ async function submit(
     { ...data, versionNumber: version.number, artifacts: version.artifacts, selfCheck },
     { helpLevel: problem.helpLevel, criteriaCount: problem.criteria.length },
   );
-  if (!report.canSubmit) return { message: "Some required items are missing — see the checklist." };
-  if (!confirmed) return { fieldErrors: { confirmTerms: "Confirm the license and submission terms." } };
+  return report.canSubmit ? null : { message: "Some required items are missing — see the checklist." };
+}
 
+/** Freezes the version and moves the solution and problem forward. Runs under the solution lock. */
+async function freeze(tx: Prisma.TransactionClient, { solution, version }: EditableSolution, userId: string, changeNote: string | null) {
+  const problem = solution.problem;
   const first = solution.status === "DRAFT";
-  if (first) {
-    const limit = await consumeRateLimit(`solution-submit:${user.id}`, solutionsPerDay(user.trustLevel), 24 * 3600);
-    if (!limit.ok) return { message: `You've reached today's limit for new solutions. Try again ${formatRetryAfter(limit.retryAfterSeconds)}.` };
-  }
-
   const now = new Date();
-  await db.$transaction(async (tx) => {
-    await tx.solutionVersion.update({
-      where: { id: version.id },
-      data: { submittedAt: now, problemRevision: problem.currentRevision, termsVersion: TERMS_VERSION },
-    });
-    await transition(tx, solution, first ? "SUBMITTED" : "REVISED", user.id, first ? null : data.changeNote, {
-      submittedVersion: version.number,
-      lastSubmittedAt: now,
-      ...(first ? { firstSubmittedAt: now } : {}),
-    });
-    // E.1: a submission puts an open or in-progress problem under review.
-    await tx.problem.updateMany({ where: { id: problem.id, status: { in: ["OPEN", "IN_PROGRESS"] } }, data: { status: "UNDER_REVIEW" } });
-    await tx.problemActivity.create({
-      data: { problemId: problem.id, actorId: user.id, type: first ? "SOLUTION_SUBMITTED" : "SOLUTION_REVISED", data: { solutionId: solution.id, version: version.number } },
-    });
-    await touchParticipant(tx, problem.id, user.id);
-    await refreshSolutionCount(tx, problem.id);
-    await tx.problem.update({ where: { id: problem.id }, data: { lastActivityAt: now } });
+  await tx.solutionVersion.update({
+    where: { id: version.id },
+    data: { submittedAt: now, problemRevision: problem.currentRevision, termsVersion: TERMS_VERSION },
   });
+  await transition(tx, solution, first ? "SUBMITTED" : "REVISED", userId, first ? null : changeNote, {
+    submittedVersion: version.number,
+    lastSubmittedAt: now,
+    ...(first ? { firstSubmittedAt: now } : {}),
+  });
+  // E.1: a submission puts an open or in-progress problem under review.
+  await tx.problem.updateMany({ where: { id: problem.id, status: { in: ["OPEN", "IN_PROGRESS"] } }, data: { status: "UNDER_REVIEW" } });
+  await tx.problemActivity.create({
+    data: { problemId: problem.id, actorId: userId, type: first ? "SOLUTION_SUBMITTED" : "SOLUTION_REVISED", data: { solutionId: solution.id, version: version.number } },
+  });
+  await touchParticipant(tx, problem.id, userId);
+  await refreshSolutionCount(tx, problem.id);
+  await tx.problem.update({ where: { id: problem.id }, data: { lastActivityAt: now } });
+}
 
+/** After the submission is committed: tell the creator and open the solution. */
+function announce({ solution, version }: EditableSolution, data: z.infer<typeof draftSchema>): never {
+  const problem = solution.problem;
+  const first = solution.status === "DRAFT";
   after(() =>
     notify({
       userId: problem.creatorId,
@@ -228,7 +243,12 @@ export async function addArtifactAction(_prev: FormState, formData: FormData): P
   const limit = await consumeRateLimit(`artifact:${user.id}`, 120, 3600);
   if (!limit.ok) return { message: `Too many changes. Try again ${formatRetryAfter(limit.retryAfterSeconds)}.`, values };
 
-  await db.solutionArtifact.create({ data: { ...data, order: found.version.artifacts.length } });
+  const added = await withEditableVersion(found.solution.id, user.id, async (tx, { version }) => {
+    if (version.id !== data.versionId || version.artifacts.length >= L.artifacts.max) return false;
+    await tx.solutionArtifact.create({ data: { ...data, order: version.artifacts.length } });
+    return true;
+  });
+  if (!added) return { message: "This solution changed meanwhile. Reload and try again.", values };
   refresh(found.solution.id, found.solution.problemId);
   return { ok: true, message: source === "LINK" ? "Link added." : "Code added." };
 }
@@ -236,16 +256,19 @@ export async function addArtifactAction(_prev: FormState, formData: FormData): P
 export async function removeArtifactAction(formData: FormData): Promise<void> {
   const user = await getCurrentUser();
   if (!user) return;
-  const found = await getEditableVersion(str(formData, "solutionId"), user.id);
-  const artifact = found?.version.artifacts.find((a) => a.id === str(formData, "artifactId"));
-  if (!found || !artifact) return;
-  await db.solutionArtifact.delete({ where: { id: artifact.id } });
-  // Files are shared with earlier versions after "Create revision"; delete only unused ones.
-  if (artifact.fileId && (await db.solutionArtifact.count({ where: { fileId: artifact.fileId } })) === 0) {
-    const file = await db.fileObject.delete({ where: { id: artifact.fileId }, select: { key: true } });
-    await deleteObject(file.key).catch(() => {});
-  }
-  refresh(found.solution.id, found.solution.problemId);
+  const artifactId = str(formData, "artifactId");
+  const removed = await withEditableVersion(str(formData, "solutionId"), user.id, async (tx, found) => {
+    const artifact = found.version.artifacts.find((a) => a.id === artifactId);
+    if (!artifact) return null;
+    await tx.solutionArtifact.delete({ where: { id: artifact.id } });
+    // Files are shared with earlier versions after "Create revision"; delete only unused ones.
+    if (!artifact.fileId || (await tx.solutionArtifact.count({ where: { fileId: artifact.fileId } })) > 0) return { found, key: null };
+    const file = await tx.fileObject.delete({ where: { id: artifact.fileId }, select: { key: true } });
+    return { found, key: file.key };
+  });
+  if (!removed) return;
+  if (removed.key) await deleteObject(removed.key).catch(() => {});
+  refresh(removed.found.solution.id, removed.found.solution.problemId);
 }
 
 // ── Withdraw / discard / revise ────────────────────────────────
@@ -260,9 +283,21 @@ export async function withdrawSolutionAction(formData: FormData): Promise<void> 
   if (!solution) redirect("/my-solutions");
 
   if (!solution.firstSubmittedAt) {
-    const fileIds = solution.versions.flatMap((v) => v.artifacts.flatMap((a) => (a.fileId ? [a.fileId] : [])));
-    const files = await db.fileObject.findMany({ where: { id: { in: fileIds } }, select: { key: true } });
-    await db.$transaction([db.solution.delete({ where: { id: solution.id } }), db.fileObject.deleteMany({ where: { id: { in: fileIds } } })]);
+    // Re-checked under the lock: a submission in another tab must not be deleted.
+    const files = await db.$transaction(async (tx) => {
+      await lockSolution(tx, solution.id);
+      const draft = await tx.solution.findFirst({
+        where: { id: solution.id, firstSubmittedAt: null },
+        select: { versions: { select: { artifacts: { select: { fileId: true } } } } },
+      });
+      if (!draft) return null;
+      const fileIds = draft.versions.flatMap((v) => v.artifacts.flatMap((a) => (a.fileId ? [a.fileId] : [])));
+      const objects = await tx.fileObject.findMany({ where: { id: { in: fileIds } }, select: { key: true } });
+      await tx.solution.delete({ where: { id: solution.id } });
+      await tx.fileObject.deleteMany({ where: { id: { in: fileIds } } });
+      return objects;
+    });
+    if (!files) redirect(`/solutions/${solution.id}`);
     await Promise.allSettled(files.map((f) => deleteObject(f.key)));
     revalidatePath(`/problems/${solution.problemId}`);
     redirect(`/problems/${solution.problemId}?tab=solutions`);
@@ -291,6 +326,9 @@ export async function createRevisionAction(formData: FormData): Promise<void> {
   if (!ACCEPTING_STATUSES.includes(solution.problem.status)) redirect(`/solutions/${solution.id}`);
 
   await db.$transaction(async (tx) => {
+    await lockSolution(tx, solution.id);
+    // A second click or tab may have created the revision while we waited for the lock.
+    if (await tx.solutionVersion.count({ where: { solutionId: solution.id, number: latest.number + 1 } })) return;
     const next = await tx.solutionVersion.create({
       data: {
         solutionId: solution.id,

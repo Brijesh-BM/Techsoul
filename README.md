@@ -50,6 +50,7 @@ Useful URLs in development:
 |---|---|
 | `npm run dev` / `build` / `start` | Develop, build and run |
 | `npm run check` | Lint + typecheck + unit tests (run before every commit) |
+| `npm run test:integration` | Real server actions against a local test database (`techsoul_test`, created automatically; needs `services:up`) |
 | `npm run test:e2e` | Browser tests in Microsoft Edge against a production build (run `npm run build` and `services:up` first) |
 | `npm run storage:init` | Create the storage bucket and check it works |
 | `npm run user:role -- <email> <USER\|MODERATOR\|ADMIN>` | Grant a staff role from the command line (audited). Make the first admin this way; after that use `/admin/users`. |

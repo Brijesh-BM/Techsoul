@@ -739,3 +739,18 @@ The public site (landing, How it works, terms, privacy) and the auth group (logi
 - **New users:** "Picked for your skills" on Home is now a three-step setup card linking to the profile editor.
 - **Contrast:** `--color-muted` is now #5f5f5f and `--color-subtle` is now #737373, so small labels pass WCAG AA on white. The old subtle grey was about 2.5:1.
 - **Tests:** a new `e2e/public-pages.spec.ts` covers the landing comparison, FAQ, For teams → Contact with the topic preselected, the contact form's validation and success, and the link-preview image.
+
+## TechSoul 2.0 — Stage 1: stabilise the foundation
+
+The owner approved a new direction (proof-of-skill: verified engineering work), starting with Software Engineering and AI/ML. Stage 1 fixes the integrity problems found in an external code review.
+
+- **Acceptance:** accepting with any criterion not fully met now needs an explicit tick and a written reason of 30+ characters. Appeal reversals follow the same rule. Two simultaneous acceptances cannot both win.
+- **Submissions:** every change to a draft goes through `withEditableVersion` (`modules/solutions/service.ts`), which locks the solution row, so a submitted version can't change.
+- **Moderation:** removed solutions no longer appear in portfolios, counts, the accepted banner or the comparison, and can't be reviewed or published.
+- **Visibility:** `modules/problems/access.ts` (`canViewProblem`) is used by problem pages, downloads and published solutions; private problems are also left out of search suggestions, bookmarks and portfolios.
+- **Criteria:** scores are matched by criterion text, not position (comparison, revision editor, "what changed").
+- **Uploads:** a production build without `CLAMAV_HOST` refuses uploads unless `ALLOW_UNSCANNED_UPLOADS=true` (local testing only).
+- **Starter problems** no longer claim a resource they don't have.
+- **Checks:** `npm run test:integration` and a GitHub Actions workflow (`.github/workflows/ci.yml`).
+
+Still open (not part of stage 1): reputation points already awarded are not reversed when a solution is removed; resource changes are not in requirement snapshots; notifications have no retry; scheduled jobs are unbounded.

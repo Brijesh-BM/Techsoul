@@ -9,6 +9,7 @@ export const REVIEW_LIMITS = {
   feedbackMax: 5000,
   appealReason: 30,
   appealResponse: 10,
+  overrideReason: 30,
   honorableNote: 300,
   closeNote: 1000,
 } as const;
@@ -30,7 +31,8 @@ export const CLOSE_REASONS: Record<CloseReason, string> = {
 };
 
 /**
- * D.6 decision requirements. Accept: complete scorecard. Request changes: written feedback.
+ * D.6 decision requirements. Accept: complete scorecard; if any criterion isn't fully met, the
+ * creator must confirm that and justify it. Request changes: written feedback.
  * Reject: 30+ characters of feedback and at least one criterion marked "Not met" (C11).
  * Returns field errors (empty = valid).
  */
@@ -39,18 +41,31 @@ export function validateReview(
   scorecard: (CriterionResult | null)[],
   feedback: string,
   criteriaCount: number,
+  acceptUnmet = false,
 ): Record<string, string> {
   const errors: Record<string, string> = {};
   const complete = scorecard.length === criteriaCount && scorecard.every(Boolean);
   const text = feedback.trim();
   if (text.length > REVIEW_LIMITS.feedbackMax) errors.feedback = "Feedback is too long.";
   if (decision === "ACCEPT" && !complete) errors.scorecard = "Assess every criterion before accepting.";
+  if (decision === "ACCEPT" && complete) Object.assign(errors, unmetAcceptanceErrors(scorecard, text, acceptUnmet));
   if (decision === "REQUEST_CHANGES" && text.length < REVIEW_LIMITS.changesFeedback) {
     errors.feedback = "Explain what should change.";
   }
   if (decision === "REJECT") {
     if (text.length < REVIEW_LIMITS.rejectFeedback) errors.feedback = `Rejections need at least ${REVIEW_LIMITS.rejectFeedback} characters of feedback.`;
     if (!scorecard.includes("NOT_MET")) errors.scorecard = "Mark at least one criterion as “Not met” to reject.";
+  }
+  return errors;
+}
+
+/** Accepting work that misses a criterion is allowed only on purpose, with a recorded reason. */
+export function unmetAcceptanceErrors(scorecard: (CriterionResult | null)[], reason: string, confirmed: boolean): Record<string, string> {
+  if (scorecard.length > 0 && scorecard.every((r) => r === "MET")) return {};
+  const errors: Record<string, string> = {};
+  if (!confirmed) errors.acceptUnmet = "Not every criterion is met. Tick the box to accept anyway, or request changes.";
+  if (reason.trim().length < REVIEW_LIMITS.overrideReason) {
+    errors.feedback = `Explain why you accept it anyway (at least ${REVIEW_LIMITS.overrideReason} characters).`;
   }
   return errors;
 }

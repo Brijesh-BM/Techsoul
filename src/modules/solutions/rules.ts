@@ -58,6 +58,15 @@ export const SOLUTION_STATUS_LABELS: Record<SolutionStatus, string> = {
 };
 
 /** Problem statuses that accept new submissions and revisions (E.1 "active"). */
+/**
+ * Rows for the compare view: the current criteria, then any wording a compared version was
+ * scored against that has since changed. Scores are matched by text, never by position.
+ */
+export function comparisonCriteria(current: string[], scored: string[]): { text: string; current: boolean }[] {
+  const earlier = [...new Set(scored)].filter((text) => !current.includes(text));
+  return [...current.map((text) => ({ text, current: true })), ...earlier.map((text) => ({ text, current: false }))];
+}
+
 export const ACCEPTING_STATUSES: ProblemStatus[] = ["OPEN", "IN_PROGRESS", "UNDER_REVIEW", "STALE"];
 
 /** Solutions waiting for or in review: they become NOT_SELECTED when the problem ends (E.2). */

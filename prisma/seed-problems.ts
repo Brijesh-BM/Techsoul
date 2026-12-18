@@ -100,7 +100,7 @@ async function main() {
           title: p.title, summary: p.summary, description: p.description, currentBehavior: p.current, expectedBehavior: p.expected,
           attempted: p.attempted, constraints: p.constraints ?? null, difficulty: p.difficulty, estimatedEffort: p.effort,
           templateData: p.template, authorizationStatement: null, authorizationConfirmedAt: null, expectedOutcome: p.outcome,
-          helpLevel: p.help, deadlineAt: null, criteria: p.criteria, technologyCount: techIds.length, resourceCount: 1,
+          helpLevel: p.help, deadlineAt: null, criteria: p.criteria, technologyCount: techIds.length, resourceCount: 0, // starter problems ship without files or links, so don't claim any
         },
         { templateFields: parseTemplateFields(template.fields), needsAuthorization: false, trustLevel: 3 },
       );

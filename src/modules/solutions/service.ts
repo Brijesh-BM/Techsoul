@@ -4,6 +4,7 @@ import type { SolutionStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { recordAudit } from "@/modules/audit/service";
 import type { CurrentUser } from "@/modules/auth/dal";
+import { canViewProblem } from "@/modules/problems/access";
 import { canTransition, SUBMITTED_STATUSES } from "./rules";
 
 type Tx = Prisma.TransactionClient;
@@ -17,6 +18,7 @@ export const solutionDetailInclude = {
       title: true,
       status: true,
       creatorId: true,
+      visibility: true,
       helpLevel: true,
       currentRevision: true,
       deadlineAt: true,
@@ -59,7 +61,8 @@ export async function getSolutionForViewer(id: string, viewer: CurrentUser | nul
   const neverSubmitted = solution.status === "DRAFT" || (solution.status === "WITHDRAWN" && !solution.firstSubmittedAt);
   const removed = Boolean(solution.removedAt);
   // Removed by moderation: only the solver (with a notice) and staff can still open it.
-  const visible = isSolver || (!neverSubmitted && (isStaff(viewer) || (!removed && (isCreator || solution.isPublished))));
+  const published = solution.isPublished && canViewProblem(solution.problem, viewer);
+  const visible = isSolver || (!neverSubmitted && (isStaff(viewer) || (!removed && (isCreator || published))));
   if (!visible) return null;
   // Others never see an unsubmitted draft version.
   const versions = isSolver ? solution.versions : solution.versions.filter((v) => v.submittedAt);
@@ -94,15 +97,15 @@ export async function refreshSolutionCount(tx: Tx, problemId: string) {
 }
 
 /** Bytes stored by a version's uploaded artifacts (E.9: 100 MB per version). */
-export async function versionBytes(versionId: string): Promise<number> {
-  const r = await db.fileObject.aggregate({ where: { solutionArtifacts: { some: { versionId } } }, _sum: { size: true } });
+export async function versionBytes(versionId: string, client: Tx = db): Promise<number> {
+  const r = await client.fileObject.aggregate({ where: { solutionArtifacts: { some: { versionId } } }, _sum: { size: true } });
   return r._sum.size ?? 0;
 }
 
 /** The solver's editable (unsubmitted) current version, with the solution, or null. */
-export async function getEditableVersion(solutionId: string, solverId: string) {
+export async function getEditableVersion(solutionId: string, solverId: string, client: Tx = db) {
   if (!solutionId || solutionId.length > 40) return null;
-  const solution = await db.solution.findFirst({
+  const solution = await client.solution.findFirst({
     where: { id: solutionId, solverId },
     include: {
       problem: { select: { id: true, status: true, creatorId: true, helpLevel: true, currentRevision: true, deadlineAt: true, title: true, criteria: { orderBy: { order: "asc" }, select: { text: true } } } },
@@ -147,15 +150,34 @@ export async function refreshReviewState(tx: Tx, problemId: string) {
   }
 }
 
+/** Serialises changes to one solution until the transaction ends. */
+export async function lockSolution(tx: Tx, solutionId: string) {
+  await tx.$queryRaw`SELECT id FROM solutions WHERE id = ${solutionId} FOR UPDATE`;
+}
+
+/**
+ * The only way to change a draft. Locks the solution, then re-reads it, so saving, uploading,
+ * removing and submitting can't interleave and a submitted version never changes again.
+ * Returns null when there is no editable version (any more).
+ */
+export async function withEditableVersion<T>(solutionId: string, solverId: string, change: (tx: Tx, found: EditableSolution) => Promise<T>): Promise<T | null> {
+  return db.$transaction(async (tx) => {
+    await lockSolution(tx, solutionId);
+    const found = await getEditableVersion(solutionId, solverId, tx);
+    return found ? change(tx, found) : null;
+  });
+}
+
 /** Record an uploaded file as an artifact of a draft version (the bytes are already stored). */
 export async function createFileArtifact(
+  tx: Tx,
   versionId: string,
   order: number,
   ownerId: string,
   meta: { family: Prisma.SolutionArtifactCreateInput["family"]; label: string; isEvidence: boolean },
   stored: { key: string; originalName: string; extension: string; mimeType: string; size: number; sha256: string },
 ) {
-  return db.solutionArtifact.create({
+  return tx.solutionArtifact.create({
     data: {
       version: { connect: { id: versionId } },
       family: meta.family,

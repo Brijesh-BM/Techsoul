@@ -21,7 +21,7 @@ export async function setBookmarkAction(problemId: string, save: boolean): Promi
   if (!limit.ok) return { ok: false, bookmarked: !save, error: "Too many changes. Try again later." };
 
   if (save) {
-    const problem = await db.problem.findFirst({ where: { id: problemId, status: { in: PUBLIC_STATUSES } }, select: { id: true } });
+    const problem = await db.problem.findFirst({ where: { id: problemId, status: { in: PUBLIC_STATUSES }, visibility: "PUBLIC" }, select: { id: true } });
     if (!problem) return { ok: false, bookmarked: false, error: "This problem can't be saved." };
     await db.bookmark.upsert({
       where: { userId_problemId: { userId: user.id, problemId } },

@@ -16,7 +16,8 @@ export async function getReputationProfile(userId: string) {
   const [points, accepted, attempts, pinned, reviews] = await Promise.all([
     reputationOf(userId),
     db.solution.findMany({
-      where: { solverId: userId, status: "ACCEPTED" },
+      // Removed by moderation or on a private problem: not shown as a public achievement.
+      where: { solverId: userId, status: "ACCEPTED", removedAt: null, problem: { visibility: "PUBLIC" } },
       orderBy: { acceptedAt: "desc" },
       select: {
         id: true,

@@ -41,6 +41,7 @@ export async function receiveUpload(request: NextRequest): Promise<{ error: stri
   const check = checkUpload(name, bytes);
   if (!check.ok) return { error: check.error, status: 400 };
   const scan = await scanForMalware(bytes);
+  if (scan === "UNAVAILABLE") return { error: "Uploads are unavailable because no malware scanner is configured. Share the file as a link.", status: 503 };
   if (scan === "FLAGGED") return { error: "This file was flagged by the malware scanner and can't be uploaded.", status: 400 };
   return { form, name, bytes, extension: check.extension, mimeType: check.mimeType, group: check.group, mayExecuteCode: check.mayExecuteCode };
 }

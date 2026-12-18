@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkUpload, cleanFileName, fileExtension } from "./validation";
+import { checkUpload, cleanFileName, fileExtension , unscannedResult } from "./validation";
 
 const text = (s: string) => new TextEncoder().encode(s);
 const bytes = (...b: number[]) => Uint8Array.from(b);
@@ -69,5 +69,13 @@ describe("cleanFileName", () => {
     expect(cleanFileName("../../etc/passwd")).toBe("passwd");
     expect(cleanFileName('C:\\x\\bad<name>|"?.log')).toBe("badname.log");
     expect(cleanFileName("")).toBe("file");
+  });
+});
+
+describe("uploads without a malware scanner", () => {
+  it("are refused in production unless explicitly allowed", () => {
+    expect(unscannedResult("production", false)).toBe("UNAVAILABLE");
+    expect(unscannedResult("production", true)).toBe("CLEAN");
+    expect(unscannedResult("development", false)).toBe("CLEAN");
   });
 });

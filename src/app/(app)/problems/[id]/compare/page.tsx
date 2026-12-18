@@ -11,7 +11,7 @@ import { SolutionStatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/cn";
 import { getComparison } from "@/modules/solutions/queries";
 import { requireUser } from "@/modules/auth/dal";
-import { AI_DISCLOSURE, FAMILY_LABELS, RESULT_LABELS } from "@/modules/solutions/rules";
+import { AI_DISCLOSURE, comparisonCriteria, FAMILY_LABELS, RESULT_LABELS } from "@/modules/solutions/rules";
 
 export const metadata: Metadata = { title: "Compare solutions", robots: { index: false } };
 
@@ -37,6 +37,10 @@ async function Compare({ params, searchParams }: PageProps<"/problems/[id]/compa
 
   const requested = (Array.isArray(query.ids) ? query.ids : query.ids ? [query.ids] : []).filter((x) => all.some((s) => s.id === x));
   const chosen = (requested.length ? all.filter((s) => requested.includes(s.id)) : all).slice(0, 3);
+  const rows = comparisonCriteria(
+    problem.criteria.map((c) => c.text),
+    chosen.flatMap((s) => s.versions[0]?.assessments.map((a) => a.criterionText) ?? []),
+  );
 
   return (
     <>
@@ -68,12 +72,16 @@ async function Compare({ params, searchParams }: PageProps<"/problems/[id]/compa
             </tr>
           </thead>
           <tbody>
-            {problem.criteria.map((c, i) => (
-              <tr key={i}>
-                <th scope="row" className="border-b border-border p-3 align-top text-[13px] font-normal">{i + 1}. {c.text}</th>
+            {rows.map((c, i) => (
+              <tr key={c.text}>
+                <th scope="row" className="border-b border-border p-3 align-top text-[13px] font-normal">
+                  {i + 1}. {c.text}
+                  {!c.current && <div className="mt-1 text-xs text-muted">Earlier wording — no longer a current criterion.</div>}
+                </th>
                 {chosen.map((s) => {
-                  const self = s.versions[0]?.assessments.find((a) => a.by === "SOLVER" && a.criterionIndex === i);
-                  const mine = s.versions[0]?.assessments.find((a) => a.by === "CREATOR" && a.criterionIndex === i);
+                  const self = s.versions[0]?.assessments.find((a) => a.by === "SOLVER" && a.criterionText === c.text);
+                  const mine = s.versions[0]?.assessments.find((a) => a.by === "CREATOR" && a.criterionText === c.text);
+                  if (!self && !mine) return <td key={s.id} className="border-b border-border p-3 align-top text-[13px] text-muted">Not part of this version</td>;
                   return (
                     <td key={s.id} className="border-b border-border p-3 align-top text-[13px]">
                       <div>Self-check: <span className={cn("font-medium", self && tone[self.result])}>{self ? RESULT_LABELS[self.result] : "—"}</span></div>

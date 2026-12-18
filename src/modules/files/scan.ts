@@ -1,18 +1,21 @@
 import "server-only";
 import { Socket } from "node:net";
 import { env } from "@/lib/env";
+import { unscannedResult, type ScanResult } from "./validation";
 
 const CHUNK = 64 * 1024;
 const TIMEOUT_MS = 30_000;
+
 
 /**
  * Malware scanning (Blueprint E.9, C7). Validation (allowlist + content check) always runs first.
  * With CLAMAV_HOST set ("host:port"), every upload is streamed to the ClamAV daemon using its
  * INSTREAM protocol; a positive result refuses the upload. If the scanner is configured but
- * unreachable, uploads fail closed. Without CLAMAV_HOST, validated files are treated as clean.
+ * unreachable, uploads fail closed. Without CLAMAV_HOST, production refuses uploads unless
+ * ALLOW_UNSCANNED_UPLOADS=true says so on purpose; development accepts validated files.
  */
-export async function scanForMalware(bytes: Uint8Array): Promise<"CLEAN" | "FLAGGED"> {
-  if (!env.CLAMAV_HOST) return "CLEAN";
+export async function scanForMalware(bytes: Uint8Array): Promise<ScanResult> {
+  if (!env.CLAMAV_HOST) return unscannedResult(env.NODE_ENV, env.ALLOW_UNSCANNED_UPLOADS);
   const [host, portText] = env.CLAMAV_HOST.split(":");
   const reply = await clamdInstream(host, Number(portText) || 3310, bytes);
   if (/\bOK\b/.test(reply) && !/FOUND/.test(reply)) return "CLEAN";

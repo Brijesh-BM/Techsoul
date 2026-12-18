@@ -69,7 +69,7 @@ export async function listMySolutions(userId: string) {
 export async function getAcceptedSolution(problemId: string, solutionId: string | null) {
   if (!solutionId) return null;
   return db.solution.findFirst({
-    where: { id: solutionId, problemId, status: "ACCEPTED" },
+    where: { id: solutionId, problemId, status: "ACCEPTED", removedAt: null },
     select: {
       id: true,
       acceptedAt: true,
@@ -107,7 +107,7 @@ export async function getComparison(problemId: string, creatorId: string) {
   });
   if (!problem) return null;
   const solutions = await db.solution.findMany({
-    where: { problemId, firstSubmittedAt: { not: null } },
+    where: { problemId, firstSubmittedAt: { not: null }, removedAt: null },
     orderBy: { firstSubmittedAt: "asc" },
     select: {
       id: true,

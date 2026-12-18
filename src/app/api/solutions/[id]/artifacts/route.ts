@@ -6,7 +6,7 @@ import { deleteObject } from "@/modules/files/storage";
 import { receiveUpload, storeUpload } from "@/modules/files/upload";
 import { consumeRateLimit, formatRetryAfter } from "@/modules/rate-limit/service";
 import { SOLUTION_LIMITS } from "@/modules/solutions/rules";
-import { createFileArtifact, getEditableVersion, versionBytes } from "@/modules/solutions/service";
+import { createFileArtifact, getEditableVersion, versionBytes, withEditableVersion } from "@/modules/solutions/service";
 
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
 const meta = z.object({
@@ -36,20 +36,29 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/solutio
     isEvidence: upload.form.get("isEvidence") === "on",
   });
   if (!parsed.success) return fail("Choose the artifact type.");
-  if ((await versionBytes(found.version.id)) + upload.bytes.length > SOLUTION_LIMITS.versionBytes) {
-    return fail("This version's files would exceed 100 MB. Share large artifacts as links.");
-  }
-
   const stored = await storeUpload("solution-artifacts", upload);
   try {
-    const artifact = await createFileArtifact(
-      found.version.id,
-      found.version.artifacts.length,
-      user.id,
-      { family: parsed.data.family, label: parsed.data.label || upload.name, isEvidence: parsed.data.isEvidence },
-      stored,
-    );
-    return Response.json({ id: artifact.id, mayExecuteCode: upload.mayExecuteCode }, { status: 201 });
+    // The limits are checked under the lock, so parallel uploads can't slip past them.
+    const result = await withEditableVersion(id, user.id, async (tx, { version }): Promise<{ id: string } | { error: string; status: number }> => {
+      if (version.artifacts.length >= SOLUTION_LIMITS.artifacts.max) return { error: `A version can have at most ${SOLUTION_LIMITS.artifacts.max} artifacts.`, status: 400 };
+      if ((await versionBytes(version.id, tx)) + upload.bytes.length > SOLUTION_LIMITS.versionBytes) {
+        return { error: "This version's files would exceed 100 MB. Share large artifacts as links.", status: 400 };
+      }
+      const artifact = await createFileArtifact(
+        tx,
+        version.id,
+        version.artifacts.length,
+        user.id,
+        { family: parsed.data.family, label: parsed.data.label || upload.name, isEvidence: parsed.data.isEvidence },
+        stored,
+      );
+      return { id: artifact.id };
+    });
+    if (!result || "error" in result) {
+      await deleteObject(stored.key).catch(() => {});
+      return result ? fail(result.error, result.status) : fail("This solution can't be edited right now.", 409);
+    }
+    return Response.json({ id: result.id, mayExecuteCode: upload.mayExecuteCode }, { status: 201 });
   } catch (error) {
     await deleteObject(stored.key).catch(() => {});
     throw error;

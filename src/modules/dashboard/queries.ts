@@ -108,7 +108,7 @@ export async function communityOverview() {
         resolvedAt: true,
         domain: { select: { name: true } },
         solutions: {
-          where: { status: "ACCEPTED" },
+          where: { status: "ACCEPTED", removedAt: null },
           take: 1,
           select: { solver: { select: { username: true, profile: { select: { displayName: true } } } } },
         },

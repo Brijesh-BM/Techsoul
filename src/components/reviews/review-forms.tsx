@@ -4,7 +4,7 @@ import { Award, Check, Globe, RotateCcw, X } from "lucide-react";
 import { useActionState } from "react";
 import { FormMessage, initialFormState } from "@/components/forms/form-message";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import type { CriterionResult } from "@/generated/prisma/enums";
 import { cn } from "@/lib/cn";
 import {
@@ -26,13 +26,15 @@ type Row = { text: string; selfResult: CriterionResult | null; selfNote: string 
 export function ReviewPanel({ solutionId, rows }: { solutionId: string; rows: Row[] }) {
   const [state, action, pending] = useActionState(reviewSolutionAction, initialFormState);
   const e = state.fieldErrors ?? {};
+  const typed = state.values ?? {};
   return (
     <section aria-labelledby="review-title" className="flex flex-col gap-4 rounded-lg border border-border-strong p-4 sm:p-5">
       <div>
         <h2 id="review-title" className="text-base font-semibold">Your review</h2>
         <p className="text-[13px] text-muted">
-          Assess each acceptance criterion, then decide. Accepting needs every criterion assessed; rejecting needs at least one
-          “Not met” and {REVIEW_LIMITS.rejectFeedback}+ characters of feedback. The solver can appeal a rejection once.
+          Assess each acceptance criterion, then decide. Accepting needs every criterion assessed, and a written reason if any is
+          not fully met; rejecting needs at least one “Not met” and {REVIEW_LIMITS.rejectFeedback}+ characters of feedback. The
+          solver can appeal a rejection once.
         </p>
       </div>
       <form action={action} className="flex flex-col gap-4">
@@ -49,19 +51,20 @@ export function ReviewPanel({ solutionId, rows }: { solutionId: string; rows: Ro
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`Your assessment of criterion ${i + 1}`}>
                 {(Object.keys(RESULT_LABELS) as CriterionResult[]).map((v) => (
                   <label key={v} className="cursor-pointer rounded-sm border border-border px-2.5 py-1 text-[13px] has-[:checked]:border-foreground has-[:checked]:bg-surface has-[:checked]:font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground/10">
-                    <input type="radio" name={`sc.${i}`} value={v} defaultChecked={r.result === v} className="sr-only" />
+                    <input type="radio" name={`sc.${i}`} value={v} defaultChecked={(typed[`sc.${i}`] ?? r.result) === v} className="sr-only" />
                     {RESULT_LABELS[v]}
                   </label>
                 ))}
               </div>
-              <Input name={`scn.${i}`} aria-label={`Comment on criterion ${i + 1}`} placeholder="Optional comment" defaultValue={r.note ?? ""} maxLength={500} />
+              <Input name={`scn.${i}`} aria-label={`Comment on criterion ${i + 1}`} placeholder="Optional comment" defaultValue={typed[`scn.${i}`] ?? r.note ?? ""} maxLength={500} />
             </li>
           ))}
         </ol>
         {e.scorecard && <p className="text-[13px] text-danger" role="alert">{e.scorecard}</p>}
         <Field label="Feedback to the solver" htmlFor="feedback" error={e.feedback} hint="Required when requesting changes or rejecting. Be specific and kind.">
-          <Textarea id="feedback" name="feedback" rows={4} maxLength={REVIEW_LIMITS.feedbackMax} invalid={!!e.feedback} />
+          <Textarea id="feedback" name="feedback" rows={4} maxLength={REVIEW_LIMITS.feedbackMax} invalid={!!e.feedback} defaultValue={typed.feedback} />
         </Field>
+        <AcceptUnmetBox error={e.acceptUnmet} checked={typed.acceptUnmet === "on"} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" name="decision" value="ACCEPT" variant="accent" disabled={pending}><Check aria-hidden /> Accept solution</Button>
           <Button type="submit" name="decision" value="REQUEST_CHANGES" variant="secondary" disabled={pending}><RotateCcw aria-hidden /> Request changes</Button>
@@ -70,6 +73,19 @@ export function ReviewPanel({ solutionId, rows }: { solutionId: string; rows: Ro
         <p className="text-xs text-muted">Accepting resolves the problem, grants you the solver’s chosen license and marks other pending solutions “Not selected”.</p>
       </form>
     </section>
+  );
+}
+
+/** Only matters when accepting work that doesn't fully meet every criterion. */
+function AcceptUnmetBox({ error, checked }: { error?: string; checked: boolean }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="flex items-start gap-2 text-[13px]">
+        <Checkbox name="acceptUnmet" defaultChecked={checked} />
+        <span>Accept even though some criteria are not fully met. My written reason is recorded with the decision.</span>
+      </label>
+      {error && <p className="text-[13px] text-danger" role="alert">{error}</p>}
+    </div>
   );
 }
 
@@ -116,8 +132,9 @@ export function AppealResponseForm({ solutionId, reason }: { solutionId: string;
       <p className="text-sm whitespace-pre-wrap">“{reason}”</p>
       <FormMessage state={{ ...state, fieldErrors: undefined }} />
       <Field label="Your response" htmlFor="response" error={state.fieldErrors?.response}>
-        <Textarea id="response" name="response" rows={3} maxLength={3000} />
+        <Textarea id="response" name="response" rows={3} maxLength={3000} defaultValue={state.values?.response} />
       </Field>
+      <AcceptUnmetBox error={state.fieldErrors?.acceptUnmet} checked={state.values?.acceptUnmet === "on"} />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" name="outcome" value="uphold" size="sm" variant="secondary" disabled={pending}>Uphold rejection</Button>
         <Button type="submit" name="outcome" value="changes" size="sm" variant="secondary" disabled={pending}>Request changes instead</Button>

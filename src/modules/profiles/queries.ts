@@ -82,9 +82,9 @@ export async function listTechnologyOptions() {
 /** Platform activity for the profile (v1 §4.2). Counts public, non-deleted activity only. */
 export async function getActivitySummary(userId: string) {
   const [problemsCreated, solutionsSubmitted, acceptedSolutions, discussionReplies] = await Promise.all([
-    db.problem.count({ where: { creatorId: userId, status: { in: PUBLIC_STATUSES } } }),
-    db.solution.count({ where: { solverId: userId, firstSubmittedAt: { not: null } } }),
-    db.solution.count({ where: { solverId: userId, status: "ACCEPTED" } }),
+    db.problem.count({ where: { creatorId: userId, status: { in: PUBLIC_STATUSES }, visibility: "PUBLIC" } }),
+    db.solution.count({ where: { solverId: userId, firstSubmittedAt: { not: null }, removedAt: null } }),
+    db.solution.count({ where: { solverId: userId, status: "ACCEPTED", removedAt: null } }),
     db.comment.count({ where: { authorId: userId, deletedAt: null, removedAt: null, problem: { status: { in: PUBLIC_STATUSES } } } }),
   ]);
   return { problemsCreated, solutionsSubmitted, acceptedSolutions, discussionReplies };
