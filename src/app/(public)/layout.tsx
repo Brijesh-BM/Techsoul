@@ -6,9 +6,18 @@ import { BracketLink } from "@/components/night/bracket-link";
 import { SideTab } from "@/components/night/side-tab";
 import { SmoothScroll } from "@/components/night/smooth-scroll";
 import { getCurrentUser } from "@/modules/auth/dal";
+import { PublicMobileMenu } from "@/components/night/public-mobile-menu";
+
+const NAV = [
+  ["How it works", "/about"],
+  ["Explore", "/explore"],
+  ["Space", "/space"],
+  ["For teams", "/for-teams"],
+  ["FAQ", "/faq"],
+] as const;
 
 /**
- * The public site in the night style: pure black, hairline frame down both edges, a glass header,
+ * The public site: a hairline frame down both edges, a glass header,
  * a vertical tab into Space and weighted smooth scrolling.
  */
 export default function PublicLayout({ children }: LayoutProps<"/">) {
@@ -18,19 +27,16 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
       <header className="fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 sm:pt-4">
         <div className="glass mx-auto flex h-14 max-w-[88rem] items-center justify-between border border-border px-3 sm:px-4">
           <Logo />
-          <nav aria-label="Account" className="flex items-center gap-1 sm:gap-3">
-            <Link href="/about" className="hidden px-2 font-mono text-[12px] tracking-[0.12em] text-muted uppercase transition-colors hover:text-foreground md:inline">
-              How it works
-            </Link>
-            <Link href="/explore" className="hidden px-2 font-mono text-[12px] tracking-[0.12em] text-muted uppercase transition-colors hover:text-foreground md:inline">
-              Explore
-            </Link>
-            <Link href="/space" className="hidden px-2 font-mono text-[12px] tracking-[0.12em] text-muted uppercase transition-colors hover:text-foreground md:inline">
-              Space
-            </Link>
+          <nav aria-label="Main" className="flex items-center gap-1 sm:gap-3">
+            {NAV.map(([label, href]) => (
+              <Link key={href} href={href} className="hidden px-2 font-mono text-[12px] tracking-[0.12em] text-muted uppercase transition-colors hover:text-foreground lg:inline">
+                {label}
+              </Link>
+            ))}
             <Suspense fallback={<SignedOutLinks />}>
               <HeaderAccount />
             </Suspense>
+            <PublicMobileMenu links={NAV} />
           </nav>
         </div>
       </header>
@@ -52,7 +58,7 @@ async function HeaderAccount() {
 function SignedOutLinks() {
   return (
     <>
-      <Link href="/login" className="px-2 font-mono text-[12px] tracking-[0.12em] text-foreground uppercase transition-colors hover:text-accent">
+      <Link href="/login" className="hidden px-2 font-mono text-[12px] tracking-[0.12em] text-foreground uppercase transition-colors hover:text-accent sm:inline">
         Log in
       </Link>
       <BracketLink href="/signup">Sign up</BracketLink>
@@ -62,9 +68,9 @@ function SignedOutLinks() {
 
 function Footer() {
   const columns = [
-    { title: "Platform", links: [["Explore problems", "/explore"], ["Space", "/space"], ["Post a problem", "/problems/new"]] },
-    { title: "Learn", links: [["How it works", "/about"], ["Community", "/community"]] },
-    { title: "Legal", links: [["Terms", "/terms"], ["Privacy", "/privacy"]] },
+    { title: "Platform", links: [["Explore problems", "/explore"], ["Space", "/space"], ["Post a problem", "/problems/new"], ["Community", "/community"]] },
+    { title: "Learn", links: [["How it works", "/about"], ["FAQ", "/faq"], ["For teams", "/for-teams"]] },
+    { title: "Company", links: [["Contact", "/contact"], ["Terms", "/terms"], ["Privacy", "/privacy"]] },
   ] as const;
   return (
     <footer className="relative border-t border-border">

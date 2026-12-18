@@ -11,7 +11,7 @@ const RESERVED_USERNAMES = new Set([
   "admin", "administrator", "api", "app", "auth", "bookmarks", "community", "explore", "help",
   "home", "login", "logout", "me", "media", "moderator", "my-problems", "my-solutions", "new",
   "notifications", "onboarding", "problems", "profile", "root", "settings", "signup", "solutions",
-  "staff", "support", "system", "techsoul", "terms", "privacy", "u", "user", "users",
+  "staff", "support", "system", "techsoul", "terms", "privacy", "u", "user", "users", "about", "faq", "contact", "for-teams", "teams", "space",
 ]);
 
 // Small deny-list of the most common passwords; length (10+) does most of the work (NIST SP 800-63B).

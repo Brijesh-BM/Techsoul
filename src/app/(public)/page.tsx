@@ -2,16 +2,19 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { type CSSProperties, Suspense } from "react";
 import { HeroConstellation } from "@/components/landing/hero-constellation";
+import { CompareTable } from "@/components/landing/compare-table";
 import { SolveStory } from "@/components/landing/solve-story";
 import { CountUp } from "@/components/motion/count-up";
 import { InView } from "@/components/motion/in-view";
 import { Reveal } from "@/components/motion/reveal";
 import { BracketLink } from "@/components/night/bracket-link";
 import { Eyebrow } from "@/components/night/eyebrow";
+import { FaqList } from "@/components/night/faq-list";
 import { LineArt } from "@/components/night/line-art";
 import { SplitHeading } from "@/components/night/split-heading";
 import { MiniStarfield } from "@/components/space/mini-starfield";
 import { Alert, Skeleton } from "@/components/ui/states";
+import { FAQ_PREVIEW } from "@/content/faq";
 import { getLandingPulse, type PulseProblem } from "@/modules/discovery/space";
 import { listActiveDomains } from "@/modules/taxonomy/queries";
 
@@ -119,6 +122,22 @@ export default function LandingPage({ searchParams }: PageProps<"/">) {
         </div>
       </section>
 
+      {/* Compared with the alternatives ------------------------------- */}
+      <section aria-label="How Techsoul compares" className="border-b border-border">
+        <div className="mx-auto max-w-content px-6 py-24 sm:px-10">
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <SplitHeading text="Why not just ask AI, a forum, or hire someone?" className="max-w-3xl text-4xl leading-none font-medium tracking-[-0.045em] sm:text-5xl" />
+            <Eyebrow align="right">Compared</Eyebrow>
+          </div>
+          <p className="mt-6 max-w-2xl text-[15px] leading-relaxed text-muted">
+            Each is great for something. None of them is built for a hard problem where you need proof that the fix works in your setup.
+          </p>
+          <div className="mt-12">
+            <CompareTable />
+          </div>
+        </div>
+      </section>
+
       {/* How it works ------------------------------------------------- */}
       <section aria-label="How it works" className="border-b border-border">
         <div className="mx-auto max-w-content px-6 pt-24 pb-16 sm:px-10">
@@ -147,6 +166,23 @@ export default function LandingPage({ searchParams }: PageProps<"/">) {
           <Suspense fallback={<DomainGridSkeleton />}>
             <DomainGrid />
           </Suspense>
+        </div>
+      </section>
+
+      {/* FAQ preview ------------------------------------------------ */}
+      <section aria-label="Questions" className="border-b border-border">
+        <div className="mx-auto grid max-w-content gap-10 px-6 py-24 sm:px-10 md:grid-cols-[14rem_1fr]">
+          <div className="flex flex-col gap-6">
+            <Eyebrow>Questions</Eyebrow>
+          </div>
+          <div className="flex flex-col gap-10">
+            <SplitHeading text="The questions everyone asks" className="text-4xl leading-none font-medium tracking-[-0.045em] sm:text-5xl" />
+            <FaqList items={FAQ_PREVIEW} />
+            <div className="flex flex-wrap gap-3">
+              <BracketLink href="/faq">All questions</BracketLink>
+              <BracketLink href="/for-teams">Techsoul for teams</BracketLink>
+            </div>
+          </div>
         </div>
       </section>
 

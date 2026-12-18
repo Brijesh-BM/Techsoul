@@ -46,7 +46,8 @@ test("space: launcher, star map, search, list view and the flight to a problem",
     await expect(page.getByRole("status").getByText(code)).toBeVisible();
     await page.waitForURL(new RegExp(`/problems/${id}$`), { timeout: 15_000 });
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(page.getByTitle("Problem codename").getByText(code)).toBeVisible();
+    // Scoped to the overview: a previously visited page (Explore) stays mounted but hidden and also shows this codename.
+    await expect(page.getByRole("tabpanel", { name: "Overview" }).getByTitle("Problem codename").getByText(code)).toBeVisible();
   });
 
   await test.step("Escape leaves Space", async () => {

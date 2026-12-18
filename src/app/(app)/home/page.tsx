@@ -145,9 +145,23 @@ async function Dashboard() {
 
       <Section title="Picked for your skills" icon={Sparkles} action={<Link href="/explore">Explore</Link>}>
         {!matching.configured ? (
-          <p className="text-sm text-muted">
-            Add your domains and technologies to your <Link href="/profile/edit" className="font-medium underline underline-offset-2">profile</Link> to see problems picked for you.
-          </p>
+          <div className="grid gap-6 border border-border bg-panel p-6 md:grid-cols-[1fr_auto] md:items-end">
+            <div className="flex flex-col gap-4">
+              <p className="text-xl font-medium tracking-[-0.02em]">Tell us what you’re good at, and we’ll bring the right problems to you.</p>
+              <ol className="grid gap-px border border-border bg-border sm:grid-cols-3">
+                {["Pick your domains", "Add your technologies", "Get matched problems here"].map((step, i) => (
+                  <li key={step} className="flex flex-col gap-1 bg-panel p-4">
+                    <span className="font-mono text-[11px] text-subtle">[{String(i + 1).padStart(2, "0")}]</span>
+                    <span className="text-sm">{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <ButtonLink href="/profile/edit">
+              <Sparkles aria-hidden />
+              Set up my skills
+            </ButtonLink>
+          </div>
         ) : matching.items.length === 0 ? (
           <p className="text-sm text-muted">No open problems match your skills right now. Check back soon, or broaden your interests.</p>
         ) : (

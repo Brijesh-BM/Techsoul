@@ -718,3 +718,24 @@ The public site (landing, How it works, terms, privacy) and the auth group (logi
   - Home instruments are numbered `[01]–[04]`.
   - Problem detail boxes use mono captions.
 - **Back to white (owner's request):** the product uses the light palette again. The night structure stays everywhere: bracket labels, hairline rules, square corners (radius tokens zeroed on `:root`), numbered rows and line art. `.theme-night` now marks only two deliberate dark bands: the landing page's Space section and the starfield panel beside the auth forms.
+
+### Presentation readiness: audience questions and design gaps
+
+- **New public pages:**
+  - `/faq`: 16 answers in 5 groups, grounded in Blueprint C1–C3, C8 and E.6–E.9, with numbered `<details>` rows.
+  - `/for-teams`: what works today, what is planned (each item labeled "Planned"), and what is and isn't a good fit.
+  - `/contact`: a working form. Validation is in `src/modules/contact/schemas.ts` (unit-tested). It is rate limited (5 per hour per IP) and has a honeypot field. Messages reach every admin as a notification and an email, so no new table was needed. `?topic=teams` preselects the topic.
+- **Landing page:**
+  - a "Why not just ask AI, a forum, or hire someone?" comparison table; it compares categories, not named companies;
+  - a four-question FAQ preview.
+- **Restyled into the new design language:** About, Terms, Privacy, the 404 page (it keeps the "Page not found" text that the tests look for) and the route error page.
+- **Link preview:** `src/app/opengraph-image.tsx` generates a 1200×630 image.
+- **Navigation:**
+  - the header adds For teams and FAQ;
+  - phones get a menu with every link;
+  - the footer adds a Company column;
+  - the sitemap lists the public pages;
+  - reserved usernames now include the new routes.
+- **New users:** "Picked for your skills" on Home is now a three-step setup card linking to the profile editor.
+- **Contrast:** `--color-muted` is now #5f5f5f and `--color-subtle` is now #737373, so small labels pass WCAG AA on white. The old subtle grey was about 2.5:1.
+- **Tests:** a new `e2e/public-pages.spec.ts` covers the landing comparison, FAQ, For teams → Contact with the topic preselected, the contact form's validation and success, and the link-preview image.
