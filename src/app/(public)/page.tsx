@@ -41,6 +41,10 @@ export default function LandingPage({ searchParams }: PageProps<"/">) {
 
       {/* Hero: what this is, and which way to go --------------------- */}
       <section aria-label="Techsoul" className="relative isolate -mt-20 overflow-hidden border-b border-border">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-20 bg-[radial-gradient(ellipse_60%_45%_at_20%_15%,rgb(46_125_71/0.09),transparent_65%),radial-gradient(ellipse_55%_45%_at_85%_20%,rgb(23_23_23/0.06),transparent_65%)]"
+        />
         <HeroConstellation className="-z-10 [mask-image:radial-gradient(ellipse_80%_75%_at_75%_30%,black,transparent)]" />
         <div className="mx-auto flex max-w-content flex-col gap-10 px-6 pt-40 pb-14 sm:px-10">
           <SplitHeading
@@ -51,8 +55,17 @@ export default function LandingPage({ searchParams }: PageProps<"/">) {
           />
           <div className="grid border-t border-l border-border md:grid-cols-2">
             {PATHS.map((path, i) => (
-              <div key={path.eyebrow} className="flex flex-col items-start gap-4 border-r border-b border-border bg-background/80 p-6 sm:p-8">
-                <p className="font-mono text-[12px] tracking-[0.08em] text-subtle uppercase">{path.eyebrow}</p>
+              <div
+                key={path.eyebrow}
+                className="group flex flex-col items-start gap-4 border-r border-b border-border bg-background/85 p-6 transition-colors duration-300 hover:bg-panel sm:p-8"
+              >
+                <p className="flex items-center gap-2 font-mono text-[12px] tracking-[0.08em] text-subtle uppercase">
+                  <span
+                    aria-hidden
+                    className={i === 0 ? "size-1.5 rounded-full bg-accent" : "size-1.5 rounded-full bg-border-strong transition-colors group-hover:bg-foreground"}
+                  />
+                  {path.eyebrow}
+                </p>
                 <h2 className="text-2xl font-medium tracking-[-0.03em]">{path.title}</h2>
                 <p className="max-w-md text-[15px] leading-relaxed text-muted">{path.body}</p>
                 <BracketLink href={path.action.href} tone={i === 0 ? "solid" : "line"} className="mt-auto">
@@ -155,12 +168,36 @@ export default function LandingPage({ searchParams }: PageProps<"/">) {
         </div>
       </section>
 
+      {/* Closing conversion CTA band (cta.gallery-inspired) ----------- */}
+      <section aria-label="Get started" className="theme-night relative overflow-hidden border-b border-border bg-background text-foreground">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_60%_at_80%_50%,rgb(127_191_140/0.14),transparent_70%)]"
+        />
+        <div className="relative mx-auto flex max-w-content flex-col items-start justify-between gap-8 px-6 py-20 sm:px-10 lg:flex-row lg:items-end">
+          <div className="flex max-w-2xl flex-col gap-4">
+            <Eyebrow>Start today</Eyebrow>
+            <SplitHeading
+              text="Stop claiming skills. Start proving them."
+              className="text-4xl leading-none font-medium tracking-[-0.045em] sm:text-5xl"
+            />
+            <p className="max-w-xl text-[15px] leading-relaxed text-muted">
+              Pick from 21 zero-dependency software and AI/ML debugging challenges, submit your fix, and earn a live embeddable proof badge for your GitHub README.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <BracketLink href="/explore" tone="solid">Explore challenges</BracketLink>
+            <BracketLink href="/problems/new">Post a problem</BracketLink>
+          </div>
+        </div>
+      </section>
+
       {/* Space: the optional way to browse --------------------------- */}
       <section aria-label="Space">
-        <div className="mx-auto flex max-w-content flex-col items-start gap-6 px-6 py-20 sm:px-10 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-col gap-3">
+        <div className="mx-auto flex max-w-content flex-col items-start gap-6 px-6 py-14 sm:px-10 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-2">
             <Eyebrow>Space</Eyebrow>
-            <p className="max-w-lg text-[15px] leading-relaxed text-muted">Prefer to wander? Browse open problems as a star map, clustered by domain.</p>
+            <p className="max-w-lg text-sm leading-relaxed text-muted">Prefer to wander? Browse open problems as a star map, clustered by domain.</p>
           </div>
           <BracketLink href="/space">Enter Space</BracketLink>
         </div>

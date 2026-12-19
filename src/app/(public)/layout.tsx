@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Logo } from "@/components/layout/logo";
 import { PageTransition } from "@/components/motion/page-transition";
 import { BracketLink } from "@/components/night/bracket-link";
+import { HeaderScrollRule, PublicNavLinks } from "@/components/night/public-nav";
 import { SideTab } from "@/components/night/side-tab";
 import { SmoothScroll } from "@/components/night/smooth-scroll";
 import { getCurrentUser } from "@/modules/auth/dal";
@@ -25,19 +26,17 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
     <div className="night-frame flex min-h-dvh flex-col">
       <SmoothScroll />
       <header className="fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 sm:pt-4">
-        <div className="glass mx-auto flex h-14 max-w-[88rem] items-center justify-between border border-border px-3 sm:px-4">
+        <div className="glass relative mx-auto flex h-14 max-w-[88rem] items-center justify-between overflow-hidden border border-border px-3 sm:px-4">
           <Logo />
-          <nav aria-label="Main" className="flex items-center gap-1 sm:gap-3">
-            {NAV.map(([label, href]) => (
-              <Link key={href} href={href} className="hidden px-2 font-mono text-[12px] tracking-[0.12em] text-muted uppercase transition-colors hover:text-foreground lg:inline">
-                {label}
-              </Link>
-            ))}
+          <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
+            <PublicNavLinks items={NAV} />
+            <span aria-hidden className="mx-1 hidden h-5 w-px bg-border lg:block" />
             <Suspense fallback={<SignedOutLinks />}>
               <HeaderAccount />
             </Suspense>
             <PublicMobileMenu links={NAV} />
           </nav>
+          <HeaderScrollRule />
         </div>
       </header>
       <main id="main" className="flex-1 pt-20">
