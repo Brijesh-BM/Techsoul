@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ViewTransition } from "react";
+import { CardGlowLayer } from "@/components/motion/card-glow";
 import { Badge, Tag } from "@/components/ui/badge";
 import { ProblemStatusBadge } from "@/components/ui/status-badge";
 import { TaxonomyIcon } from "@/components/ui/taxonomy-icon";
@@ -56,7 +57,8 @@ export function ProblemCard({
   ].filter(Boolean);
 
   return (
-    <article className="group/card @container relative flex h-full flex-col gap-3 border border-border bg-panel p-4 transition-colors duration-200 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-[2px] before:bg-accent before:opacity-0 before:transition-opacity before:duration-200 hover:border-foreground hover:before:opacity-100 sm:p-5">
+    <article className="card-glow group/card @container flex h-full flex-col gap-3 border border-border bg-panel p-4 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-[2px] before:bg-accent before:opacity-0 before:transition-opacity before:duration-200 hover:border-foreground hover:before:opacity-100 sm:p-5">
+      <CardGlowLayer />
       <div className="flex items-center justify-between gap-2 text-xs text-muted">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <ProblemStatusBadge status={problem.status} />

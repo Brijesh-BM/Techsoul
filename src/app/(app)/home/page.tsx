@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { DayGreeting } from "@/components/dashboard/day-greeting";
 import { ProblemCard } from "@/components/discovery/problem-card";
+import { CardGlowLayer } from "@/components/motion/card-glow";
+import { CountUp } from "@/components/motion/count-up";
 import { Reveal } from "@/components/motion/reveal";
 import { formatDate } from "@/components/problems/problem-overview";
 import { LifecycleTrack } from "@/components/solutions/lifecycle-track";
@@ -91,20 +93,21 @@ async function Dashboard() {
   return (
     <>
       <section aria-label="Needs your attention" className="grid gap-px border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
-        <Count index="01" label="Solutions to review" value={attention.toReview} href="/my-problems" alert={attention.toReview > 0} />
-        <Count index="02" label="Changes requested of you" value={attention.changesRequested} href="/my-solutions" alert={attention.changesRequested > 0} />
-        <Count index="03" label="Solution drafts" value={attention.drafts} href="/my-solutions" />
-        <Count index="04" label="Unread notifications" value={attention.unread} href="/notifications" alert={attention.unread > 0} />
+        <Count index="01" delay={0} label="Solutions to review" value={attention.toReview} href="/my-problems" alert={attention.toReview > 0} />
+        <Count index="02" delay={60} label="Changes requested of you" value={attention.changesRequested} href="/my-solutions" alert={attention.changesRequested > 0} />
+        <Count index="03" delay={120} label="Solution drafts" value={attention.drafts} href="/my-solutions" />
+        <Count index="04" delay={180} label="Unread notifications" value={attention.unread} href="/notifications" alert={attention.unread > 0} />
       </section>
 
       <Section title="My ongoing work" action={<Link href="/my-solutions">My Solutions</Link>}>
         {work.length === 0 ? (
-          <div className="flex flex-col gap-4 border border-border bg-panel p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col gap-1">
+          <div className="card-glow flex flex-col gap-4 border border-border bg-panel p-5 hover:border-foreground sm:flex-row sm:items-center sm:justify-between">
+            <CardGlowLayer />
+            <div className="relative flex flex-col gap-1">
               <p className="text-sm font-medium">No active attempts yet</p>
               <p className="text-sm text-muted">Pick a real debugging challenge or open problem to start building verified proof.</p>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className="relative flex shrink-0 flex-wrap items-center gap-2">
               <ButtonLink href="/explore?sort=needs" size="sm">Find a problem</ButtonLink>
               <ButtonLink href="/space" variant="secondary" size="sm">Open Space map</ButtonLink>
             </div>
@@ -177,13 +180,14 @@ async function Dashboard() {
   );
 }
 
-/** One numbered instrument tile: dark with green accent dot when action is waiting. */
-function Count({ index, label, value, href, alert }: { index: string; label: string; value: number; href: string; alert?: boolean }) {
+/** One numbered instrument tile: animated entrance, hover scan hairline, and roll-up count. */
+function Count({ index, delay, label, value, href, alert }: { index: string; delay: number; label: string; value: number; href: string; alert?: boolean }) {
   return (
     <Link
       href={href}
+      style={{ animationDelay: `${delay}ms` }}
       className={cn(
-        "group relative flex flex-col gap-3 p-4 transition-colors duration-200",
+        "hover-scan-line animate-tile-enter group flex flex-col gap-3 p-4 transition-colors duration-200",
         alert ? "bg-foreground text-background hover:bg-ink" : "bg-panel hover:bg-surface",
       )}
     >
@@ -200,7 +204,7 @@ function Count({ index, label, value, href, alert }: { index: string; label: str
         />
       </div>
       <div className="flex flex-col gap-0.5">
-        <span className="text-3xl font-semibold tracking-[-0.03em] tabular-nums">{value}</span>
+        <CountUp value={value} className="text-3xl font-semibold tracking-[-0.03em] tabular-nums" />
         <span className={cn("text-[13px]", alert ? "text-background/75" : "text-muted")}>{label}</span>
       </div>
     </Link>

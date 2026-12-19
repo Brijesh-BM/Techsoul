@@ -27,13 +27,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
       <div aria-hidden className="app-backdrop" />
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-5 border-r border-border bg-panel/95 px-3 pt-5 pb-6 backdrop-blur-sm lg:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-4 border-r border-border bg-panel/95 px-3 pt-4 pb-6 backdrop-blur-sm lg:flex">
         <Logo href="/home" className="px-3" />
         <ButtonLink href={postProblemHref} className="mx-1 font-mono text-[12px] tracking-[0.06em] uppercase">
           <Plus aria-hidden />
           Post a Problem
         </ButtonLink>
-        <nav aria-label="Main" className="flex-1 overflow-y-auto pt-1">
+        <nav aria-label="Main" className="no-scrollbar flex-1 overflow-y-auto pt-1">
           <Suspense fallback={<NavList />}>
             <SidebarNav badges={badges} />
           </Suspense>

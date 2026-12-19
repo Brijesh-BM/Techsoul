@@ -28,7 +28,7 @@ export function NavList({
   morph?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3.5">
       {NAV_GROUPS.map((group, groupIndex) => {
         const items = group.hrefs
           .map((href) => mainNav.find((m) => m.href === href))
@@ -36,7 +36,7 @@ export function NavList({
         return (
           <div
             key={group.label}
-            className={cn("flex flex-col gap-1", groupIndex > 0 && "border-t border-border pt-4")}
+            className={cn("flex flex-col gap-0.5", groupIndex > 0 && "border-t border-border pt-3")}
           >
             <p className="px-3 pb-1 font-mono text-[10px] tracking-[0.16em] text-subtle uppercase">
               [{group.label}]
@@ -58,16 +58,21 @@ export function NavList({
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "group relative isolate flex items-center gap-3 px-3 py-2 text-sm transition-colors duration-200",
-                        active ? "font-medium text-foreground" : "text-muted hover:bg-surface/80 hover:text-foreground",
+                        "group relative isolate flex items-center gap-3 px-3 py-1.5 text-sm transition-colors duration-200 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-[2px] before:origin-center before:scale-y-0 before:bg-accent/60 before:transition-transform before:duration-200",
+                        active
+                          ? "font-medium text-foreground"
+                          : "text-muted hover:bg-surface/80 hover:text-foreground hover:before:scale-y-100",
                       )}
                     >
                       {active && (morph ? <ViewTransition name="nav-indicator" share="indicator" default="none">{indicator}</ViewTransition> : indicator)}
                       <Icon
-                        className={cn("size-4 transition-colors duration-200", active ? "text-accent" : "text-subtle group-hover:text-foreground")}
+                        className={cn(
+                          "size-4 transition-transform duration-200 group-hover:translate-x-0.5",
+                          active ? "text-accent" : "text-subtle group-hover:text-foreground",
+                        )}
                         aria-hidden
                       />
-                      <span className="flex-1 truncate">{item.label}</span>
+                      <span className="flex-1 truncate transition-transform duration-200 group-hover:translate-x-0.5">{item.label}</span>
                       {badges?.[item.href]}
                     </Link>
                   </li>

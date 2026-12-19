@@ -6,6 +6,7 @@ import { HeroConstellation } from "@/components/landing/hero-constellation";
 import { CompareTable } from "@/components/landing/compare-table";
 import { SolveStory } from "@/components/landing/solve-story";
 import { BracketLink } from "@/components/night/bracket-link";
+import { CardGlowLayer } from "@/components/motion/card-glow";
 import { Eyebrow } from "@/components/night/eyebrow";
 import { FaqList } from "@/components/night/faq-list";
 import { SplitHeading } from "@/components/night/split-heading";
@@ -43,7 +44,7 @@ export default function LandingPage({ searchParams }: PageProps<"/">) {
       <section aria-label="Techsoul" className="relative isolate -mt-20 overflow-hidden border-b border-border">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 -z-20 bg-[radial-gradient(ellipse_60%_45%_at_20%_15%,rgb(82_125_91/0.11),transparent_65%),radial-gradient(ellipse_55%_45%_at_85%_20%,rgb(23_23_23/0.06),transparent_65%)]"
+          className="animate-aura-drift pointer-events-none absolute -inset-12 -z-20 bg-[radial-gradient(ellipse_60%_45%_at_20%_15%,rgb(82_125_91/0.11),transparent_65%),radial-gradient(ellipse_55%_45%_at_85%_20%,rgb(23_23_23/0.06),transparent_65%)]"
         />
         <HeroConstellation className="-z-10 [mask-image:radial-gradient(ellipse_80%_75%_at_75%_30%,black,transparent)]" />
         <div className="mx-auto flex max-w-content flex-col gap-10 px-6 pt-40 pb-14 sm:px-10">
@@ -57,9 +58,10 @@ export default function LandingPage({ searchParams }: PageProps<"/">) {
             {PATHS.map((path, i) => (
               <div
                 key={path.eyebrow}
-                className="group flex flex-col items-start gap-4 border-r border-b border-border bg-background/85 p-6 transition-colors duration-300 hover:bg-panel sm:p-8"
+                className="card-glow hover-scan-line group flex flex-col items-start gap-4 border-r border-b border-border bg-background/85 p-6 hover:bg-panel sm:p-8"
               >
-                <p className="flex items-center gap-2 font-mono text-[12px] tracking-[0.08em] text-subtle uppercase">
+                <CardGlowLayer />
+                <p className="relative flex items-center gap-2 font-mono text-[12px] tracking-[0.08em] text-subtle uppercase">
                   <span
                     aria-hidden
                     className={i === 0 ? "size-1.5 rounded-full bg-accent" : "size-1.5 rounded-full bg-border-strong transition-colors group-hover:bg-foreground"}
@@ -172,7 +174,7 @@ export default function LandingPage({ searchParams }: PageProps<"/">) {
       <section aria-label="Get started" className="theme-night relative overflow-hidden border-b border-border bg-background text-foreground">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_60%_at_80%_50%,rgb(127_191_140/0.14),transparent_70%)]"
+          className="animate-aura-drift pointer-events-none absolute -inset-12 bg-[radial-gradient(ellipse_60%_60%_at_80%_50%,rgb(127_191_140/0.16),transparent_70%)]"
         />
         <div className="relative mx-auto flex max-w-content flex-col items-start justify-between gap-8 px-6 py-20 sm:px-10 lg:flex-row lg:items-end">
           <div className="flex max-w-2xl flex-col gap-4">

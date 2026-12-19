@@ -400,3 +400,106 @@
 .theme-night .hljs-type,
 .theme-night .hljs-class .hljs-title,
 .theme-night .hljs-built_in { color: #fcd34d; }
+
+/* ───────────────────────────────────────────────────────────────
+ * Animated UI/UX layer (scrolltide / navbar.gallery / cta.gallery)
+ * GPU-composited transforms & opacity only. Reduced-motion safe.
+ * ─────────────────────────────────────────────────────────────── */
+@keyframes tile-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes aura-drift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, 1.5%, 0) scale(1.04);
+  }
+  100% {
+    transform: translate3d(-1%, 2%, 0) scale(1.01);
+  }
+}
+
+@utility animate-tile-enter {
+  animation: tile-enter 0.5s var(--ease-out-expo) both;
+}
+
+@utility animate-aura-drift {
+  animation: aura-drift 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Cursor-tracking radial accent sheen inside square editorial cards. */
+.card-glow {
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.25s var(--ease-out-expo), transform 0.35s var(--ease-out-expo), background-color 0.25s;
+}
+.card-glow:hover {
+  transform: translateY(-2px);
+}
+.card-glow-layer {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.3s var(--ease-out-expo);
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgb(82 125 91 / 0.11), transparent 48%);
+}
+.card-glow:hover .card-glow-layer {
+  opacity: 1;
+}
+.theme-night .card-glow-layer {
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgb(127 191 140 / 0.16), transparent 48%);
+}
+
+/* Sweeping top accent line on hover (KPI instrument tiles & path cards). */
+.hover-scan-line {
+  position: relative;
+}
+.hover-scan-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background-color: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.38s var(--ease-out-expo);
+}
+.hover-scan-line:hover::after,
+.hover-scan-line:focus-visible::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tile-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .animate-aura-drift {
+    animation: none !important;
+  }
+  .card-glow:hover {
+    transform: none !important;
+  }
+}
