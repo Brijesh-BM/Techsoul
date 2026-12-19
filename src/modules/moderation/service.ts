@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { ReportTargetType } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { PUBLIC_STATUSES } from "@/modules/problems/constants";
+import { RUNNER_USERNAME } from "@/modules/runner/constants";
 import { excerpt } from "@/modules/workspace/rules";
 
 export type TargetSummary = { exists: boolean; title: string; url: string; authorId: string | null; removed: boolean };
@@ -53,10 +54,16 @@ export async function canReport(type: ReportTargetType, id: string, reporterId: 
     return (await db.contribution.count({ where: { id, removedAt: null, problem: { status: { in: PUBLIC_STATUSES }, visibility: "PUBLIC" } } })) > 0;
   }
   if (type === "USER") return id !== reporterId && (await db.user.count({ where: { id, status: "ACTIVE" } })) > 0;
-  // A check is visible to whoever can see its solution.
-  const solutionId = type === "VERIFICATION"
-    ? (await db.verificationRecord.findFirst({ where: { id, removedAt: null }, select: { version: { select: { solutionId: true } } } }))?.version.solutionId
-    : id;
+  // A check is visible to whoever can see its solution; system runner records cannot be user-reported.
+  let solutionId: string | undefined = id;
+  if (type === "VERIFICATION") {
+    const rec = await db.verificationRecord.findFirst({
+      where: { id, removedAt: null },
+      select: { verifier: { select: { usernameKey: true } }, version: { select: { solutionId: true } } },
+    });
+    if (!rec || rec.verifier.usernameKey === RUNNER_USERNAME) return false;
+    solutionId = rec.version.solutionId;
+  }
   if (!solutionId) return false;
   if (type === "VERIFICATION") {
     const own = await db.solution.count({ where: { id: solutionId, solverId: reporterId } });

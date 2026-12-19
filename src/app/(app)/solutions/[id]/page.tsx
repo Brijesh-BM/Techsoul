@@ -13,6 +13,7 @@ import { cn } from "@/lib/cn";
 import { getCurrentUser } from "@/modules/auth/dal";
 import { VerificationSection } from "@/components/verification/verification-section";
 import { RunnerCheckButton } from "@/components/verification/runner-button";
+import { QuickChallengeRetry } from "@/components/solutions/quick-challenge-submit";
 import { getRunnerAvailability } from "@/modules/runner/executor";
 import { getChallengeSpec } from "@/modules/runner/rules";
 import { avatarUrl } from "@/modules/profiles/avatar-url";
@@ -75,9 +76,23 @@ async function SolutionDetailView({ params, searchParams }: PageProps<"/solution
       )}
 
       {query.submitted && solution.isSolver && (
-        <Alert tone="success" title="Submitted">
-          Your solution is sealed: only you and the problem creator can see it. You’ll be notified when it is reviewed. If it’s accepted on a public problem, it becomes public, including its files. You can unpublish it anytime.
-        </Alert>
+        query.check === "failed" ? (
+          <Alert tone="warning" title="Submitted — automated tests failed">
+            Your fix was saved, and the canonical test suite reported failures below. Update your code and submit a new version when ready.
+          </Alert>
+        ) : query.check === "error" ? (
+          <Alert tone="warning" title="Submitted — automated check could not run">
+            Your fix was saved, but the isolated test runner encountered an error. You can re-run automated tests below.
+          </Alert>
+        ) : query.check === "passed" ? (
+          <Alert tone="success" title="Submitted — all automated tests passed">
+            Every canonical test passed and Level 4 Verified was recorded. The creator has been notified for final review.
+          </Alert>
+        ) : (
+          <Alert tone="success" title="Submitted">
+            Your solution is sealed: only you and the problem creator can see it. You’ll be notified when it is reviewed. If it’s accepted on a public problem, it becomes public, including its files. You can unpublish it anytime.
+          </Alert>
+        )
       )}
 
       <header className="flex flex-col gap-3">
@@ -193,6 +208,19 @@ async function SolutionDetailView({ params, searchParams }: PageProps<"/solution
           entryFile={challengeSpec.entryFile}
           enabled={runnerAvailability.enabled}
           disabledReason={runnerAvailability.enabled ? undefined : runnerAvailability.reason}
+        />
+      )}
+
+      {challengeSpec && solution.isSolver && problemActive && !solution.removedAt && !["ACCEPTED", "NOT_SELECTED", "DRAFT"].includes(solution.status) && (
+        <QuickChallengeRetry
+          solutionId={solution.id}
+          entryFile={challengeSpec.entryFile}
+          runtime={challengeSpec.runtime}
+          initialCode={
+            version.artifacts.find((a) => a.source === "SNIPPET" && a.label.trim().toLowerCase() === challengeSpec.entryFile.toLowerCase())?.snippet ??
+            version.artifacts.find((a) => a.source === "SNIPPET" && a.snippet)?.snippet ??
+            undefined
+          }
         />
       )}
 

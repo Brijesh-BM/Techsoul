@@ -77,16 +77,17 @@ export async function getBadgeSummary(username: string) {
         problem: { status: { in: PUBLIC_STATUSES }, visibility: "PUBLIC" },
       },
     }),
-    db.verificationRecord.count({
+    // Count distinct solutions (not individual versions) with at least one passing controlled test.
+    db.solution.count({
       where: {
-        kind: "CONTROLLED_TEST",
-        passed: true,
+        solverId: user.id,
         removedAt: null,
-        version: {
-          solution: {
-            solverId: user.id,
-            removedAt: null,
-            problem: { status: { in: PUBLIC_STATUSES }, visibility: "PUBLIC" },
+        problem: { status: { in: PUBLIC_STATUSES }, visibility: "PUBLIC" },
+        versions: {
+          some: {
+            verifications: {
+              some: { kind: "CONTROLLED_TEST", passed: true, removedAt: null },
+            },
           },
         },
       },

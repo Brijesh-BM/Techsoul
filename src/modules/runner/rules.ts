@@ -131,15 +131,17 @@ export function parsePythonTestOutput(stdout: string, stderr: string, exitCode: 
 }
 
 /** Builds locked-down Docker CLI arguments for executing untrusted challenge code safely. */
-export function buildDockerArgs(spec: ChallengeSpec, workDir: string): string[] {
+export function buildDockerArgs(spec: ChallengeSpec, workDir: string, containerName?: string): string[] {
   const image = spec.runtime === "node" ? "node:22-alpine" : "python:3.12-alpine";
+  const envArgs = spec.runtime === "python" ? ["-e", "PYTHONDONTWRITEBYTECODE=1"] : [];
   const command =
     spec.runtime === "node"
       ? ["node", "--test", `/work/${spec.testFile}`]
-      : ["python3", "-m", "unittest", `/work/${spec.testFile}`];
+      : ["python3", "-m", "unittest", "discover", "-s", "/work", "-p", spec.testFile];
   return [
     "run",
     "--rm",
+    ...(containerName ? ["--name", containerName] : []),
     "--network=none",
     "--memory=256m",
     "--memory-swap=256m",
@@ -149,6 +151,7 @@ export function buildDockerArgs(spec: ChallengeSpec, workDir: string): string[] 
     "--tmpfs=/tmp:rw,noexec,nosuid,size=32m",
     "--security-opt=no-new-privileges",
     "--user=65534:65534",
+    ...envArgs,
     "-v",
     `${workDir}:/work:ro`,
     "-w",

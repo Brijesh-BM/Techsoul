@@ -60,12 +60,16 @@ describe("runner rules", () => {
     expect(fail.failedCount).toBe(3);
   });
 
-  it("builds locked-down docker args with network disabled and read-only mount", () => {
+  it("builds locked-down docker args with network disabled, read-only mount, and safe python discovery", () => {
     const spec = getChallengeSpec("classification-metrics")!;
-    const args = buildDockerArgs(spec, "/tmp/run-1");
+    const args = buildDockerArgs(spec, "/tmp/run-1", "techsoul-run-test");
+    expect(args).toContain("--name");
+    expect(args).toContain("techsoul-run-test");
     expect(args).toContain("--network=none");
     expect(args).toContain("--read-only");
     expect(args).toContain("--security-opt=no-new-privileges");
+    expect(args).toContain("PYTHONDONTWRITEBYTECODE=1");
+    expect(args).toContain("discover");
     expect(args).toContain("/tmp/run-1:/work:ro");
     expect(args).toContain("python:3.12-alpine");
   });

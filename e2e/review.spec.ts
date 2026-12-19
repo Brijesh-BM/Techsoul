@@ -50,8 +50,10 @@ test("review: changes, revision diff, reject + appeal, honorable mention, accept
     sol.s3 = await submitSolution(s3, problemUrl, "Use request coalescing");
   });
 
-  await test.step("opening a solution starts the review; request changes", async () => {
+  await test.step("starting a review explicitly moves status to Under review; request changes", async () => {
     await creator.goto(sol.s1);
+    await expect(status(creator)).toHaveText("Submitted");
+    await creator.getByRole("button", { name: "Start review" }).click();
     await expect(status(creator)).toHaveText("Under review");
     await creator.getByRole("button", { name: "Request changes" }).click();
     await expect(creator.getByText("Explain what should change.").first()).toBeVisible();

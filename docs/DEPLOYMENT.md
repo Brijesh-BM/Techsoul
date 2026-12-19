@@ -52,11 +52,14 @@ Each run executes inside an ephemeral container with:
 - `--memory=256m --memory-swap=256m --cpus=0.5 --pids-limit=64`
 - `--read-only` mount of canonical test files (solvers cannot tamper with tests)
 - `--security-opt=no-new-privileges --user=65534:65534`
+- `PYTHONDONTWRITEBYTECODE=1` for Python runs and forced container removal on timeout (`docker rm -f`)
+
+> **Important:** Run `scripts/runner-worker.ts` directly on the Docker host VPS (not inside a nested container with a mounted Docker socket unless `TMPDIR` matches the host path). Keep reference solutions and hidden grading tests backed up in a separate **private** Git repository.
 
 ## 4. Scheduled Jobs
 
 Call `POST /api/internal/jobs` every 15 minutes with `Authorization: Bearer $CRON_SECRET`.
-Overlapping calls are safely serialized via PostgreSQL advisory lock (`pg_try_advisory_lock`).
+Overlapping calls are safely serialized via a PostgreSQL advisory lock held on a dedicated single `pg.Client` connection.
 
 ## 5. Seed Practice Challenges
 

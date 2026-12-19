@@ -23,14 +23,13 @@ test("space: launcher, star map, search, list view and the flight to a problem",
 
   const code = codename(id);
 
-  await test.step("the launcher opens Space", async () => {
+  await test.step("the Space link opens Space", async () => {
     await page.goto("/explore");
-    await page.getByRole("link", { name: /Open Space/ }).click();
+    await page.getByRole("link", { name: "Open Space map" }).click();
     await expect(page).toHaveURL(/\/space$/);
     await expect(page.getByRole("heading", { name: "Space" })).toBeVisible();
     await expect(page.locator("canvas").first()).toBeVisible();
-    // The launcher hides itself inside Space.
-    await expect(page.getByRole("link", { name: /Open Space/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Open Space map" })).toHaveCount(0);
   });
 
   await test.step("search by codename narrows the list view", async () => {

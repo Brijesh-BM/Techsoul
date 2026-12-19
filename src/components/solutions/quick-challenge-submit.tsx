@@ -1,12 +1,12 @@
 "use client";
 
-import { Play } from "lucide-react";
+import { Play, RotateCcw } from "lucide-react";
 import { useActionState } from "react";
 import { FormMessage, initialFormState } from "@/components/forms/form-message";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
-import { quickSubmitChallengeAction } from "@/modules/runner/actions";
+import { quickSubmitChallengeAction, retryChallengeAction } from "@/modules/runner/actions";
 import type { RunnerRuntime } from "@/modules/runner/rules";
 import { startSolutionAction } from "@/modules/solutions/actions";
 
@@ -80,5 +80,63 @@ export function QuickChallengeSubmit({
         <Button type="submit" variant="ghost" size="sm">Open full solution editor instead</Button>
       </form>
     </section>
+  );
+}
+
+/** Allows practice-challenge solvers to iterate with a new version instead of getting locked out. */
+export function QuickChallengeRetry({
+  solutionId,
+  entryFile,
+  runtime,
+  initialCode,
+}: {
+  solutionId: string;
+  entryFile: string;
+  runtime: RunnerRuntime;
+  initialCode?: string;
+}) {
+  const [state, action, pending] = useActionState(retryChallengeAction, initialFormState);
+  const errors = state.fieldErrors ?? {};
+
+  return (
+    <details className="border border-border bg-panel p-4">
+      <summary className="cursor-pointer text-sm font-medium">
+        Submit an updated version of {entryFile}
+      </summary>
+      <form action={action} className="mt-4 flex flex-col gap-4">
+        <input type="hidden" name="solutionId" value={solutionId} />
+        <FormMessage state={state} />
+        <Field label={`Updated ${entryFile}`} htmlFor="retry-code" error={errors.code} required>
+          <Textarea
+            id="retry-code"
+            name="code"
+            rows={10}
+            spellCheck={false}
+            defaultValue={initialCode ?? ""}
+            placeholder={runtime === "node" ? `// Paste your updated ${entryFile}…` : `# Paste your updated ${entryFile}…`}
+            className="font-mono text-[13px] leading-relaxed"
+            invalid={Boolean(errors.code)}
+          />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
+          <Field label="What changed? (optional)" htmlFor="retry-note">
+            <Input id="retry-note" name="note" maxLength={500} placeholder="e.g. Handled empty input edge case" />
+          </Field>
+          <Field label="AI disclosure" htmlFor="retry-ai">
+            <Select id="retry-ai" name="aiDisclosure" defaultValue="NONE">
+              <option value="NONE">No AI used</option>
+              <option value="ASSISTED">AI-assisted</option>
+              <option value="SUBSTANTIAL">Substantially AI-generated</option>
+            </Select>
+          </Field>
+        </div>
+        <div>
+          <Button type="submit" variant="secondary" size="sm" disabled={pending}>
+            <RotateCcw aria-hidden />
+            {pending ? "Submitting…" : "Submit new version & check"}
+          </Button>
+        </div>
+      </form>
+    </details>
   );
 }

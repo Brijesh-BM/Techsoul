@@ -3,9 +3,10 @@ import { db } from "@/lib/db";
 import { generateToken } from "@/lib/crypto";
 import { hashPassword } from "@/modules/auth/password";
 import { TERMS_VERSION } from "@/modules/auth/schemas";
+import { RUNNER_USERNAME } from "./constants";
 import { formatVerificationMethod, type ChallengeSpec, type RunnerExecutionResult } from "./rules";
 
-export const RUNNER_USERNAME = "techsoul-runner";
+export { RUNNER_USERNAME };
 const RUNNER_EMAIL = "runner@techsoul.local";
 
 /**
@@ -17,30 +18,39 @@ export async function getOrCreateRunnerUser() {
   if (existing) return existing;
   const now = new Date();
   const unguessable = await hashPassword(generateToken(32));
-  return db.user.create({
-    data: {
-      email: RUNNER_EMAIL,
-      emailVerifiedAt: now,
-      passwordHash: unguessable,
-      passwordSet: false,
-      username: RUNNER_USERNAME,
-      usernameKey: RUNNER_USERNAME,
-      role: "USER",
-      trustLevel: 3,
-      ageConfirmedAt: now,
-      termsAcceptedAt: now,
-      termsVersion: TERMS_VERSION,
-      onboardingCompletedAt: now,
-      emailNotifications: false,
-      profile: {
-        create: {
-          displayName: "Techsoul Test Runner",
-          headline: "Automated sandboxed verification bot for practice challenges.",
+  try {
+    return await db.user.create({
+      data: {
+        email: RUNNER_EMAIL,
+        emailVerifiedAt: now,
+        passwordHash: unguessable,
+        passwordSet: false,
+        username: RUNNER_USERNAME,
+        usernameKey: RUNNER_USERNAME,
+        role: "USER",
+        trustLevel: 3,
+        ageConfirmedAt: now,
+        termsAcceptedAt: now,
+        termsVersion: TERMS_VERSION,
+        onboardingCompletedAt: now,
+        emailNotifications: false,
+        profile: {
+          create: {
+            displayName: "Techsoul Test Runner",
+            headline: "Automated sandboxed verification bot for practice challenges.",
+          },
         },
       },
-    },
-    select: { id: true },
-  });
+      select: { id: true },
+    });
+  } catch (err) {
+    // Handle concurrent first-time creation racing on unique usernameKey/email.
+    if (err && typeof err === "object" && "code" in err && err.code === "P2002") {
+      const winner = await db.user.findUnique({ where: { usernameKey: RUNNER_USERNAME }, select: { id: true } });
+      if (winner) return winner;
+    }
+    throw err;
+  }
 }
 
 /** Records an automated runner execution as a Level 4 CONTROLLED_TEST VerificationRecord. */

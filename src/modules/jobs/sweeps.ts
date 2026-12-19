@@ -1,5 +1,7 @@
 import "server-only";
+import { Client } from "pg";
 import { db } from "@/lib/db";
+import { env } from "@/lib/env";
 import { notify, type NotifyInput } from "@/modules/notifications/notify";
 import { AWAITING_REVIEW, refreshReviewState, transition } from "@/modules/solutions/service";
 import { REMINDER_AFTER_DAYS } from "@/modules/workspace/rules";
@@ -174,21 +176,33 @@ async function runStep(name: string, fn: () => Promise<number>): Promise<JobSwee
   }
 }
 
-/** Runs every sweep independently under a Postgres advisory lock so overlapping cron runs never collide. */
+/**
+ * Runs every sweep independently under a session-scoped Postgres advisory lock held on a single
+ * dedicated pg.Client (never pooled across connections) so overlapping cron runs never collide
+ * and the lock can never leak onto another pooled connection.
+ */
 export async function runAllJobs(now = new Date()) {
-  const lockRows = await db.$queryRaw<{ locked: boolean }[]>`SELECT pg_try_advisory_lock(${JOBS_ADVISORY_LOCK_KEY}) AS locked`;
-  if (!lockRows[0]?.locked) {
-    return {
-      reviewReminders: 0,
-      staleProblems: 0,
-      inactivityReminders: 0,
-      unansweredAppeals: 0,
-      ok: true,
-      skipped: true as const,
-      steps: {},
-    };
-  }
+  const lockClient = new Client({ connectionString: env.DATABASE_URL });
+  let locked = false;
+  await lockClient.connect();
   try {
+    const lockRes = await lockClient.query<{ locked: boolean }>(
+      "SELECT pg_try_advisory_lock($1::bigint) AS locked",
+      [JOBS_ADVISORY_LOCK_KEY.toString()],
+    );
+    locked = Boolean(lockRes.rows[0]?.locked);
+    if (!locked) {
+      return {
+        reviewReminders: 0,
+        staleProblems: 0,
+        inactivityReminders: 0,
+        unansweredAppeals: 0,
+        ok: true,
+        skipped: true as const,
+        steps: {},
+      };
+    }
+
     const [reviewRemindersRes, staleProblemsRes, inactivityRes, unansweredAppealsRes] = await Promise.all([
       runStep("reviewReminders", () => reviewReminders(now)),
       runStep("staleProblems", () => staleProblems(now)),
@@ -210,8 +224,13 @@ export async function runAllJobs(now = new Date()) {
       },
     };
   } finally {
-    await db.$queryRaw`SELECT pg_advisory_unlock(${JOBS_ADVISORY_LOCK_KEY})`.catch((err) => {
-      console.error("[jobs] failed to release advisory lock:", err);
-    });
+    if (locked) {
+      await lockClient
+        .query("SELECT pg_advisory_unlock($1::bigint)", [JOBS_ADVISORY_LOCK_KEY.toString()])
+        .catch((err) => {
+          console.error("[jobs] failed to release advisory lock:", err);
+        });
+    }
+    await lockClient.end().catch(() => {});
   }
 }

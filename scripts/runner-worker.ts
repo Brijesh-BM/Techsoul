@@ -1,12 +1,13 @@
 /**
  * Standalone HTTP worker for isolated challenge verification (RUNNER_MODE="remote").
- * Deploy on a small VPS with Docker installed (never on the public Next.js web container).
+ * Deploy directly on a small Linux VPS with Docker installed (never inside the Next.js container).
+ * If containerized itself, bind-mount paths must match the host Docker daemon.
  *
  *   RUNNER_SECRET="<16+ char secret>" PORT=8090 npx tsx scripts/runner-worker.ts
  */
-import { timingSafeEqual } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -14,6 +15,7 @@ import {
   RUNNER_LIMITS,
   buildDockerArgs,
   getChallengeSpec,
+  isSafeFilename,
   parseNodeTestOutput,
   parsePythonTestOutput,
 } from "../src/modules/runner/rules";
@@ -28,6 +30,15 @@ function authorized(header: string | undefined): boolean {
   const given = Buffer.from(header ?? "");
   const expected = Buffer.from(`Bearer ${secret}`);
   return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
+function forceRemoveContainer(containerName: string) {
+  try {
+    const killer = spawn("docker", ["rm", "-f", containerName], { stdio: "ignore" });
+    killer.unref();
+  } catch {
+    // Best-effort cleanup only.
+  }
 }
 
 const server = createServer(async (req, res) => {
@@ -60,22 +71,43 @@ const server = createServer(async (req, res) => {
       res.writeHead(400).end("Invalid challengeKey or code");
       return;
     }
+    if (Buffer.byteLength(code, "utf8") > RUNNER_LIMITS.maxCodeBytes) {
+      res.writeHead(413).end("Code exceeds maximum size");
+      return;
+    }
+    if (!isSafeFilename(spec.entryFile) || !isSafeFilename(spec.testFile)) {
+      res.writeHead(500).end("Invalid challenge spec");
+      return;
+    }
+
     const challengeDir = path.join(process.cwd(), "challenges", spec.key);
     const workDir = mkdtempSync(path.join(tmpdir(), `techsoul-worker-${spec.key}-`));
+    const containerName = `techsoul-worker-${randomUUID()}`;
     try {
+      // Ensure container user 65534:65534 (nobody) can traverse & read mounted files on Linux hosts.
+      chmodSync(workDir, 0o755);
       for (const s of spec.supportFiles) {
-        writeFileSync(path.join(workDir, s), readFileSync(path.join(challengeDir, s)));
+        if (!isSafeFilename(s)) throw new Error("Invalid support filename");
+        const target = path.join(workDir, s);
+        writeFileSync(target, readFileSync(path.join(challengeDir, s)));
+        chmodSync(target, 0o644);
       }
-      writeFileSync(path.join(workDir, spec.testFile), readFileSync(path.join(challengeDir, spec.testFile)));
-      writeFileSync(path.join(workDir, spec.entryFile), code, "utf8");
+      const testTarget = path.join(workDir, spec.testFile);
+      writeFileSync(testTarget, readFileSync(path.join(challengeDir, spec.testFile)));
+      chmodSync(testTarget, 0o644);
+      const entryTarget = path.join(workDir, spec.entryFile);
+      writeFileSync(entryTarget, code, "utf8");
+      chmodSync(entryTarget, 0o644);
+
       const started = Date.now();
       const result = await new Promise<{ stdout: string; stderr: string; exitCode: number | null; timedOut: boolean }>((resolve, reject) => {
-        const child = spawn("docker", buildDockerArgs(spec, workDir), { stdio: ["ignore", "pipe", "pipe"] });
+        const child = spawn("docker", buildDockerArgs(spec, workDir, containerName), { stdio: ["ignore", "pipe", "pipe"] });
         const out: Buffer[] = [];
         const err: Buffer[] = [];
         let timedOut = false;
         const timer = setTimeout(() => {
           timedOut = true;
+          forceRemoveContainer(containerName);
           child.kill("SIGKILL");
         }, RUNNER_LIMITS.timeoutMs);
         child.stdout.on("data", (d: Buffer) => out.push(d));
@@ -95,6 +127,7 @@ const server = createServer(async (req, res) => {
         : parsePythonTestOutput(result.stdout, result.stderr, result.exitCode, durationMs, result.timedOut);
       res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(parsed));
     } finally {
+      forceRemoveContainer(containerName);
       rmSync(workDir, { recursive: true, force: true });
     }
   } catch (err) {

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
 import type { SolutionDetail } from "@/modules/solutions/service";
 import { LEVELS, allowedKinds, verificationLevel } from "@/modules/verification/rules";
+import { RUNNER_USERNAME } from "@/modules/runner/constants";
 import { VerificationForm } from "./verification";
 
 type Props = {
@@ -50,7 +51,9 @@ export function VerificationSection({ solutionId, version, viewer, open }: Props
               </p>
               <p className="text-sm whitespace-pre-wrap">{r.method}</p>
               {r.environment && <p className="text-xs text-muted">{r.environment}</p>}
-              {viewer && viewer.id !== r.verifierId && <ReportButton targetType="VERIFICATION" targetId={r.id} />}
+              {viewer && viewer.id !== r.verifierId && r.verifier.username !== RUNNER_USERNAME && (
+                <ReportButton targetType="VERIFICATION" targetId={r.id} />
+              )}
             </li>
           ))}
         </ul>
