@@ -12,7 +12,7 @@ describe("practice challenges", () => {
   it("match the folders one to one, each with a test file", () => {
     const folders = readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => e.name);
     expect(challenges.map((c) => c.key).sort()).toEqual(folders.sort());
-    expect(challenges).toHaveLength(15);
+    expect(challenges).toHaveLength(21);
     for (const key of folders) expect(readdirSync(path.join(root, key)).some((f) => /(^test_.*\.py|\.test\.mjs)$/.test(f)), key).toBe(true);
     expect(existsSync(path.join(root, "README.md"))).toBe(true);
   });

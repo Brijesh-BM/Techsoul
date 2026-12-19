@@ -1,5 +1,8 @@
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  CHALLENGE_SPECS,
   buildDockerArgs,
   challengeKeyFromProblemId,
   formatVerificationMethod,
@@ -74,5 +77,14 @@ describe("runner rules", () => {
     expect(method).toContain("ttl-lru-cache");
     expect(method).toContain("PASSED (5 passed, 0 failed)");
     expect(method).toContain("99ms");
+  });
+
+  it("matches every folder in challenges/ one-to-one with CHALLENGE_SPECS", () => {
+    const root = path.join(process.cwd(), "challenges");
+    const folders = readdirSync(root, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && !e.name.startsWith("."))
+      .map((e) => e.name)
+      .sort();
+    expect(Object.keys(CHALLENGE_SPECS).sort()).toEqual(folders);
   });
 });

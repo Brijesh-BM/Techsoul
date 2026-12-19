@@ -25,8 +25,12 @@ export const RUNNER_LIMITS = {
 } as const;
 
 export const CHALLENGE_SPECS: Readonly<Record<string, ChallengeSpec>> = {
+  "async-batch-loader": { key: "async-batch-loader", runtime: "node", entryFile: "loader.mjs", supportFiles: [], testFile: "loader.test.mjs" },
+  "circuit-breaker": { key: "circuit-breaker", runtime: "node", entryFile: "breaker.mjs", supportFiles: [], testFile: "breaker.test.mjs" },
   "classification-metrics": { key: "classification-metrics", runtime: "python", entryFile: "metrics.py", supportFiles: [], testFile: "test_metrics.py" },
+  "confusion-matrix-calibration": { key: "confusion-matrix-calibration", runtime: "python", entryFile: "calibration.py", supportFiles: [], testFile: "test_calibration.py" },
   "connection-pool-leak": { key: "connection-pool-leak", runtime: "node", entryFile: "pool.mjs", supportFiles: [], testFile: "pool.test.mjs" },
+  "cosine-similarity-search": { key: "cosine-similarity-search", runtime: "python", entryFile: "search.py", supportFiles: [], testFile: "test_search.py" },
   "early-stopping-and-schedule": { key: "early-stopping-and-schedule", runtime: "python", entryFile: "train.py", supportFiles: [], testFile: "test_train.py" },
   "logistic-regression-training": { key: "logistic-regression-training", runtime: "python", entryFile: "model.py", supportFiles: [], testFile: "test_model.py" },
   "n-plus-one-feed": { key: "n-plus-one-feed", runtime: "node", entryFile: "feed.mjs", supportFiles: ["db.mjs"], testFile: "feed.test.mjs" },
@@ -35,8 +39,10 @@ export const CHALLENGE_SPECS: Readonly<Record<string, ChallengeSpec>> = {
   "retrieval-chunking": { key: "retrieval-chunking", runtime: "python", entryFile: "chunker.py", supportFiles: [], testFile: "test_chunker.py" },
   "retry-with-backoff": { key: "retry-with-backoff", runtime: "node", entryFile: "retry.mjs", supportFiles: [], testFile: "retry.test.mjs" },
   "sliding-rate-limiter": { key: "sliding-rate-limiter", runtime: "node", entryFile: "limiter.mjs", supportFiles: [], testFile: "limiter.test.mjs" },
+  "softmax-numerical-stability": { key: "softmax-numerical-stability", runtime: "python", entryFile: "softmax.py", supportFiles: [], testFile: "test_softmax.py" },
   "stable-pagination": { key: "stable-pagination", runtime: "node", entryFile: "feed.mjs", supportFiles: [], testFile: "feed.test.mjs" },
   "streaming-csv-parser": { key: "streaming-csv-parser", runtime: "node", entryFile: "csv.mjs", supportFiles: [], testFile: "csv.test.mjs" },
+  "token-bucket-limiter": { key: "token-bucket-limiter", runtime: "node", entryFile: "bucket.mjs", supportFiles: [], testFile: "bucket.test.mjs" },
   "train-test-leakage": { key: "train-test-leakage", runtime: "python", entryFile: "prepare.py", supportFiles: [], testFile: "test_prepare.py" },
   "ttl-lru-cache": { key: "ttl-lru-cache", runtime: "node", entryFile: "cache.mjs", supportFiles: [], testFile: "cache.test.mjs" },
   "webhook-idempotency": { key: "webhook-idempotency", runtime: "node", entryFile: "webhook.mjs", supportFiles: ["store.mjs"], testFile: "webhook.test.mjs" },
