@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { deleteAccountAction } from "@/modules/account/actions";
 
-export function DeleteAccountForm() {
+/** `username` is set for accounts without a password, which confirm by typing it instead. */
+export function DeleteAccountForm({ username }: { username: string | null }) {
   const [state, action, pending] = useActionState(deleteAccountAction, initialFormState);
   const e = state.fieldErrors ?? {};
   return (
@@ -20,9 +21,15 @@ export function DeleteAccountForm() {
           solutions and comments stay for the people who rely on them, shown as “Deleted user”. Your pending solutions are
           withdrawn and your open problems are closed. This can’t be undone.
         </p>
-        <Field label="Password" htmlFor="delete-password" error={e.password}>
-          <PasswordInput id="delete-password" name="password" autoComplete="current-password" invalid={!!e.password} />
-        </Field>
+        {username ? (
+          <Field label={`Type your username (${username})`} htmlFor="delete-username" error={e.username}>
+            <Input id="delete-username" name="username" autoComplete="off" invalid={!!e.username} />
+          </Field>
+        ) : (
+          <Field label="Password" htmlFor="delete-password" error={e.password}>
+            <PasswordInput id="delete-password" name="password" autoComplete="current-password" invalid={!!e.password} />
+          </Field>
+        )}
         <Field label="Type DELETE to confirm" htmlFor="delete-confirm" error={e.confirm}>
           <Input id="delete-confirm" name="confirm" autoComplete="off" invalid={!!e.confirm} />
         </Field>

@@ -9,6 +9,7 @@ export async function makeUser() {
     data: {
       email: `${id}@example.test`, username: `u_${id}`, usernameKey: `u_${id}`, passwordHash: "x", trustLevel: 2,
       emailVerifiedAt: new Date(), ageConfirmedAt: new Date(), termsAcceptedAt: new Date(), termsVersion: "test",
+      profile: { create: { displayName: "Test person" } },
     },
   });
   return { ...user, emailVerified: true };

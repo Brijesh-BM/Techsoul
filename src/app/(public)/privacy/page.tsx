@@ -10,6 +10,7 @@ export default function PrivacyPage() {
       <h2>What we collect</h2>
       <ul>
         <li>Account: email, username, a hashed password (Argon2id), and when you confirmed you are 18+ and accepted the terms.</li>
+        <li>GitHub, only if you use it: your GitHub account id, username, name and verified primary email. We don’t keep an access token or read private repositories.</li>
         <li>Profile: what you choose to add — name, headline, experience, location, links, skills and a profile picture (location data in photos is removed).</li>
         <li>Activity: problems, solutions, comments, bookmarks, participation, reviews, reputation and notifications.</li>
         <li>Security: active sessions (device description), rate-limit counters and an audit log of administrative and security actions.</li>
@@ -18,7 +19,8 @@ export default function PrivacyPage() {
       <h2>What is public</h2>
       <p>
         Your profile (you can hide location and links), public problems, comments, solution titles and statuses, and
-        solutions you choose to publish. Your email address is never shown. Solution contents are sealed (see the Terms).
+        solutions you choose to publish. Your email address is never shown. Solution contents are sealed (see the Terms). Checks
+        you record on a solution are shown with your name to whoever can see that solution.
       </p>
 
       <h2>Why we use it</h2>

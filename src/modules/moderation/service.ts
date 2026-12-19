@@ -32,6 +32,15 @@ export async function describeTarget(type: ReportTargetType, id: string): Promis
     const c = await db.contribution.findUnique({ where: { id }, select: { title: true, authorId: true, problemId: true, removedAt: true } });
     return c ? { exists: true, title: c.title, url: `/problems/${c.problemId}?tab=investigation`, authorId: c.authorId, removed: Boolean(c.removedAt) } : missing;
   }
+  if (type === "VERIFICATION") {
+    const r = await db.verificationRecord.findUnique({
+      where: { id },
+      select: { method: true, verifierId: true, removedAt: true, version: { select: { solutionId: true } } },
+    });
+    return r
+      ? { exists: true, title: `“${excerpt(r.method, 100)}”`, url: `/solutions/${r.version.solutionId}`, authorId: r.verifierId, removed: Boolean(r.removedAt) }
+      : missing;
+  }
   const u = await db.user.findUnique({ where: { id }, select: { username: true, status: true } });
   return u ? { exists: true, title: `@${u.username}`, url: `/u/${u.username}`, authorId: id, removed: u.status === "SUSPENDED" } : missing;
 }
@@ -44,7 +53,16 @@ export async function canReport(type: ReportTargetType, id: string, reporterId: 
     return (await db.contribution.count({ where: { id, removedAt: null, problem: { status: { in: PUBLIC_STATUSES }, visibility: "PUBLIC" } } })) > 0;
   }
   if (type === "USER") return id !== reporterId && (await db.user.count({ where: { id, status: "ACTIVE" } })) > 0;
-  const s = await db.solution.findUnique({ where: { id }, select: { solverId: true, isPublished: true, firstSubmittedAt: true, problem: { select: { creatorId: true } } } });
+  // A check is visible to whoever can see its solution.
+  const solutionId = type === "VERIFICATION"
+    ? (await db.verificationRecord.findFirst({ where: { id, removedAt: null }, select: { version: { select: { solutionId: true } } } }))?.version.solutionId
+    : id;
+  if (!solutionId) return false;
+  if (type === "VERIFICATION") {
+    const own = await db.solution.count({ where: { id: solutionId, solverId: reporterId } });
+    if (own) return true;
+  }
+  const s = await db.solution.findUnique({ where: { id: solutionId }, select: { solverId: true, isPublished: true, firstSubmittedAt: true, problem: { select: { creatorId: true } } } });
   return Boolean(s && s.firstSubmittedAt && (s.isPublished || s.problem.creatorId === reporterId));
 }
 

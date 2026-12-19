@@ -66,6 +66,14 @@ export const signupSchema = z
     message: "Your password shouldn't contain your email name.",
   });
 
+/** Finishing a sign-up started with GitHub: the email comes from GitHub and there is no password. */
+export const githubSignupSchema = z.object({
+  displayName: displayNameSchema,
+  username: usernameSchema,
+  ageConfirmed: mustBeChecked("You must be 18 or older to use Techsoul."),
+  termsAccepted: mustBeChecked("Please accept the terms to continue."),
+});
+
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Enter your password.").max(PASSWORD_MAX),

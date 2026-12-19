@@ -765,3 +765,14 @@ Still open (not part of stage 1): reputation points already awarded are not reve
 - **Migration:** `20261218154826_contributions_evidence_commitment` only adds columns and one table. Run `npm run db:migrate` on existing databases.
 
 Not done in stage 2: Explore filters for materials/review promise (stage 4), contributions on profiles (stage 3), reminders when a promised review is late.
+
+## TechSoul 2.0 — Stage 3: GitHub and verified skill
+
+- **GitHub sign-in** (`modules/auth/github.ts`), shown only when an OAuth app is configured. An existing account is linked by email only if that email was already verified here. New people confirm age and terms; their account has no password until they set one by email. No access token is stored.
+- **Issue import:** the quick problem form can be pre-filled from a public GitHub issue.
+- **Pull request and commit links** record the commit they pointed at, GitHub's check results, and a warning when the change edits tests or CI. These are pointers for a reviewer and never raise the verification level.
+- **Verification levels** (`modules/verification`), per submitted version: 0 Submitted, 1 Evidence attached, 2 Creator reviewed, 3 Reproduced (someone other than the solver), 4 Verified (creator or moderator tested a named commit). Failed checks are shown too. Checks can be reported and removed.
+- **Demonstrated skills** on profiles: counts of accepted solutions and useful contributions per domain and technology, with the highest level reached. Public problems only.
+- **Migration:** `20261219090000_github_verification`.
+
+Limits to know about: a level records what a person reported doing; Techsoul does not run any code. Nothing prevents two cooperating accounts from vouching for each other (anti-fraud work is still open). Not done: private repositories, automatic test runs, notifying the solver of a new check.

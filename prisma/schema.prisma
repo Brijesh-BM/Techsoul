@@ -155,6 +155,11 @@ model User {
   email                 String     @unique
   emailVerifiedAt       DateTime?
   passwordHash          String
+  /// False for accounts created with GitHub that never chose a password.
+  passwordSet           Boolean    @default(true)
+  /// GitHub's numeric account id: stable even if the login is renamed.
+  githubId              String?    @unique
+  githubLogin           String?
   /// Display form chosen by the user; `usernameKey` (lowercase) enforces uniqueness.
   username              String
   usernameKey           String     @unique
@@ -195,6 +200,7 @@ model User {
   pinnedClarifications  Clarification[]          @relation("ClarificationPinnedBy")
   solutions             Solution[]               @relation("Solver")
   contributions         Contribution[]
+  verifications         VerificationRecord[]
   solutionEvents        SolutionStatusEvent[]
   reviews               Review[]                 @relation("Reviewer")
   reputationEvents      ReputationEvent[]
@@ -909,9 +915,51 @@ model SolutionVersion {
   artifacts   SolutionArtifact[]
   assessments CriterionAssessment[]
   reviews     Review[]
+  verifications VerificationRecord[]
 
   @@unique([solutionId, number])
   @@map("solution_versions")
+}
+
+enum VerificationKind {
+  REPRODUCTION // Someone other than the solver ran it and got the same result
+  CONTROLLED_TEST // The creator or a moderator tested a specific commit
+}
+
+/// What somebody other than the solver actually checked, for one submitted version.
+model VerificationRecord {
+  id          String           @id @default(cuid())
+  versionId   String
+  verifierId  String
+  kind        VerificationKind
+  passed      Boolean
+  /// What was run and observed.
+  method      String
+  environment String?
+  commitSha   String?
+  removedAt   DateTime?
+  createdAt   DateTime         @default(now())
+
+  version  SolutionVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  verifier User            @relation(fields: [verifierId], references: [id], onDelete: Cascade)
+
+  @@unique([versionId, verifierId, kind])
+  @@index([verifierId])
+  @@map("verification_records")
+}
+
+/// A GitHub identity waiting for the person to confirm age and terms. Expires quickly.
+model PendingGithubSignup {
+  /// SHA-256 of the token held in the browser's cookie.
+  id          String   @id
+  githubId    String
+  githubLogin String
+  email       String
+  name        String
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@map("pending_github_signups")
 }
 
 /// One deliverable of a version (v1 §9.1). Exactly one of fileId / url / snippet is set.
@@ -929,6 +977,10 @@ model SolutionArtifact {
   isEvidence Boolean        @default(false)
   /// Acceptance criteria this evidence is offered for.
   criterionIds String[]     @default([])
+  /// For GitHub pull request and commit links: the commit they pointed at when added.
+  commitSha  String?
+  /// GitHub's state at that moment (checks, changed test/CI files). Supporting information only.
+  githubSnapshot Json?
   order      Int            @default(0)
   createdAt  DateTime       @default(now())
 
@@ -1094,6 +1146,7 @@ model Notification {
 // ─────────────────────────────────────────────────────────────
 
 enum ReportTargetType {
+  VERIFICATION
   PROBLEM
   SOLUTION
   COMMENT

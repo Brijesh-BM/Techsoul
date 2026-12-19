@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
+import { GithubButton } from "@/components/auth/github-button";
 import { SignupForm } from "@/components/auth/signup-form";
 import { getCurrentUser } from "@/modules/auth/dal";
 
@@ -25,6 +26,7 @@ export default function SignupPage() {
       <Suspense fallback={null}>
         <RedirectIfSignedIn />
       </Suspense>
+      <GithubButton />
       <SignupForm />
     </AuthCard>
   );

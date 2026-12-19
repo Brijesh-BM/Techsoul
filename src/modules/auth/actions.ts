@@ -249,7 +249,7 @@ export async function resetPasswordAction(_prev: FormState, formData: FormData):
     if (consumed.count !== 1) return null;
     const updated = await tx.user.update({
       where: { id: record.userId },
-      data: { passwordHash },
+      data: { passwordHash, passwordSet: true },
       select: { id: true, email: true, profile: { select: { displayName: true } } },
     });
     await tx.passwordResetToken.deleteMany({ where: { userId: record.userId, usedAt: null } });

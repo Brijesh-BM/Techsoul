@@ -11,10 +11,11 @@ import { Alert, Skeleton } from "@/components/ui/states";
 import { SolutionStatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/cn";
 import { getCurrentUser } from "@/modules/auth/dal";
+import { VerificationSection } from "@/components/verification/verification-section";
 import { avatarUrl } from "@/modules/profiles/avatar-url";
 import { createRevisionAction, withdrawSolutionAction } from "@/modules/solutions/actions";
 import { canTransition } from "@/modules/solutions/rules";
-import { getSolutionForViewer } from "@/modules/solutions/service";
+import { getSolutionForViewer, isStaff } from "@/modules/solutions/service";
 import { AppealForm, AppealResponseForm, HonorableMentionForm, PublishToggle, ReviewPanel } from "@/components/reviews/review-forms";
 import { ReviewHistory, WhatChanged } from "@/components/reviews/what-changed";
 import { formatDate } from "@/components/problems/problem-overview";
@@ -173,6 +174,13 @@ async function SolutionDetailView({ params, searchParams }: PageProps<"/solution
       )}
 
       <VersionContent version={version} />
+
+      <VerificationSection
+        solutionId={solution.id}
+        version={version}
+        viewer={user ? { id: user.id, emailVerified: user.emailVerified, isSolver: solution.isSolver, isCreator: solution.isCreator, isStaff: isStaff(user) } : null}
+        open={!solution.removedAt && solution.status !== "WITHDRAWN"}
+      />
 
       {previous && insider && <WhatChanged current={version} previous={previous} />}
 

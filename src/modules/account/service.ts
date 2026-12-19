@@ -13,11 +13,11 @@ import { ACTIVE_STATUSES } from "@/modules/problems/constants";
  * Includes drafts and private content that only the user can see.
  */
 export async function exportUserData(userId: string) {
-  const [user, problems, solutions, comments, bookmarks, contributions, notifications, reputation, reports, participations] = await Promise.all([
+  const [user, problems, solutions, comments, bookmarks, contributions, notifications, reputation, reports, participations, verifications] = await Promise.all([
     db.user.findUnique({
       where: { id: userId },
       select: {
-        email: true, username: true, role: true, status: true, trustLevel: true, createdAt: true, emailVerifiedAt: true,
+        email: true, username: true, githubLogin: true, role: true, status: true, trustLevel: true, createdAt: true, emailVerifiedAt: true,
         ageConfirmedAt: true, termsAcceptedAt: true, termsVersion: true, lastLoginAt: true, emailNotifications: true,
         profile: { select: { displayName: true, headline: true, bio: true, location: true, websiteUrl: true, githubUrl: true, linkedinUrl: true, showLocation: true, showLinks: true } },
         domains: { select: { kind: true, domain: { select: { name: true } } } },
@@ -42,7 +42,7 @@ export async function exportUserData(userId: string) {
         versions: {
           select: {
             number: true, title: true, summary: true, explanation: true, instructions: true, aiDisclosure: true, licenseId: true, changeNote: true, submittedAt: true,
-            artifacts: { select: { label: true, family: true, source: true, url: true, snippet: true, file: { select: { originalName: true, size: true } } } },
+            artifacts: { select: { label: true, family: true, source: true, url: true, commitSha: true, snippet: true, file: { select: { originalName: true, size: true } } } },
             assessments: { select: { by: true, criterionText: true, result: true, note: true } },
           },
         },
@@ -56,8 +56,9 @@ export async function exportUserData(userId: string) {
     db.reputationEvent.findMany({ where: { userId }, select: { amount: true, reason: true, sourceType: true, sourceId: true, createdAt: true } }),
     db.report.findMany({ where: { reporterId: userId }, select: { targetType: true, targetId: true, reason: true, details: true, status: true, createdAt: true } }),
     db.workspaceParticipant.findMany({ where: { userId }, select: { problemId: true, kind: true, etaAt: true, planNote: true, startedAt: true, leftAt: true } }),
+    db.verificationRecord.findMany({ where: { verifierId: userId }, select: { kind: true, passed: true, method: true, environment: true, commitSha: true, createdAt: true } }),
   ]);
-  return { exportedAt: new Date().toISOString(), format: "techsoul-export-v1", user, problems, solutions, comments, contributions, bookmarks, participations, notifications, reputation, reports };
+  return { exportedAt: new Date().toISOString(), format: "techsoul-export-v1", user, problems, solutions, comments, contributions, bookmarks, participations, verifications, notifications, reputation, reports };
 }
 
 /**
@@ -67,7 +68,7 @@ export async function exportUserData(userId: string) {
  * withdrawn, and the user's active problems are closed so solvers aren't left waiting.
  */
 export async function deleteAccount(userId: string) {
-  const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, profile: { select: { avatarKey: true } } } });
+  const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true, profile: { select: { avatarKey: true } } } });
 
   const draftProblems = await db.problem.findMany({ where: { creatorId: userId, publishedAt: null }, select: { id: true, resources: { select: { fileId: true } } } });
   const draftSolutions = await db.solution.findMany({
@@ -113,6 +114,7 @@ export async function deleteAccount(userId: string) {
     await tx.session.deleteMany({ where: { userId } });
     await tx.emailVerificationToken.deleteMany({ where: { userId } });
     await tx.passwordResetToken.deleteMany({ where: { userId } });
+    await tx.pendingGithubSignup.deleteMany({ where: { email: user.email } });
     await tx.userProfile.update({
       where: { userId },
       data: { displayName: "Deleted user", headline: null, bio: null, location: null, websiteUrl: null, githubUrl: null, linkedinUrl: null, avatarKey: null, showLocation: false, showLinks: false },
@@ -124,6 +126,9 @@ export async function deleteAccount(userId: string) {
         username: `deleted-${suffix}`,
         usernameKey: `deleted-${suffix}`,
         passwordHash: placeholderHash,
+        passwordSet: true,
+        githubId: null,
+        githubLogin: null,
         status: "DELETED",
         deletedAt: new Date(),
         role: "USER",

@@ -84,7 +84,7 @@ test("stage 2: quick problem, contributions, optional criteria and evidence", as
     await solver.locator("#summary").fill("A unique delivery id column makes a retried webhook a no-op instead of a new order.");
     await solver.locator("#explanation").fill("The handler now records each delivery id in the same transaction as the order. ".repeat(3));
     await solver.getByRole("tab", { name: "Add a link" }).click();
-    await solver.locator("#artifact-url").fill("https://github.com/example/shop/pull/3");
+    await solver.locator("#artifact-url").fill("https://ci.example.test/runs/3");
     await solver.locator("#link-label").fill("Replay test run");
     await solver.getByRole("checkbox", { name: /Replaying a webhook/ }).check();
     await solver.getByRole("button", { name: "Add link" }).click();

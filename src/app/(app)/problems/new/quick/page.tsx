@@ -7,12 +7,16 @@ import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Skeleton } from "@/components/ui/states";
 import { requireUser } from "@/modules/auth/dal";
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/form";
+import { Alert } from "@/components/ui/states";
+import { importIssue } from "@/modules/github/import";
 import { listTechnologyOptions } from "@/modules/profiles/queries";
 import { listActiveCategories, listActiveDomains } from "@/modules/taxonomy/queries";
 
 export const metadata: Metadata = { title: "Quick problem" };
 
-export default function QuickProblemPage() {
+export default function QuickProblemPage({ searchParams }: PageProps<"/problems/new/quick">) {
   return (
     <div className="flex max-w-3xl flex-col gap-8">
       <PageHeader
@@ -25,14 +29,14 @@ export default function QuickProblemPage() {
         <Link href="/problems/new" className="font-medium underline underline-offset-2">Use the full form</Link>.
       </p>
       <Suspense fallback={<Skeleton className="h-[36rem] w-full" />}>
-        <Quick />
+        <Quick searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Quick() {
-  const user = await requireUser("/problems/new/quick");
+async function Quick({ searchParams }: Pick<PageProps<"/problems/new/quick">, "searchParams">) {
+  const [user, params] = await Promise.all([requireUser("/problems/new/quick"), searchParams]);
   if (!user.emailVerified) {
     return (
       <EmptyState
@@ -44,5 +48,24 @@ async function Quick() {
     );
   }
   const [categories, domains, technologies] = await Promise.all([listActiveCategories(), listActiveDomains(), listTechnologyOptions()]);
-  return <QuickProblemForm categories={categories} domains={domains} technologies={technologies} />;
+  const issueUrl = typeof params.issue === "string" ? params.issue : "";
+  const imported = issueUrl ? await importIssue(user.id, issueUrl) : null;
+  const draft = imported && !("error" in imported) ? imported : null;
+
+  return (
+    <>
+      <form method="get" className="flex flex-col gap-2 rounded-md border border-border p-4 sm:flex-row sm:items-end">
+        <div className="flex-1">
+          <Field label="Start from a public GitHub issue" htmlFor="issue" hint="Only post issues you maintain or are allowed to share.">
+            <Input id="issue" name="issue" type="url" maxLength={300} defaultValue={issueUrl} placeholder="https://github.com/owner/repo/issues/123" />
+          </Field>
+        </div>
+        <Button type="submit" variant="secondary">Import</Button>
+      </form>
+      {imported && "error" in imported && <Alert tone="warning">{imported.error}</Alert>}
+      {draft && <Alert tone="success">Issue imported. Check the text, fill in the rest, then post.</Alert>}
+      {/* The key remounts the form so a newly imported issue replaces the field values. */}
+      <QuickProblemForm key={issueUrl} initial={draft ?? undefined} categories={categories} domains={domains} technologies={technologies} />
+    </>
+  );
 }

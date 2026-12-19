@@ -11,6 +11,11 @@ import { countOtherSessions } from "@/modules/auth/session";
 import { emailNotificationsEnabled } from "@/modules/notifications/queries";
 import { EmailPreferenceForm } from "@/components/settings/email-preference-form";
 import { DeleteAccountForm } from "@/components/settings/delete-account-form";
+import { SetPasswordLinkForm } from "@/components/auth/github";
+import { disconnectGithubAction } from "@/modules/auth/github-actions";
+import { GITHUB_MESSAGES } from "@/modules/auth/github-messages";
+import { githubEnabled } from "@/modules/github/oauth";
+import { getSignInMethods } from "@/modules/auth/sign-in-methods";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -27,9 +32,10 @@ export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
 
 async function Settings({ searchParams }: Pick<PageProps<"/settings">, "searchParams">) {
   const [user, params] = await Promise.all([requireUser("/settings"), searchParams]);
-  const [otherSessions, prefs] = await Promise.all([
+  const [otherSessions, prefs, signIn] = await Promise.all([
     countOtherSessions(user.id, user.sessionId),
     emailNotificationsEnabled(user.id),
+    getSignInMethods(user.id),
   ]);
 
   return (
@@ -59,8 +65,44 @@ async function Settings({ searchParams }: Pick<PageProps<"/settings">, "searchPa
         <EmailPreferenceForm enabled={prefs} />
       </Section>
 
+      {(githubEnabled() || signIn.githubLogin) && (
+        <Section title="GitHub">
+          {params.github === "connected" && <Alert tone="success">GitHub connected.</Alert>}
+          {typeof params.github === "string" && GITHUB_MESSAGES[params.github] && <Alert tone="warning">{GITHUB_MESSAGES[params.github]}</Alert>}
+          {signIn.githubLogin ? (
+            <>
+              <p className="text-sm">
+                Connected as <strong>{signIn.githubLogin}</strong>. You can log in with GitHub.
+              </p>
+              {signIn.passwordSet ? (
+                <form action={disconnectGithubAction}>
+                  <Button type="submit" variant="secondary" size="sm">Disconnect GitHub</Button>
+                </form>
+              ) : (
+                <p className="text-[13px] text-muted">Set a password before disconnecting, so you can still log in.</p>
+              )}
+            </>
+          ) : !user.emailVerified ? (
+            <p className="text-sm text-muted">Verify your email to connect GitHub.</p>
+          ) : (
+            <div>
+              <a href="/api/auth/github" className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm font-medium hover:bg-surface">
+                Connect GitHub
+              </a>
+            </div>
+          )}
+        </Section>
+      )}
+
       <Section title="Password">
-        <ChangePasswordForm />
+        {signIn.passwordSet ? (
+          <ChangePasswordForm />
+        ) : (
+          <>
+            <p className="text-sm text-muted">You signed up with GitHub and haven’t set a password.</p>
+            <SetPasswordLinkForm />
+          </>
+        )}
       </Section>
 
       <Section title="Sessions">
@@ -79,7 +121,7 @@ async function Settings({ searchParams }: Pick<PageProps<"/settings">, "searchPa
             Download my data
           </a>
         </div>
-        <DeleteAccountForm />
+        <DeleteAccountForm username={signIn.passwordSet ? null : user.username} />
       </Section>
     </>
   );

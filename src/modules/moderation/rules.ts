@@ -20,6 +20,7 @@ export const REASONS_FOR: Record<ReportTargetType, ReportReason[]> = {
   COMMENT: ["SPAM", "ABUSE", "INAPPROPRIATE", "MISLEADING", "UNDISCLOSED_AI"],
   USER: ["SPAM", "ABUSE", "INAPPROPRIATE", "MISLEADING"],
   CONTRIBUTION: ["SPAM", "ABUSE", "INAPPROPRIATE", "MISLEADING", "UNDISCLOSED_AI", "COPYRIGHT"],
+  VERIFICATION: ["MISLEADING", "SPAM", "ABUSE", "INAPPROPRIATE"],
 };
 
 export const TARGET_LABELS: Record<ReportTargetType, string> = {
@@ -28,6 +29,7 @@ export const TARGET_LABELS: Record<ReportTargetType, string> = {
   COMMENT: "Comment",
   USER: "User",
   CONTRIBUTION: "Contribution",
+  VERIFICATION: "Verification check",
 };
 
 /** E.7: content removed by moderation costs its author 50 reputation (once per item). */

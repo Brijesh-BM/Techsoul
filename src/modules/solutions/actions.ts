@@ -6,6 +6,8 @@ import { after } from "next/server";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { AiDisclosure, ArtifactFamily, CriterionResult } from "@/generated/prisma/enums";
+import { fetchCodeSnapshot } from "@/modules/github/client";
+import { parseCodeUrl } from "@/modules/github/rules";
 import { db } from "@/lib/db";
 import { bool, str, strings } from "@/lib/form-data";
 import { getCurrentUser, requireVerifiedUser } from "@/modules/auth/dal";
@@ -236,6 +238,12 @@ export async function addArtifactAction(_prev: FormState, formData: FormData): P
     const url = values.url.trim();
     if (!isHttpUrl(url) || url.length > 1000) return { fieldErrors: { url: "Enter a full link starting with https://" }, values };
     data = { versionId: found.version.id, source, ...base.data, criterionIds, url };
+    const code = parseCodeUrl(url);
+    // Best effort: if GitHub can't be read, the link is still added, just without a commit.
+    if (code && (await consumeRateLimit(`github-snapshot:${user.id}`, 20, 3600)).ok) {
+      const found = await fetchCodeSnapshot(code);
+      if (found) data = { ...data, commitSha: found.commitSha, githubSnapshot: found.snapshot };
+    }
   } else {
     const snippet = values.snippet.replace(/\s+$/, "");
     if (snippet.trim().length < 2) return { fieldErrors: { snippet: "Paste the code." }, values };
@@ -345,8 +353,9 @@ export async function createRevisionAction(formData: FormData): Promise<void> {
       },
     });
     await tx.solutionArtifact.createMany({
-      data: latest.artifacts.map(({ family, source, label, url, fileId, snippet, language, isEvidence, criterionIds, order }) => ({
-        versionId: next.id, family, source, label, url, fileId, snippet, language, isEvidence, criterionIds, order,
+      data: latest.artifacts.map(({ family, source, label, url, fileId, snippet, language, isEvidence, criterionIds, commitSha, githubSnapshot, order }) => ({
+        versionId: next.id, family, source, label, url, fileId, snippet, language, isEvidence, criterionIds, commitSha, order,
+        githubSnapshot: githubSnapshot ?? undefined,
       })),
     });
     await tx.criterionAssessment.createMany({

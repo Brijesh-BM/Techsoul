@@ -9,7 +9,7 @@ import { canTransition, SUBMITTED_STATUSES } from "./rules";
 
 type Tx = Prisma.TransactionClient;
 
-const isStaff = (u: CurrentUser | null) => u?.role === "MODERATOR" || u?.role === "ADMIN";
+export const isStaff = (u: CurrentUser | null) => u?.role === "MODERATOR" || u?.role === "ADMIN";
 
 export const solutionDetailInclude = {
   problem: {
@@ -36,6 +36,12 @@ export const solutionDetailInclude = {
         include: { file: { select: { id: true, originalName: true, extension: true, size: true, scanStatus: true } } },
       },
       assessments: { orderBy: { criterionIndex: "asc" } },
+      reviews: { select: { id: true } },
+      verifications: {
+        where: { removedAt: null },
+        orderBy: { createdAt: "asc" },
+        include: { verifier: { select: { username: true, profile: { select: { displayName: true } } } } },
+      },
     },
   },
   events: {

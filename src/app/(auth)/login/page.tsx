@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
+import { GithubButton } from "@/components/auth/github-button";
+import { GITHUB_MESSAGES } from "@/modules/auth/github-messages";
 import { LoginForm } from "@/components/auth/login-form";
 import { Alert, Skeleton } from "@/components/ui/states";
 import { safeRedirectPath } from "@/lib/request";
@@ -40,7 +42,11 @@ async function LoginContent({ searchParams }: Pick<PageProps<"/login">, "searchP
       {params.reset === "1" && (
         <Alert tone="success">Your password was changed. Log in with your new password.</Alert>
       )}
-      <LoginForm next={next} />
+      {typeof params.github === "string" && GITHUB_MESSAGES[params.github] && <Alert tone="warning">{GITHUB_MESSAGES[params.github]}</Alert>}
+      <div>
+        <GithubButton />
+        <LoginForm next={next} />
+      </div>
     </div>
   );
 }

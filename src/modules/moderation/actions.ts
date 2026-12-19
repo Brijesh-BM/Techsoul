@@ -130,6 +130,8 @@ async function removeContent(tx: Parameters<Parameters<typeof db.$transaction>[0
     await refreshReviewState(tx, s.problemId);
   } else if (type === "CONTRIBUTION") {
     await tx.contribution.update({ where: { id }, data: { removedAt: now } });
+  } else if (type === "VERIFICATION") {
+    await tx.verificationRecord.update({ where: { id }, data: { removedAt: now } });
   } else {
     await suspendUser(tx, id, "Removed after a report");
   }
@@ -154,6 +156,8 @@ export async function restoreContentAction(_prev: FormState, formData: FormData)
       await refreshSolutionCount(tx, s.problemId);
     } else if (type === "CONTRIBUTION") {
       await tx.contribution.update({ where: { id }, data: { removedAt: null } });
+    } else if (type === "VERIFICATION") {
+      await tx.verificationRecord.update({ where: { id }, data: { removedAt: null } });
     }
     await tx.reputationEvent.deleteMany({ where: { reason: "CONTENT_REMOVED", sourceType: type, sourceId: id } });
     await recordAudit({ actorId: staff.id, action: "moderation.content.restore", targetType: type, targetId: id }, tx);

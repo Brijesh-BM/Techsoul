@@ -11,7 +11,18 @@ import { useManualSubmit } from "./step-form";
 type Option = { id: string; name: string };
 
 /** One page: enough to reproduce and explain a problem. Everything else can be added later. */
-export function QuickProblemForm({ categories, domains, technologies }: { categories: Option[]; domains: Option[]; technologies: TechnologyOption[] }) {
+export function QuickProblemForm({
+  categories,
+  domains,
+  technologies,
+  initial,
+}: {
+  categories: Option[];
+  domains: Option[];
+  technologies: TechnologyOption[];
+  /** Pre-filled from an imported issue. */
+  initial?: { title: string; description: string; codeUrl: string };
+}) {
   const { state, pending, onSubmit } = useManualSubmit(createQuickProblemAction);
   const e = state.fieldErrors ?? {};
 
@@ -19,7 +30,7 @@ export function QuickProblemForm({ categories, domains, technologies }: { catego
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       <FormMessage state={state} />
       <Field label="Title" htmlFor="title" required error={e.title} hint="Say what goes wrong, e.g. “CSV export times out after 30 seconds”.">
-        <Input id="title" name="title" maxLength={LIMITS.title.max} invalid={!!e.title} />
+        <Input id="title" name="title" defaultValue={initial?.title} maxLength={LIMITS.title.max} invalid={!!e.title} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Problem type" htmlFor="categoryId" required error={e.categoryId}>
@@ -42,7 +53,7 @@ export function QuickProblemForm({ categories, domains, technologies }: { catego
       </div>
       <TechnologyPicker name="technologyIds" options={technologies} defaultSelected={[]} max={LIMITS.technologies.max} error={e.technologyIds} />
       <Field label="What is happening?" htmlFor="description" required error={e.description} hint={`At least ${LIMITS.description.min} characters. Include what you expected.`}>
-        <Textarea id="description" name="description" rows={6} maxLength={LIMITS.description.max} invalid={!!e.description} />
+        <Textarea id="description" name="description" defaultValue={initial?.description} rows={6} maxLength={LIMITS.description.max} invalid={!!e.description} />
       </Field>
       <Field label="Error message or log" htmlFor="currentBehavior" error={e.currentBehavior} hint="Optional. Remove passwords, keys and personal data first.">
         <Textarea id="currentBehavior" name="currentBehavior" rows={4} className="font-mono text-[13px]" maxLength={LIMITS.behavior.max} invalid={!!e.currentBehavior} />
@@ -51,7 +62,7 @@ export function QuickProblemForm({ categories, domains, technologies }: { catego
         <Textarea id="attempted" name="attempted" rows={3} maxLength={LIMITS.attempted.max} invalid={!!e.attempted} />
       </Field>
       <Field label="Link to code" htmlFor="codeUrl" error={e.codeUrl} hint="Optional. A repository, gist or minimal example.">
-        <Input id="codeUrl" name="codeUrl" type="url" maxLength={1000} invalid={!!e.codeUrl} placeholder="https://github.com/…" />
+        <Input id="codeUrl" name="codeUrl" defaultValue={initial?.codeUrl} type="url" maxLength={1000} invalid={!!e.codeUrl} placeholder="https://github.com/…" />
       </Field>
       <div className="flex flex-col gap-1">
         <label className="flex items-start gap-2 text-sm">

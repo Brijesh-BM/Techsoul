@@ -8,6 +8,7 @@ import type { CriterionResult } from "@/generated/prisma/enums";
 import { cn } from "@/lib/cn";
 import { formatBytes, mayExecuteCode } from "@/modules/files/validation";
 import { AI_DISCLOSURE, FAMILY_LABELS, RESULT_LABELS } from "@/modules/solutions/rules";
+import { readSnapshot, type GithubSnapshot } from "@/modules/github/rules";
 import type { SolutionDetail } from "@/modules/solutions/service";
 
 type Version = SolutionDetail["versions"][number];
@@ -108,6 +109,7 @@ function Artifacts({ items, empty }: { items: Version["artifacts"]; empty?: stri
               </a>
             )}
           </div>
+          {a.commitSha && a.url && <GithubState sha={a.commitSha} snapshot={readSnapshot(a.githubSnapshot)} />}
           {a.file && mayExecuteCode(a.file.extension) && (
             <span className="flex items-center gap-1 text-xs text-warning">
               <TriangleAlert className="size-3" aria-hidden /> Pickle-based file: it may execute code when loaded. Open only in a sandbox.
@@ -117,6 +119,27 @@ function Artifacts({ items, empty }: { items: Version["artifacts"]; empty?: stri
         </li>
       ))}
     </ul>
+  );
+}
+
+/** What GitHub showed when the link was added. A pointer for reviewers, not a verification. */
+function GithubState({ sha, snapshot }: { sha: string; snapshot: GithubSnapshot | null }) {
+  const c = snapshot?.checks;
+  const total = c ? c.passed + c.failed + c.pending : 0;
+  return (
+    <div className="flex flex-col gap-1 text-xs text-muted">
+      <span>
+        Commit <code className="font-mono">{sha.slice(0, 10)}</code> when added
+        {total === 0 ? " · no automatic checks seen" : ` · GitHub checks: ${c!.passed} passed, ${c!.failed} failed, ${c!.pending} pending`}
+      </span>
+      {snapshot && snapshot.sensitiveFiles.length > 0 && (
+        <span className="flex items-start gap-1 text-warning">
+          <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden />
+          <span>This change also edits tests or CI, so passing checks prove less: {snapshot.sensitiveFiles.join(", ")}</span>
+        </span>
+      )}
+      {snapshot?.filesTruncated && <span>Only part of the changed files could be read.</span>}
+    </div>
   );
 }
 

@@ -44,6 +44,16 @@ Useful URLs in development:
 | http://localhost:3000/api/health | Health check (database connectivity) |
 | http://localhost:8025 | Mailpit — emails sent by the app |
 
+## GitHub (optional)
+
+"Continue with GitHub" appears once an OAuth app is configured:
+
+1. On github.com open **Settings → Developer settings → OAuth Apps → New OAuth App**.
+2. Set the callback URL to `<NEXT_PUBLIC_APP_URL>/api/auth/github/callback` (locally `http://localhost:3000/api/auth/github/callback`).
+3. Put the client ID and a new client secret in `.env` as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, then restart.
+
+Issue import and pull request snapshots need no setup. They read public repositories without a token, so GitHub's limit of 60 requests an hour per server address applies.
+
 ## Scripts
 
 | Script | Purpose |
