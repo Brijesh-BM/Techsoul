@@ -56,16 +56,19 @@ export function ProblemCard({
   ].filter(Boolean);
 
   return (
-    <article className="group/card @container relative flex h-full flex-col gap-3 border border-border bg-panel p-4 transition-colors hover:border-foreground sm:p-5">
-      <div className="flex items-center gap-2 text-xs text-muted">
-        <ProblemStatusBadge status={problem.status} />
-        <span className="inline-flex min-w-0 items-center gap-1">
-          <TaxonomyIcon name={problem.domain.icon} className="size-3.5 shrink-0" /> <span className="truncate">{problem.domain.name}</span>
-        </span>
-        <span aria-hidden className="hidden @md:inline">·</span>
-        <span className="hidden @md:inline">{problem.category.name}</span>
-        <span className="ml-auto shrink-0 font-mono text-[10.5px] tracking-wider whitespace-nowrap text-subtle" title="Problem codename">{codename(problem.id)}</span>
-        <div className="relative z-10">
+    <article className="group/card @container relative flex h-full flex-col gap-3 border border-border bg-panel p-4 transition-colors duration-200 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-[2px] before:bg-accent before:opacity-0 before:transition-opacity before:duration-200 hover:border-foreground hover:before:opacity-100 sm:p-5">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <ProblemStatusBadge status={problem.status} />
+          <span className="inline-flex min-w-0 items-center gap-1">
+            <TaxonomyIcon name={problem.domain.icon} className="size-3.5 shrink-0" />
+            <span className="truncate">{problem.domain.name}</span>
+          </span>
+          <span aria-hidden className="hidden @lg:inline">·</span>
+          <span className="hidden shrink-0 @lg:inline">{problem.category.name}</span>
+        </div>
+        <div className="relative z-10 flex shrink-0 items-center gap-1.5 pl-2">
+          <span className="font-mono text-[10.5px] tracking-wider whitespace-nowrap text-subtle" title="Problem codename">{codename(problem.id)}</span>
           <BookmarkButton problemId={problem.id} initial={problem.bookmarked} signedIn={signedIn} returnTo={returnTo} />
         </div>
       </div>
@@ -93,25 +96,31 @@ export function ProblemCard({
         </ul>
       )}
 
-      <p className="text-[13px] font-medium">{facts.join(" · ")}</p>
+      <div className="mt-auto flex flex-col gap-2.5 pt-1">
+        {facts.length > 0 && (
+          <p className="border-t border-border/70 pt-2.5 font-mono text-[11px] tracking-[0.04em] text-muted uppercase">
+            {facts.join(" · ")}
+          </p>
+        )}
 
-      <div className="flex flex-wrap gap-1.5 empty:hidden">
-        {unsolved && <Badge tone="accent">Needs a first solution</Badge>}
-        {problem._count.resources > 0 && <Badge tone="outline">Materials attached</Badge>}
-        {problem.reviewWithinDays && <Badge tone="outline">Reviews in {problem.reviewWithinDays} days</Badge>}
-        {problem.awaitingResponse && <Badge tone="warning">Awaiting creator response</Badge>}
-      </div>
+        <div className="flex flex-wrap gap-1.5 empty:hidden">
+          {unsolved && <Badge tone="accent">Needs a first solution</Badge>}
+          {problem._count.resources > 0 && <Badge tone="outline">Materials attached</Badge>}
+          {problem.reviewWithinDays && <Badge tone="outline">Reviews in {problem.reviewWithinDays} days</Badge>}
+          {problem.awaitingResponse && <Badge tone="warning">Awaiting creator response</Badge>}
+        </div>
 
-      <div className="relative z-10 mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border pt-3 text-xs text-muted">
-        <Link href={`/u/${problem.creator.username}`} className="font-medium text-foreground hover:underline">
-          {problem.creator.profile?.displayName ?? problem.creator.username}
-        </Link>
-        <TrackRecordChip record={problem.trackRecord} />
-        <time dateTime={problem.publishedAt?.toISOString()}>{age(problem.publishedAt, now)}</time>
-        <span className="ml-auto">
-          {plural(problem.participantCount, "person", "people")} · {plural(problem.solutionCount, "solution")}
-          {problem.commentCount > 0 && <> · {plural(problem.commentCount, "comment")}</>}
-        </span>
+        <div className="relative z-10 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border pt-2.5 text-xs text-muted">
+          <Link href={`/u/${problem.creator.username}`} className="font-medium text-foreground hover:underline">
+            {problem.creator.profile?.displayName ?? problem.creator.username}
+          </Link>
+          <TrackRecordChip record={problem.trackRecord} />
+          <time dateTime={problem.publishedAt?.toISOString()}>{age(problem.publishedAt, now)}</time>
+          <span className="ml-auto tabular-nums">
+            {plural(problem.participantCount, "person", "people")} · {plural(problem.solutionCount, "solution")}
+            {problem.commentCount > 0 && <> · {plural(problem.commentCount, "comment")}</>}
+          </span>
+        </div>
       </div>
     </article>
   );

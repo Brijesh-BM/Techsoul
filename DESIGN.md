@@ -11,7 +11,7 @@ Structured visual rules for human contributors and AI coding agents (inspired by
 - **Surface / Canvas:** `bg-background`, `bg-panel`, `bg-surface`
 - **Ink / Text:** `text-foreground` (primary), `text-muted` (secondary, `#5f5f5f` WCAG AA), `text-subtle` (labels, `#737373` WCAG AA)
 - **Borders:** `border-border` (hairlines), `border-border-strong` (interactive/emphasis)
-- **Accent:** `text-accent` / `bg-accent` (Techsoul green `#2e7d47` on light, `#7fbf8c` inside `.theme-night`)
+- **Accent:** `text-accent` / `bg-accent` (Techsoul green `#527d5b` on light, `#3f7650` success, `#7fbf8c` inside `.theme-night`)
 - **Dark bands:** `.theme-night` is used deliberately for high-contrast conversion moments, Space teaser, and auth starfield panel.
 - **Rule:** Never hardcode raw hex values in components — always use semantic Tailwind design tokens.
 

@@ -36,7 +36,7 @@ export async function GET(_request: NextRequest, context: RouteContext<"/api/bad
   const labelWidth = estimateWidth(label);
   const valueWidth = estimateWidth(value);
   const totalWidth = labelWidth + valueWidth;
-  const valueColor = summary.verifiedRuns > 0 ? "#2e7d47" : summary.accepted > 0 ? "#171717" : "#5f5f5f";
+  const valueColor = summary.verifiedRuns > 0 ? "#527d5b" : summary.accepted > 0 ? "#171717" : "#5f5f5f";
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${totalWidth}" height="22" role="img" aria-label="${escapeXml(`${label}: ${value}`)}">
   <title>${escapeXml(`${summary.username} on Techsoul: ${value}`)}</title>

@@ -91,19 +91,24 @@ async function Dashboard() {
   return (
     <>
       <section aria-label="Needs your attention" className="grid gap-px border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
-        <Count label="Solutions to review" value={attention.toReview} href="/my-problems" alert={attention.toReview > 0} />
-        <Count label="Changes requested of you" value={attention.changesRequested} href="/my-solutions" alert={attention.changesRequested > 0} />
-        <Count label="Solution drafts" value={attention.drafts} href="/my-solutions" />
-        <Count label="Unread notifications" value={attention.unread} href="/notifications" alert={attention.unread > 0} />
+        <Count index="01" label="Solutions to review" value={attention.toReview} href="/my-problems" alert={attention.toReview > 0} />
+        <Count index="02" label="Changes requested of you" value={attention.changesRequested} href="/my-solutions" alert={attention.changesRequested > 0} />
+        <Count index="03" label="Solution drafts" value={attention.drafts} href="/my-solutions" />
+        <Count index="04" label="Unread notifications" value={attention.unread} href="/notifications" alert={attention.unread > 0} />
       </section>
 
       <Section title="My ongoing work" action={<Link href="/my-solutions">My Solutions</Link>}>
         {work.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border-strong p-5 text-sm text-muted">
-            You’re not working on anything right now.{" "}
-            <Link href="/explore?sort=needs" className="font-medium text-foreground underline underline-offset-2">Find a problem</Link> or{" "}
-            <Link href="/space" className="font-medium text-foreground underline underline-offset-2">fly through Space</Link>.
-          </p>
+          <div className="flex flex-col gap-4 border border-border bg-panel p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-1">
+              <p className="text-sm font-medium">No active attempts yet</p>
+              <p className="text-sm text-muted">Pick a real debugging challenge or open problem to start building verified proof.</p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <ButtonLink href="/explore?sort=needs" size="sm">Find a problem</ButtonLink>
+              <ButtonLink href="/space" variant="secondary" size="sm">Open Space map</ButtonLink>
+            </div>
+          </div>
         ) : (
           <ul className="flex flex-col gap-2">
             {work.map((w, i) => {
@@ -172,12 +177,32 @@ async function Dashboard() {
   );
 }
 
-/** One thing that may need you: dark when it does. */
-function Count({ label, value, href, alert }: { label: string; value: number; href: string; alert?: boolean }) {
+/** One numbered instrument tile: dark with green accent dot when action is waiting. */
+function Count({ index, label, value, href, alert }: { index: string; label: string; value: number; href: string; alert?: boolean }) {
   return (
-    <Link href={href} className={cn("flex flex-col gap-1 p-4 transition-colors", alert ? "bg-foreground text-background" : "bg-panel hover:bg-surface")}>
-      <span className="text-3xl font-semibold tracking-[-0.03em] tabular-nums">{value}</span>
-      <span className={cn("text-[13px]", alert ? "text-background/70" : "text-muted")}>{label}</span>
+    <Link
+      href={href}
+      className={cn(
+        "group relative flex flex-col gap-3 p-4 transition-colors duration-200",
+        alert ? "bg-foreground text-background hover:bg-ink" : "bg-panel hover:bg-surface",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className={cn("font-mono text-[10.5px] tracking-[0.14em]", alert ? "text-background/60" : "text-subtle")}>
+          [{index}]
+        </span>
+        <ArrowUpRight
+          className={cn(
+            "size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5",
+            alert ? "text-accent-glow" : "text-subtle group-hover:text-foreground",
+          )}
+          aria-hidden
+        />
+      </div>
+      <div className="flex flex-col gap-0.5">
+        <span className="text-3xl font-semibold tracking-[-0.03em] tabular-nums">{value}</span>
+        <span className={cn("text-[13px]", alert ? "text-background/75" : "text-muted")}>{label}</span>
+      </div>
     </Link>
   );
 }

@@ -43,7 +43,7 @@ export default function LandingPage({ searchParams }: PageProps<"/">) {
       <section aria-label="Techsoul" className="relative isolate -mt-20 overflow-hidden border-b border-border">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 -z-20 bg-[radial-gradient(ellipse_60%_45%_at_20%_15%,rgb(46_125_71/0.09),transparent_65%),radial-gradient(ellipse_55%_45%_at_85%_20%,rgb(23_23_23/0.06),transparent_65%)]"
+          className="pointer-events-none absolute inset-0 -z-20 bg-[radial-gradient(ellipse_60%_45%_at_20%_15%,rgb(82_125_91/0.11),transparent_65%),radial-gradient(ellipse_55%_45%_at_85%_20%,rgb(23_23_23/0.06),transparent_65%)]"
         />
         <HeroConstellation className="-z-10 [mask-image:radial-gradient(ellipse_80%_75%_at_75%_30%,black,transparent)]" />
         <div className="mx-auto flex max-w-content flex-col gap-10 px-6 pt-40 pb-14 sm:px-10">

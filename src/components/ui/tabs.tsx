@@ -90,18 +90,18 @@ export function Tabs({
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(item.id)}
               className={cn(
-                "relative -mb-px inline-flex items-center gap-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
-                selected ? "text-foreground" : "text-muted hover:text-foreground",
+                "relative -mb-px inline-flex items-center gap-2 px-3 py-3 font-mono text-[12px] tracking-[0.08em] whitespace-nowrap uppercase transition-colors",
+                selected ? "font-medium text-foreground" : "text-muted hover:text-foreground",
               )}
             >
               {selected && (
                 <ViewTransition name={`tab-indicator-${baseId.replace(/[^a-zA-Z0-9]/g, "")}`} share="indicator" default="none">
-                  <span aria-hidden className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-foreground" />
+                  <span aria-hidden className="absolute inset-x-0 -bottom-px h-[2px] bg-accent" />
                 </ViewTransition>
               )}
               {item.label}
               {item.count !== undefined && (
-                <span className="rounded-sm bg-surface px-1.5 text-xs text-muted">{item.count}</span>
+                <span className={cn("border px-1.5 py-px font-mono text-[10.5px] tabular-nums", selected ? "border-accent-border bg-accent-surface text-accent" : "border-border bg-surface text-muted")}>{item.count}</span>
               )}
             </button>
           );

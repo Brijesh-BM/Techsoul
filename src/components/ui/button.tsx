@@ -9,12 +9,12 @@ import { Spinner } from "./spinner";
  */
 const variants = {
   primary:
-    "btn-primary btn-sheen bg-[linear-gradient(180deg,#2a2a2a,#111)] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_6px_16px_-8px_rgb(17_17_17/0.6)] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_10px_24px_-10px_rgb(17_17_17/0.7)] disabled:opacity-40 border border-transparent",
+    "btn-primary btn-sheen bg-foreground text-background border border-foreground hover:bg-accent hover:border-accent hover:text-white disabled:opacity-40",
   secondary:
-    "bg-panel text-foreground border border-border hover:bg-surface hover:border-border-strong disabled:text-subtle",
+    "bg-panel text-foreground border border-border-strong hover:bg-surface hover:border-foreground disabled:text-subtle",
   ghost: "bg-transparent text-foreground border border-transparent hover:bg-surface disabled:text-subtle",
   accent:
-    "btn-sheen bg-accent text-white border border-transparent shadow-[0_8px_20px_-10px_rgb(82_125_91/0.8)] hover:bg-accent-hover disabled:bg-accent/40",
+    "btn-sheen bg-accent text-white border border-accent hover:bg-accent-hover hover:border-accent-hover disabled:bg-accent/40 disabled:border-accent/40",
   danger:
     "bg-panel text-danger border border-danger-border hover:bg-danger-surface disabled:text-danger/50",
 } as const;
