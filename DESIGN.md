@@ -3,7 +3,7 @@
 Structured visual rules for human contributors and AI coding agents (inspired by `styles.refero.design`).
 
 ## 1. Identity & Direction
-- **Editorial Engineering:** White canvas, near-black ink, hairline 1px borders, **square corners (`rounded-none`)**, monospace bracketed section labels (`[SECTION]`), and one restrained green accent.
+- **Editorial Obsidian Studio (Dark-First):** Calm matte obsidian canvas (`#08090a`), lifted slate panels (`#0e1012` / `#14171a`), crisp hairline 1px borders (`#202428`), **square corners (`rounded-none`)**, monospace bracketed section labels (`[SECTION]`), soft white ink (`#f2f4f5`), and luminous sage green (`#7fbf8c`) used sparingly for meaningful focus/verified states.
 - **No generic SaaS clichés:** Avoid purple/blue gradients, floating soft-shadow blobs, glassmorphism overload, or rounded pill soup.
 - **Motion budget:** Idle pages must stay near 0% CPU. Continuous animation is reserved strictly for `/space`, the landing hero constellation, and scroll-driven interactions. Respect `prefers-reduced-motion` everywhere.
 

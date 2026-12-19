@@ -369,7 +369,7 @@ export function DotMorphShowcase() {
   return (
     <div className="flex flex-col items-center gap-8 border border-border bg-panel p-8 sm:p-10">
       <div className="flex flex-col items-center gap-4">
-        <DotMorph state={active} size={148} accent label={`Morphing dot formation: ${active}`} />
+        <DotMorph state={active} size={156} label={`Morphing dot formation: ${active}`} />
         <p className="font-mono text-[13px] tracking-[0.08em] text-muted uppercase">
           {STATE_LABELS[active]}
         </p>

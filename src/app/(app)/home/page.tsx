@@ -102,10 +102,12 @@ async function Dashboard() {
 
       <Section title="My ongoing work" action={<Link href="/my-solutions">My Solutions</Link>}>
         {work.length === 0 ? (
-          <div className="card-glow flex flex-col gap-4 border border-border bg-panel p-5 hover:border-foreground sm:flex-row sm:items-center sm:justify-between">
+          <div className="card-glow flex flex-col gap-4 border border-border bg-panel p-5 hover:border-border-strong sm:flex-row sm:items-center sm:justify-between">
             <CardGlowLayer />
             <div className="relative flex items-center gap-4">
-              <DotMorph cyclePreset="idle" size={44} accent />
+              <div className="flex size-14 shrink-0 items-center justify-center border border-border bg-background/80">
+                <DotMorph cyclePreset="idle" size={48} />
+              </div>
               <div className="flex flex-col gap-1">
                 <p className="text-sm font-medium">No active attempts yet</p>
                 <p className="text-sm text-muted">Pick a real debugging challenge or open problem to start building verified proof.</p>
