@@ -106,6 +106,7 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t 
 
 export function SpaceView({ problems, domains }: { problems: SpaceProblem[]; domains: { slug: string; name: string }[] }) {
   const router = useRouter();
+  const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { placed, clusters, bounds } = useMemo(() => layout(problems, domains), [problems, domains]);
   const background = useMemo(() => makeBackground(900), []);
@@ -362,11 +363,16 @@ export function SpaceView({ problems, domains }: { problems: SpaceProblem[]; dom
 
   /* Keyboard: Escape leaves Space. */
   useEffect(() => {
+    const el = rootRef.current;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !listOpen) router.push("/explore");
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    el?.setAttribute("data-space-ready", "true");
+    return () => {
+      el?.removeAttribute("data-space-ready");
+      window.removeEventListener("keydown", onKey);
+    };
   }, [router, listOpen]);
 
   /* Hit testing */
@@ -404,7 +410,7 @@ export function SpaceView({ problems, domains }: { problems: SpaceProblem[]; dom
   };
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-space text-white select-none">
+    <div ref={rootRef} className="fixed inset-0 overflow-hidden bg-space text-white select-none">
       <canvas
         ref={canvasRef}
         aria-hidden

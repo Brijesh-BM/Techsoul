@@ -94,7 +94,7 @@ test("edit profile, upload a picture, view the public profile", async ({ page })
     buffer: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"),
   });
   await page.getByRole("button", { name: "Upload picture" }).click();
-  await expect(page.getByText(/PNG, JPEG or WebP/i)).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /PNG, JPEG or WebP/i })).toBeVisible();
 
   await page.goto(`/u/${user.username}`);
   await expect(page.getByRole("heading", { name: user.displayName })).toBeVisible();

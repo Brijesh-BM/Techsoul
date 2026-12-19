@@ -52,6 +52,7 @@ test("space: launcher, star map, search, list view and the flight to a problem",
   await test.step("Escape leaves Space", async () => {
     await page.goto("/space");
     await expect(page.getByRole("heading", { name: "Space" })).toBeVisible();
+    await expect(page.locator("[data-space-ready='true']")).toBeAttached();
     await page.keyboard.press("Escape");
     await expect(page).toHaveURL(/\/explore/);
   });
