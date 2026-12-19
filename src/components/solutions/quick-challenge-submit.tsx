@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { FormMessage, initialFormState } from "@/components/forms/form-message";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DotMorphBadge } from "@/components/ui/dot-morph";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { quickSubmitChallengeAction, retryChallengeAction } from "@/modules/runner/actions";
 import type { RunnerRuntime } from "@/modules/runner/rules";
@@ -71,7 +72,8 @@ export function QuickChallengeSubmit({
             <Play aria-hidden />
             {pending ? "Submitting…" : "Submit & check fix"}
           </Button>
-          <span className="text-xs text-muted">Want to upload files or write a longer breakdown? Use the full editor below.</span>
+          {pending && <DotMorphBadge state="converging" text="Submitting & verifying…" accent />}
+          {!pending && <span className="text-xs text-muted">Want to upload files or write a longer breakdown? Use the full editor below.</span>}
         </div>
       </form>
 

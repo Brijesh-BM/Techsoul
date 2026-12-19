@@ -11,6 +11,7 @@ import { Eyebrow } from "@/components/night/eyebrow";
 import { FaqList } from "@/components/night/faq-list";
 import { SplitHeading } from "@/components/night/split-heading";
 import { Alert, Skeleton } from "@/components/ui/states";
+import { DotMorphShowcase } from "@/components/ui/dot-morph";
 import { FAQ_PREVIEW } from "@/content/faq";
 import { getCurrentUser } from "@/modules/auth/dal";
 import { problemsNeedingFirstSolution } from "@/modules/discovery/search";
@@ -176,21 +177,24 @@ export default function LandingPage({ searchParams }: PageProps<"/">) {
           aria-hidden
           className="animate-aura-drift pointer-events-none absolute -inset-12 bg-[radial-gradient(ellipse_60%_60%_at_80%_50%,rgb(127_191_140/0.16),transparent_70%)]"
         />
-        <div className="relative mx-auto flex max-w-content flex-col items-start justify-between gap-8 px-6 py-20 sm:px-10 lg:flex-row lg:items-end">
-          <div className="flex max-w-2xl flex-col gap-4">
-            <Eyebrow>Start today</Eyebrow>
-            <SplitHeading
-              text="Stop claiming skills. Start proving them."
-              className="text-4xl leading-none font-medium tracking-[-0.045em] sm:text-5xl"
-            />
-            <p className="max-w-xl text-[15px] leading-relaxed text-muted">
-              Pick from 21 zero-dependency software and AI/ML debugging challenges, submit your fix, and earn a live embeddable proof badge for your GitHub README.
-            </p>
+        <div className="relative mx-auto flex max-w-content flex-col gap-12 px-6 py-20 sm:px-10">
+          <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
+            <div className="flex max-w-2xl flex-col gap-4">
+              <Eyebrow>Start today</Eyebrow>
+              <SplitHeading
+                text="Stop claiming skills. Start proving them."
+                className="text-4xl leading-none font-medium tracking-[-0.045em] sm:text-5xl"
+              />
+              <p className="max-w-xl text-[15px] leading-relaxed text-muted">
+                Pick from 21 zero-dependency software and AI/ML debugging challenges, submit your fix, and earn a live embeddable proof badge for your GitHub README.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <BracketLink href="/explore" tone="solid">Explore challenges</BracketLink>
+              <BracketLink href="/problems/new">Post a problem</BracketLink>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <BracketLink href="/explore" tone="solid">Explore challenges</BracketLink>
-            <BracketLink href="/problems/new">Post a problem</BracketLink>
-          </div>
+          <DotMorphShowcase />
         </div>
       </section>
 

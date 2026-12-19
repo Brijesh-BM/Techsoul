@@ -4,6 +4,7 @@ import { Play } from "lucide-react";
 import { useActionState } from "react";
 import { FormMessage, initialFormState } from "@/components/forms/form-message";
 import { Button } from "@/components/ui/button";
+import { DotMorphBadge } from "@/components/ui/dot-morph";
 import { runChallengeCheckAction } from "@/modules/runner/actions";
 
 /** Triggers an automated sandboxed test run against the canonical challenge test suite. */
@@ -39,6 +40,7 @@ export function RunnerCheckButton({
           </Button>
         </form>
       </div>
+      {pending && <DotMorphBadge cyclePreset="verify" text="Running isolated canonical tests…" accent />}
       {!enabled && disabledReason && <p className="text-xs text-muted">{disabledReason}</p>}
       <FormMessage state={state} />
     </section>

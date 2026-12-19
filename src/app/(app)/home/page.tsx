@@ -10,6 +10,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { formatDate } from "@/components/problems/problem-overview";
 import { LifecycleTrack } from "@/components/solutions/lifecycle-track";
 import { ButtonLink } from "@/components/ui/button";
+import { DotMorph } from "@/components/ui/dot-morph";
 import { NightSection } from "@/components/ui/page-header";
 import { Alert, Skeleton } from "@/components/ui/states";
 import { ProblemStatusBadge, type SolutionStatus } from "@/components/ui/status-badge";
@@ -103,9 +104,12 @@ async function Dashboard() {
         {work.length === 0 ? (
           <div className="card-glow flex flex-col gap-4 border border-border bg-panel p-5 hover:border-foreground sm:flex-row sm:items-center sm:justify-between">
             <CardGlowLayer />
-            <div className="relative flex flex-col gap-1">
-              <p className="text-sm font-medium">No active attempts yet</p>
-              <p className="text-sm text-muted">Pick a real debugging challenge or open problem to start building verified proof.</p>
+            <div className="relative flex items-center gap-4">
+              <DotMorph cyclePreset="idle" size={44} accent />
+              <div className="flex flex-col gap-1">
+                <p className="text-sm font-medium">No active attempts yet</p>
+                <p className="text-sm text-muted">Pick a real debugging challenge or open problem to start building verified proof.</p>
+              </div>
             </div>
             <div className="relative flex shrink-0 flex-wrap items-center gap-2">
               <ButtonLink href="/explore?sort=needs" size="sm">Find a problem</ButtonLink>
