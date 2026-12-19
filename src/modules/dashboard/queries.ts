@@ -58,17 +58,6 @@ export async function matchingProblems(userId: string, take = 5) {
   return { configured: true, items: await loadCards(rows.map((r) => r.id), userId) };
 }
 
-/** "Recently active" (D.3): public active problems with the latest activity. */
-export async function recentlyActive(userId: string | null, take = 5) {
-  const rows = await db.problem.findMany({
-    where: { status: { in: ACTIVE_STATUSES }, visibility: "PUBLIC" },
-    orderBy: { lastActivityAt: "desc" },
-    take,
-    select: { id: true },
-  });
-  return loadCards(rows.map((r) => r.id), userId);
-}
-
 /** My Problems: solutions waiting for review per problem (v1 §5.4 review queue). */
 export async function reviewQueue(creatorId: string): Promise<Map<string, number>> {
   const rows = await db.solution.groupBy({

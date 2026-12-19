@@ -34,6 +34,16 @@ export async function searchProblems(query: ExploreQuery, viewerId: string | nul
   if (query.help) where.push(Prisma.sql`p."helpLevel"::text = ${query.help}`);
   if (query.posted) where.push(Prisma.sql`p."publishedAt" >= now() - make_interval(days => ${POSTED_DAYS[query.posted]})`);
 
+  if (query.materials) where.push(Prisma.sql`EXISTS (SELECT 1 FROM problem_resources pr WHERE pr."problemId" = p.id)`);
+  if (query.promise) where.push(Prisma.sql`p."reviewWithinDays" IS NOT NULL`);
+  if (query.mine && viewerId) {
+    // Domains or technologies on the viewer's profile; never their own problems.
+    where.push(Prisma.sql`p."creatorId" <> ${viewerId} AND (
+      EXISTS (SELECT 1 FROM user_domains ud WHERE ud."userId" = ${viewerId} AND ud."domainId" = p."domainId")
+      OR EXISTS (SELECT 1 FROM problem_technologies pt JOIN user_technologies ut ON ut."technologyId" = pt."technologyId"
+                 WHERE pt."problemId" = p.id AND ut."userId" = ${viewerId}))`);
+  }
+
   let rank = Prisma.sql`0`;
   if (query.q) {
     const tokens = [...new Set(query.q.toLowerCase().split(/\s+/).filter((t) => t.length >= 2))].slice(0, 8);

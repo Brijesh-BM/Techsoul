@@ -26,6 +26,8 @@ const { recordVerificationAction } = await import("@/modules/verification/action
 const { addArtifactAction } = await import("@/modules/solutions/actions");
 const { getSkillProfile } = await import("@/modules/skills/queries");
 const { deleteAccount } = await import("@/modules/account/service");
+const { searchProblems } = await import("@/modules/discovery/search");
+const { parseExploreParams } = await import("@/modules/discovery/params");
 
 const as = (user: User | null) => (session.user = user);
 const identity = (email: string | null) => ({ githubId: unique(), login: `gh${unique()}`, name: "Octo Person", email });
@@ -183,5 +185,33 @@ describe("verification and skills", () => {
     await resolveGithubSignIn(identity(stranger.email), null);
     await deleteAccount(stranger.id);
     expect(await db.user.findUniqueOrThrow({ where: { id: stranger.id } })).toMatchObject({ githubId: null, githubLogin: null });
+  });
+});
+
+describe("explore filters", () => {
+  it("narrows to materials, a review promise and the viewer's skills", async () => {
+    const [creator, viewer] = await Promise.all([makeUser(), makeUser()]);
+    const [domain, category] = await Promise.all([
+      db.domain.findFirstOrThrow({ where: { slug: "software-engineering" } }),
+      db.category.findFirstOrThrow(),
+    ]);
+    const word = `flt${unique()}`;
+    const post = (title: string, extra: { reviewWithinDays?: number; resources?: { create: { kind: "LOG"; label: string; url: string; order: number }[] } }) =>
+      db.problem.create({
+        data: { creatorId: creator.id, categoryId: category.id, domainId: domain.id, title: `${title} ${word}`, status: "OPEN", publishedAt: new Date(), ...extra },
+      });
+    await post("Bare", {});
+    await post("Promised", { reviewWithinDays: 2 });
+    await post("Equipped", { resources: { create: [{ kind: "LOG", label: "Log", url: "https://example.test/log", order: 0 }] } });
+    const found = async (params: Record<string, string>, as: string | null = viewer.id) =>
+      (await searchProblems(parseExploreParams({ q: word, ...params }), as)).items.map((p) => p.title.split(" ")[0]).sort();
+
+    expect(await found({})).toEqual(["Bare", "Equipped", "Promised"]);
+    expect(await found({ materials: "1" })).toEqual(["Equipped"]);
+    expect(await found({ promise: "1" })).toEqual(["Promised"]);
+    expect(await found({ mine: "1" })).toEqual([]);
+    await db.userDomain.create({ data: { userId: viewer.id, domainId: domain.id, kind: "EXPERTISE" } });
+    expect(await found({ mine: "1" })).toEqual(["Bare", "Equipped", "Promised"]);
+    expect(await found({ mine: "1" }, creator.id)).toEqual([]); // never your own
   });
 });

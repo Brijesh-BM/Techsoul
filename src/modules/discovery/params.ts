@@ -27,6 +27,14 @@ export type StatusFilter = keyof typeof STATUS_FILTERS;
 export const POSTED_FILTERS = { "7d": "Past week", "30d": "Past month", "90d": "Past 3 months", "365d": "Past year" } as const;
 export type PostedFilter = keyof typeof POSTED_FILTERS;
 
+/** One-click filters shown above the results. `mine` needs a signed-in viewer with skills set. */
+export const TOGGLES = {
+  materials: "Materials attached",
+  promise: "Review time promised",
+  mine: "Matches my skills",
+} as const;
+export type Toggle = keyof typeof TOGGLES;
+
 export const PAGE_SIZE = 20;
 const SLUG = /^[a-z0-9-]{1,60}$/;
 
@@ -40,6 +48,9 @@ export type ExploreQuery = {
   help: HelpLevel | null;
   status: StatusFilter;
   posted: PostedFilter | null;
+  materials: boolean;
+  promise: boolean;
+  mine: boolean;
   sort: Sort;
   page: number;
 };
@@ -71,6 +82,9 @@ export function parseExploreParams(raw: RawParams): ExploreQuery {
     help: oneOf(first(raw.help), Object.values(HelpLevel)),
     status: oneOf(first(raw.status), Object.keys(STATUS_FILTERS) as StatusFilter[]) ?? "open",
     posted: oneOf(first(raw.posted), Object.keys(POSTED_FILTERS) as PostedFilter[]),
+    materials: first(raw.materials) === "1",
+    promise: first(raw.promise) === "1",
+    mine: first(raw.mine) === "1",
     sort,
     page: Number.isFinite(page) && page >= 1 && page <= 500 ? page : 1,
   };
@@ -86,6 +100,7 @@ export function exploreHref(query: ExploreQuery, patch: Partial<ExploreQuery> = 
     if (v) params.set(key, v);
   }
   if (next.status !== "open") params.set("status", next.status);
+  for (const key of Object.keys(TOGGLES) as Toggle[]) if (next[key]) params.set(key, "1");
   const defaultSort = next.q ? "relevance" : "newest";
   if (next.sort !== defaultSort) params.set("sort", next.sort);
   if (next.page > 1) params.set("page", String(next.page));
@@ -96,7 +111,7 @@ export function exploreHref(query: ExploreQuery, patch: Partial<ExploreQuery> = 
 /** Number of active filters (not counting search text, sort or page). */
 export function activeFilterCount(query: ExploreQuery): number {
   return (
-    [query.domain, query.type, query.tech, query.difficulty, query.effort, query.help, query.posted].filter(Boolean).length +
+    [query.domain, query.type, query.tech, query.difficulty, query.effort, query.help, query.posted, query.materials, query.promise, query.mine].filter(Boolean).length +
     (query.status !== "open" ? 1 : 0)
   );
 }

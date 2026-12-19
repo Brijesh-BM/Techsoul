@@ -72,7 +72,7 @@ test("stage 2: quick problem, contributions, optional criteria and evidence", as
     await creator.getByRole("button", { name: "Save changes" }).click();
     await expect(creator).toHaveURL(/updated=\d+$/);
     await expect(creator.getByText("(optional)", { exact: true })).toBeVisible();
-    await expect(creator.getByRole("tabpanel", { name: "Overview" }).getByText("2 days", { exact: true })).toBeVisible();
+    await expect(creator.getByRole("complementary", { name: "Problem facts" }).getByText("2 days", { exact: true })).toBeVisible();
   });
 
   await test.step("evidence is tied to a criterion and shown to the reviewer", async () => {

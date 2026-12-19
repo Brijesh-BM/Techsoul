@@ -153,7 +153,7 @@ test("workspace: participation, discussion, clarifications, activity", async ({ 
     await anon.goto(`/explore?q=${run}`);
     const card = anon.locator("article", { hasText: TITLE });
     // Alice and Bob still follow as interested (2); 2 comments remain (question + reply).
-    await expect(card.getByTitle("Participants")).toContainText("2");
-    await expect(card.getByTitle("Comments")).toContainText("2");
+    await expect(card).toContainText("2 people");
+    await expect(card).toContainText("2 comments");
   });
 });

@@ -4,14 +4,14 @@ import { ArrowLeft, ArrowRight, Compass } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ExploreControls } from "@/components/discovery/explore-controls";
-import { MissionCard, WaitingRow } from "@/components/discovery/mission-card";
+import { cn } from "@/lib/cn";
 import { ProblemCard } from "@/components/discovery/problem-card";
 import { ButtonLink } from "@/components/ui/button";
-import { PageHeader, SectionTitle } from "@/components/ui/page-header";
+import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Skeleton } from "@/components/ui/states";
 import { getCurrentUser } from "@/modules/auth/dal";
-import { activeFilterCount, exploreHref, parseExploreParams, type ExploreQuery } from "@/modules/discovery/params";
-import { exploreFilterOptions, problemsNeedingFirstSolution, searchProblems } from "@/modules/discovery/search";
+import { TOGGLES, activeFilterCount, exploreHref, parseExploreParams, type ExploreQuery, type Toggle } from "@/modules/discovery/params";
+import { exploreFilterOptions, searchProblems } from "@/modules/discovery/search";
 
 export const metadata: Metadata = {
   title: "Explore Problems",
@@ -37,7 +37,7 @@ async function Explore({ searchParams }: Pick<PageProps<"/explore">, "searchPara
   const user = await getCurrentUser();
   const [options, results] = await Promise.all([exploreFilterOptions(), searchProblems(query, user?.id ?? null)]);
   const pristine = !query.q && activeFilterCount(query) === 0 && query.page === 1 && query.sort === "newest";
-  const spotlight = pristine ? await problemsNeedingFirstSolution(user?.id ?? null) : [];
+  const toggles = (Object.keys(TOGGLES) as Toggle[]).filter((key) => key !== "mine" || user);
   const now = new Date();
   const returnTo = exploreHref(query, { page: query.page });
 
@@ -51,35 +51,16 @@ async function Explore({ searchParams }: Pick<PageProps<"/explore">, "searchPara
     <div className="flex flex-col gap-8">
       <ExploreControls query={query} domains={options.domains} categories={options.categories} technologies={technologies} />
 
-      {spotlight.length > 0 && (
-        <section className="flex flex-col gap-5 border-t border-border pt-5" aria-labelledby="needs-first">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <SectionTitle>
-                <span id="needs-first">Needs a first solution</span>
-              </SectionTitle>
-              <p className="mt-2 text-[13px] text-muted">Open problems nobody has solved yet, longest-waiting first.</p>
-            </div>
-            <Link href={exploreHref(query, { sort: "needs" })} className="shrink-0 font-mono text-[12px] tracking-[0.08em] text-muted uppercase transition-colors hover:text-foreground">
-              See all
-            </Link>
-          </div>
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <Reveal>
-              <MissionCard problem={spotlight[0]} now={now} />
-            </Reveal>
-            {spotlight.length > 1 && (
-              <div className="grid gap-3">
-                {spotlight.slice(1).map((p, i) => (
-                  <Reveal key={p.id} delay={120 + i * 80}>
-                    <WaitingRow problem={p} now={now} />
-                  </Reveal>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-      )}
+      <nav aria-label="Quick filters" className="-mt-4 flex flex-wrap gap-2">
+        {toggles.map((key) => (
+          <Chip key={key} href={exploreHref(query, { [key]: !query[key] })} active={query[key]}>
+            {TOGGLES[key]}
+          </Chip>
+        ))}
+        <Chip href={exploreHref(query, { sort: query.sort === "needs" ? (query.q ? "relevance" : "newest") : "needs" })} active={query.sort === "needs"}>
+          Unsolved first
+        </Chip>
+      </nav>
 
       <section className="flex flex-col gap-3" aria-labelledby="results-title">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -102,7 +83,9 @@ async function Explore({ searchParams }: Pick<PageProps<"/explore">, "searchPara
             description={
               pristine
                 ? "Be the first: post a hard technical problem with clear acceptance criteria."
-                : "Try fewer filters, a different word, or include resolved and closed problems."
+                : query.mine
+                  ? "Nothing open matches the skills on your profile. Add domains or technologies, or remove the filter."
+                  : "Try fewer filters, a different word, or include resolved and closed problems."
             }
             action={
               pristine ? (
@@ -128,6 +111,19 @@ async function Explore({ searchParams }: Pick<PageProps<"/explore">, "searchPara
         {results.pageCount > 1 && <Pagination query={query} pageCount={results.pageCount} />}
       </section>
     </div>
+  );
+}
+
+function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      scroll={false}
+      aria-current={active ? "true" : undefined}
+      className={cn("border px-3 py-1.5 text-[13px] transition-colors", active ? "border-foreground bg-foreground text-background" : "border-border text-muted hover:border-border-strong hover:text-foreground")}
+    >
+      {children}
+    </Link>
   );
 }
 

@@ -79,6 +79,17 @@ test("explore: search, filters, sorting, bookmarks, track record and SEO", async
     await expect(anon.getByRole("link", { name: T.quant })).toBeVisible();
   });
 
+  await test.step("one-click filters", async () => {
+    await anon.goto(`/explore?q=${run}`);
+    const quick = anon.getByRole("navigation", { name: "Quick filters" });
+    await expect(quick.getByRole("link", { name: "Matches my skills" })).toHaveCount(0);
+    await quick.getByRole("link", { name: "Review time promised" }).click();
+    await expect(anon).toHaveURL(/promise=1/);
+    await expect.poll(() => cardTitles(anon)).toEqual([]);
+    await quick.getByRole("link", { name: "Review time promised" }).click();
+    await expect.poll(() => cardTitles(anon).then((t) => t.length)).toBe(2);
+  });
+
   await test.step("sorting", async () => {
     await anon.goto(`/explore?q=${run}&sort=discussed`);
     expect((await cardTitles(anon))[0]).toBe(T.container);

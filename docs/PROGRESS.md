@@ -776,3 +776,13 @@ Not done in stage 2: Explore filters for materials/review promise (stage 4), con
 - **Migration:** `20261219090000_github_verification`.
 
 Limits to know about: a level records what a person reported doing; Techsoul does not run any code. Nothing prevents two cooperating accounts from vouching for each other (anti-fraud work is still open). Not done: private repositories, automatic test runs, notifying the solver of a new check.
+
+## TechSoul 2.0 — Stage 4: home, explore and problem pages
+
+Same white, hairline, square style; the structure changed.
+
+- **Landing:** two paths (solve a problem, get help), then real unsolved problems, the five verification levels, the worked example, the comparison, domains, questions and Space. The mission statement, live counters, ticker and large domain artwork are gone.
+- **Cards:** technologies, effort, difficulty, criteria count and help level in one line; materials, review promise and creator record underneath. The difficulty bars and activity signal are gone.
+- **Explore:** one-click filters for materials attached, review time promised, matches my skills and unsolved first. The separate "Needs a first solution" spotlight is gone.
+- **Problem page:** title on top; facts, "Solve this problem", participation and creator in a side column that stays in view.
+- **Home:** what needs you, your work, matched problems, unsolved problems. "Recently active" is gone.

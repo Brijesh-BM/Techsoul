@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ModerationPanel } from "@/components/problems/moderation-panel";
-import { ProblemOverview, ResourceList } from "@/components/problems/problem-overview";
+import { PostedBy, ProblemFacts, ProblemHeader, ProblemOverview, ResourceList } from "@/components/problems/problem-overview";
 import { Discussion } from "@/components/workspace/discussion";
 import { ReportButton } from "@/components/moderation/report-button";
 import { ParticipationPanel } from "@/components/workspace/participation-panel";
@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: PageProps<"/problems/[id]">):
 
 export default function ProblemPage({ params, searchParams }: PageProps<"/problems/[id]">) {
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
+    <div className="flex max-w-6xl flex-col gap-6">
       <Suspense fallback={<ProblemSkeleton />}>
         <Problem params={params} searchParams={searchParams} />
       </Suspense>
@@ -83,18 +83,6 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
       <Banners problem={problem} query={query} />
       {problem.status === "PENDING_REVIEW" && problem.viewerIsModerator && !problem.isCreator && <ModerationPanel problemId={problem.id} />}
 
-      <div className="flex justify-end gap-2">
-        {isPublic && (
-          <BookmarkButton problemId={problem.id} initial={saved} signedIn={Boolean(user)} returnTo={`/problems/${problem.id}`} withLabel />
-        )}
-        {isPublic && user && !problem.isCreator && <ReportButton targetType="PROBLEM" targetId={problem.id} className="self-center" />}
-        {problem.isCreator && ACTIVE_STATUSES.includes(problem.status) && (
-          <ButtonLink href={`/problems/${problem.id}/edit`} variant="secondary" size="sm">
-            <Pencil aria-hidden /> Edit problem
-          </ButtonLink>
-        )}
-      </div>
-
       {accepted && (
         <AcceptedSolutionBanner
           solution={accepted}
@@ -115,112 +103,140 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
         </Alert>
       )}
 
-      {workspace && (
-        <ParticipationPanel
-          problemId={problem.id}
-          workingCount={workspace.working.length}
-          interestedCount={workspace.interestedCount}
-          participation={workspace.viewerParticipation}
-          viewer={!user ? "anonymous" : problem.isCreator ? "creator" : !user.emailVerified ? "unverified" : "member"}
-          joinable={joinable}
-        />
-      )}
+      {/* Title first; on wide screens the facts and next step stay beside the workspace. */}
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
+        <ProblemHeader problem={problem} />
 
-      <Tabs
-        label="Problem workspace"
-        defaultTab={tab}
-        urlParam="tab"
-        items={[
-          {
-            id: "overview",
-            label: "Overview",
-            content: (
-              <div className="flex flex-col gap-8 pt-6">
-                <ProblemOverview
-                  problem={problem}
-                  canDownload={canDownload}
-                  trackRecord={trackRecord}
-                  afterCriteria={workspace && workspace.clarifications.length > 0 ? <Clarifications items={workspace.clarifications} mentions={workspace.knownMentions} /> : null}
-                />
-                {workspace && <ParticipantList working={workspace.working} isCreator={problem.isCreator} />}
-                {problem.isCreator && ACCEPTING_STATUSES.includes(problem.status) && <CloseProblemForm problemId={problem.id} />}
-              </div>
-            ),
-          },
-          {
-            id: "investigation",
-            label: "Investigation",
-            count: contributions.length,
-            content: isPublic ? (
-              <Contributions
-                problemId={problem.id}
-                items={contributions}
-                viewer={user ? { id: user.id, verified: user.emailVerified } : null}
-                isCreator={problem.isCreator}
-                open={joinable}
-              />
-            ) : (
-              <p className="py-10 text-center text-sm text-muted">Contributions open once the problem is public.</p>
-            ),
-          },
-          {
-            id: "solutions",
-            label: "Solutions",
-            count: problem.solutionCount,
-            content: isPublic ? (
-              <SolutionsTab
-                problemId={problem.id}
-                solutions={solutions}
-                viewer={user ? { id: user.id, verified: user.emailVerified } : null}
-                isCreator={problem.isCreator}
-                accepting={ACCEPTING_STATUSES.includes(problem.status)}
-                deadlinePassed={Boolean(problem.deadlineAt && problem.deadlineAt < new Date())}
-                compareSlot={
-                  problem.isCreator && submittedCount >= 2 ? (
-                    <ButtonLink href={`/problems/${problem.id}/compare`} variant="secondary" size="sm" className="self-start">
-                      Compare solutions side by side
-                    </ButtonLink>
-                  ) : null
-                }
-              />
-            ) : (
-              <p className="py-10 text-center text-sm text-muted">Solutions open once the problem is public.</p>
-            ),
-          },
-          {
-            id: "discussion",
-            label: "Discussion",
-            count: workspace?.commentCount,
-            content: workspace ? (
-              <Discussion
-                problemId={problem.id}
-                creatorId={problem.creatorId}
-                workspace={workspace}
-                viewer={user ? { id: user.id, verified: user.emailVerified } : null}
-                open={joinable}
-              />
-            ) : (
-              <p className="py-10 text-center text-sm text-muted">Discussion opens once the problem is public.</p>
-            ),
-          },
-          {
-            id: "resources",
-            label: "Resources",
-            count: problem.resources.length,
-            content: (
-              <div className="flex flex-col gap-3 pt-6">
-                <p className="text-[13px] text-muted">Supplied by the problem creator. Solver deliverables are part of solutions, not resources.</p>
-                <ResourceList resources={problem.resources} canDownload={canDownload} />
-              </div>
-            ),
-          },
-          {
-            id: "activity",
-            label: "Activity",
-            content: workspace ? <ActivityTimeline items={workspace.activities} /> : <p className="py-10 text-center text-sm text-muted">No public activity yet.</p>,
-          },
-        ]}
-      />
+        <aside aria-label="Problem facts" className="flex flex-col gap-4 lg:sticky lg:top-24 lg:row-span-2 lg:self-start">
+          <div className="flex flex-col gap-3 border border-border p-4">
+            <ProblemFacts problem={problem} layout="column" />
+            {isPublic && !problem.isCreator && ACCEPTING_STATUSES.includes(problem.status) && (
+              <ButtonLink href={`/problems/${problem.id}?tab=solutions`}>Solve this problem</ButtonLink>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {isPublic && (
+                <BookmarkButton problemId={problem.id} initial={saved} signedIn={Boolean(user)} returnTo={`/problems/${problem.id}`} withLabel />
+              )}
+              {problem.isCreator && ACTIVE_STATUSES.includes(problem.status) && (
+                <ButtonLink href={`/problems/${problem.id}/edit`} variant="secondary" size="sm">
+                  <Pencil aria-hidden /> Edit problem
+                </ButtonLink>
+              )}
+            </div>
+          </div>
+          {workspace && (
+            <ParticipationPanel
+              problemId={problem.id}
+              workingCount={workspace.working.length}
+              interestedCount={workspace.interestedCount}
+              participation={workspace.viewerParticipation}
+              viewer={!user ? "anonymous" : problem.isCreator ? "creator" : !user.emailVerified ? "unverified" : "member"}
+              joinable={joinable}
+            />
+          )}
+          <PostedBy problem={problem} trackRecord={trackRecord} />
+          {isPublic && user && !problem.isCreator && <ReportButton targetType="PROBLEM" targetId={problem.id} />}
+        </aside>
+
+        <div className="min-w-0">
+          <Tabs
+            label="Problem workspace"
+            defaultTab={tab}
+            urlParam="tab"
+            items={[
+              {
+                id: "overview",
+                label: "Overview",
+                content: (
+                  <div className="flex flex-col gap-8 pt-6">
+                    <ProblemOverview
+                      hideHeader
+                      problem={problem}
+                      canDownload={canDownload}
+                      trackRecord={trackRecord}
+                      afterCriteria={workspace && workspace.clarifications.length > 0 ? <Clarifications items={workspace.clarifications} mentions={workspace.knownMentions} /> : null}
+                    />
+                    {workspace && <ParticipantList working={workspace.working} isCreator={problem.isCreator} />}
+                    {problem.isCreator && ACCEPTING_STATUSES.includes(problem.status) && <CloseProblemForm problemId={problem.id} />}
+                  </div>
+                ),
+              },
+              {
+                id: "investigation",
+                label: "Investigation",
+                count: contributions.length,
+                content: isPublic ? (
+                  <Contributions
+                    problemId={problem.id}
+                    items={contributions}
+                    viewer={user ? { id: user.id, verified: user.emailVerified } : null}
+                    isCreator={problem.isCreator}
+                    open={joinable}
+                  />
+                ) : (
+                  <p className="py-10 text-center text-sm text-muted">Contributions open once the problem is public.</p>
+                ),
+              },
+              {
+                id: "solutions",
+                label: "Solutions",
+                count: problem.solutionCount,
+                content: isPublic ? (
+                  <SolutionsTab
+                    problemId={problem.id}
+                    solutions={solutions}
+                    viewer={user ? { id: user.id, verified: user.emailVerified } : null}
+                    isCreator={problem.isCreator}
+                    accepting={ACCEPTING_STATUSES.includes(problem.status)}
+                    deadlinePassed={Boolean(problem.deadlineAt && problem.deadlineAt < new Date())}
+                    compareSlot={
+                      problem.isCreator && submittedCount >= 2 ? (
+                        <ButtonLink href={`/problems/${problem.id}/compare`} variant="secondary" size="sm" className="self-start">
+                          Compare solutions side by side
+                        </ButtonLink>
+                      ) : null
+                    }
+                  />
+                ) : (
+                  <p className="py-10 text-center text-sm text-muted">Solutions open once the problem is public.</p>
+                ),
+              },
+              {
+                id: "discussion",
+                label: "Discussion",
+                count: workspace?.commentCount,
+                content: workspace ? (
+                  <Discussion
+                    problemId={problem.id}
+                    creatorId={problem.creatorId}
+                    workspace={workspace}
+                    viewer={user ? { id: user.id, verified: user.emailVerified } : null}
+                    open={joinable}
+                  />
+                ) : (
+                  <p className="py-10 text-center text-sm text-muted">Discussion opens once the problem is public.</p>
+                ),
+              },
+              {
+                id: "resources",
+                label: "Resources",
+                count: problem.resources.length,
+                content: (
+                  <div className="flex flex-col gap-3 pt-6">
+                    <p className="text-[13px] text-muted">Supplied by the problem creator. Solver deliverables are part of solutions, not resources.</p>
+                    <ResourceList resources={problem.resources} canDownload={canDownload} />
+                  </div>
+                ),
+              },
+              {
+                id: "activity",
+                label: "Activity",
+                content: workspace ? <ActivityTimeline items={workspace.activities} /> : <p className="py-10 text-center text-sm text-muted">No public activity yet.</p>,
+              },
+            ]}
+          />
+        </div>
+      </div>
     </>
   );
 }

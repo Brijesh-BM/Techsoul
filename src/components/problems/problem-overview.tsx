@@ -27,7 +27,10 @@ export function ProblemOverview({
   canDownload,
   trackRecord,
   afterCriteria,
+  hideHeader,
 }: {
+  /** The problem page shows the header above its tabs, so the overview leaves it out. */
+  hideHeader?: boolean;
   problem: ProblemView;
   canDownload: boolean;
   /** Rendered after the acceptance criteria — pinned clarifications (Blueprint D.4). */
@@ -35,69 +38,20 @@ export function ProblemOverview({
   /** Creator track record (Blueprint C2); omitted in the creator's own preview. */
   trackRecord?: TrackRecord;
 }) {
-  const name = problem.creator.profile?.displayName ?? problem.creator.username;
   const data = (problem.templateData ?? {}) as Record<string, unknown>;
   const details = problem.templateFields
     .map((f) => ({ field: f, value: data[f.key] }))
     .filter(({ value }) => (Array.isArray(value) ? value.length > 0 : typeof value === "string" && value.trim() !== ""));
 
   return (
-    <article className="flex flex-col gap-8">
-      <header className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-border bg-panel/70 p-5 shadow-[0_1px_0_rgba(0,0,0,0.02)] backdrop-blur-sm sm:p-7">
-        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_100%_0%,rgba(82,125,91,0.12),transparent_60%),radial-gradient(40%_60%_at_0%_100%,rgba(11,13,16,0.05),transparent_70%)]" />
-        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-blueprint opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent_75%)]" />
-        <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-          {problem.id && (
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-2 py-0.5 font-mono text-[11px] tracking-[0.14em] text-background shadow-sm" title="Problem codename">
-              <span aria-hidden className="size-1.5 rounded-full bg-accent-glow" />
-              {codename(problem.id)}
-            </span>
-          )}
-          <ProblemStatusBadge status={problem.status} />
-          <span className="inline-flex items-center gap-1.5">
-            <TaxonomyIcon name={problem.category.icon} className="size-3.5" /> {problem.category.name}
-          </span>
-          <span aria-hidden>·</span>
-          <span className="inline-flex items-center gap-1.5">
-            <TaxonomyIcon name={problem.domain.icon} className="size-3.5" /> {problem.domain.name}
-          </span>
-          {problem.domain.launchStatus === "EARLY_ACCESS" && <Badge tone="outline">Early access</Badge>}
+    <article className={hideHeader ? "flex flex-col gap-8 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0" : "flex flex-col gap-8"}>
+      {!hideHeader && (
+        <div className="flex flex-col gap-4">
+          <ProblemHeader problem={problem} />
+          <ProblemFacts problem={problem} layout="row" />
+          <PostedBy problem={problem} trackRecord={trackRecord} />
         </div>
-        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] text-balance sm:text-3xl">
-          <ViewTransition name={`problem-title-${problem.id}`} share="morph" default="none">
-            <span>{problem.title || "Untitled problem"}</span>
-          </ViewTransition>
-        </h1>
-        {problem.summary && <p className="max-w-3xl text-[15px] leading-relaxed text-muted">{problem.summary}</p>}
-
-        <dl className="flex flex-wrap gap-x-6 gap-y-2 text-[13px]">
-          {problem.estimatedEffort && <Meta label="Effort">{EFFORT_LABELS[problem.estimatedEffort]}</Meta>}
-          {problem.difficulty && <Meta label="Difficulty">{DIFFICULTY_LABELS[problem.difficulty]}</Meta>}
-          {problem.helpLevel && <Meta label="Help needed">{HELP_LEVELS[problem.helpLevel].label}</Meta>}
-          {problem.deadlineAt && <Meta label="Accepting solutions until">{formatDate(problem.deadlineAt)}</Meta>}
-          {problem.reviewWithinDays && <Meta label="Creator reviews within">{problem.reviewWithinDays} days</Meta>}
-          {problem.resources.length > 0 && <Meta label="Materials">Files or links attached</Meta>}
-        </dl>
-
-        {problem.technologies.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5" aria-label="Technologies">
-            {problem.technologies.map(({ technology }) => (
-              <li key={technology.id}><Tag>{technology.name}</Tag></li>
-            ))}
-          </ul>
-        )}
-
-        <div className="flex items-center gap-2.5 text-[13px] text-muted">
-          <Avatar name={name} src={avatarUrl(problem.creator.profile?.avatarKey)} size="sm" />
-          <span>
-            Posted by{" "}
-            <Link href={`/u/${problem.creator.username}`} className="font-medium text-foreground hover:underline">{name}</Link>
-            {problem.publishedAt && <> · {formatDate(problem.publishedAt)}</>}
-            {problem.currentRevision > 1 && <> · updated (revision {problem.currentRevision})</>}
-          </span>
-          {trackRecord && <TrackRecordChip record={trackRecord} />}
-        </div>
-      </header>
+      )}
 
       <Section title="The problem">
         {problem.description ? <Markdown>{problem.description}</Markdown> : <Empty />}
@@ -184,11 +138,82 @@ export function ProblemOverview({
   );
 }
 
-function Meta({ label, children }: { label: string; children: ReactNode }) {
+/** What the problem is: status, area, title, summary and technologies. */
+export function ProblemHeader({ problem }: { problem: ProblemView }) {
   return (
-    <div className="flex gap-1.5">
-      <dt className="text-muted">{label}</dt>
-      <dd className="font-medium">{children}</dd>
+    <header className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+        {problem.id && (
+          <span className="border border-border px-2 py-0.5 font-mono text-[11px] tracking-[0.14em]" title="Problem codename">
+            {codename(problem.id)}
+          </span>
+        )}
+        <ProblemStatusBadge status={problem.status} />
+        <span className="inline-flex items-center gap-1.5">
+          <TaxonomyIcon name={problem.category.icon} className="size-3.5" /> {problem.category.name}
+        </span>
+        <span aria-hidden>·</span>
+        <span className="inline-flex items-center gap-1.5">
+          <TaxonomyIcon name={problem.domain.icon} className="size-3.5" /> {problem.domain.name}
+        </span>
+        {problem.domain.launchStatus === "EARLY_ACCESS" && <Badge tone="outline">Early access</Badge>}
+      </div>
+      <h1 className="text-[1.75rem] leading-[1.1] font-semibold tracking-[-0.03em] text-balance sm:text-4xl">
+        <ViewTransition name={`problem-title-${problem.id}`} share="morph" default="none">
+          <span>{problem.title || "Untitled problem"}</span>
+        </ViewTransition>
+      </h1>
+      {problem.summary && <p className="max-w-3xl text-[15px] leading-relaxed text-muted">{problem.summary}</p>}
+      {problem.technologies.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label="Technologies">
+          {problem.technologies.map(({ technology }) => (
+            <li key={technology.id}><Tag>{technology.name}</Tag></li>
+          ))}
+        </ul>
+      )}
+    </header>
+  );
+}
+
+/** What a solver weighs before starting. A column beside the problem, or a row in the preview. */
+export function ProblemFacts({ problem, layout }: { problem: ProblemView; layout: "row" | "column" }) {
+  // Optional criteria don't decide whether it is solved.
+  const required = problem.criteria.filter((c) => c.required).length;
+  const facts: [string, ReactNode][] = [
+    ["Effort", problem.estimatedEffort && EFFORT_LABELS[problem.estimatedEffort]],
+    ["Difficulty", problem.difficulty && DIFFICULTY_LABELS[problem.difficulty]],
+    ["Help needed", problem.helpLevel && HELP_LEVELS[problem.helpLevel].label],
+    ["Solved when", required > 0 && `${required} ${required === 1 ? "criterion is" : "criteria are"} met`],
+    ["Materials", problem.resources.length > 0 ? "Files or links attached" : "None attached"],
+    ["Creator reviews within", problem.reviewWithinDays && `${problem.reviewWithinDays} days`],
+    ["Accepting solutions until", problem.deadlineAt && formatDate(problem.deadlineAt)],
+  ];
+  return (
+    <dl className={layout === "column" ? "flex flex-col divide-y divide-border text-[13px]" : "flex flex-wrap gap-x-6 gap-y-2 text-[13px]"}>
+      {facts
+        .filter(([, value]) => value)
+        .map(([label, value]) => (
+          <div key={label} className={layout === "column" ? "flex justify-between gap-4 py-2" : "flex gap-1.5"}>
+            <dt className="text-muted">{label}</dt>
+            <dd className="text-right font-medium">{value}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
+export function PostedBy({ problem, trackRecord }: { problem: ProblemView; trackRecord?: TrackRecord }) {
+  const name = problem.creator.profile?.displayName ?? problem.creator.username;
+  return (
+    <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-muted">
+      <Avatar name={name} src={avatarUrl(problem.creator.profile?.avatarKey)} size="sm" />
+      <span>
+        Posted by{" "}
+        <Link href={`/u/${problem.creator.username}`} className="font-medium text-foreground hover:underline">{name}</Link>
+        {problem.publishedAt && <> · {formatDate(problem.publishedAt)}</>}
+        {problem.currentRevision > 1 && <> · updated (revision {problem.currentRevision})</>}
+      </span>
+      {trackRecord && <TrackRecordChip record={trackRecord} />}
     </div>
   );
 }

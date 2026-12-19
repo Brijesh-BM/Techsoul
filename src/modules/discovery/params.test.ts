@@ -6,7 +6,7 @@ describe("parseExploreParams", () => {
   it("uses defaults for an empty URL", () => {
     expect(parseExploreParams({})).toEqual({
       q: "", domain: null, type: null, tech: null, difficulty: null, effort: null, help: null,
-      status: "open", posted: null, sort: "newest", page: 1,
+      status: "open", posted: null, materials: false, promise: false, mine: false, sort: "newest", page: 1,
     });
   });
 
@@ -42,6 +42,13 @@ describe("exploreHref", () => {
     const q = parseExploreParams({ q: "api latency", type: "optimization", effort: "HALF_DAY", help: "EXPLANATION", posted: "30d", sort: "active", page: "2" });
     const params = Object.fromEntries(new URL(exploreHref(q, { page: 2 }), "http://x").searchParams);
     expect(parseExploreParams(params)).toEqual(q);
+  });
+
+  it("carries the one-click filters", () => {
+    const q = parseExploreParams({ materials: "1", promise: "yes", mine: "1" });
+    expect([q.materials, q.promise, q.mine]).toEqual([true, false, true]);
+    expect(exploreHref(q)).toBe("/explore?materials=1&mine=1");
+    expect(activeFilterCount(q)).toBe(2);
   });
 
   it("counts active filters", () => {

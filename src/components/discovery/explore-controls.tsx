@@ -73,6 +73,8 @@ export function ExploreControls({
 
   return (
     <form ref={formRef} action="/explore" method="get" onSubmit={onSubmit} role="search" className="flex flex-col gap-4">
+      {/* The one-click filters are links outside this form; keep them when it submits. */}
+      {(["materials", "promise", "mine"] as const).map((key) => query[key] && <input key={key} type="hidden" name={key} value="1" />)}
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" />
