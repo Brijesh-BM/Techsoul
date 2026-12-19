@@ -786,3 +786,12 @@ Same white, hairline, square style; the structure changed.
 - **Explore:** one-click filters for materials attached, review time promised, matches my skills and unsolved first. The separate "Needs a first solution" spotlight is gone.
 - **Problem page:** title on top; facts, "Solve this problem", participation and creator in a side column that stays in view.
 - **Home:** what needs you, your work, matched problems, unsolved problems. "Recently active" is gone.
+
+## TechSoul 2.0 — Stage 5: practice challenges
+
+- **15 challenges** in `challenges/`: eight JavaScript (software engineering), seven Python (AI/ML). Each is a small program with a real bug and a test file that fails until it is fixed. No installation needed.
+- **Publishing:** `npm run db:seed:challenges -- --owner <verified email>`. Each becomes an ordinary problem with its code, tests and README attached as a zip. That account reviews the answers. Running it again changes nothing that already exists, so later edits to a challenge do not reach one already published.
+- **Checks:** `npm run challenges:verify` (also in CI) proves every starter fails. With reference solutions present it also proves each can be solved.
+- **Reference solutions** stay in `challenges/.solutions/`, which git ignores so that answers are not public. They exist only on the machine that has them: back them up.
+
+Limits to know about: Techsoul does not run the submitted code; the reviewer does. The tests are visible to solvers, so reviewers should check that the test file is unchanged.

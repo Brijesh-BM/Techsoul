@@ -13,9 +13,10 @@ import "dotenv/config";
 import { randomBytes } from "node:crypto";
 import { hash } from "@node-rs/argon2";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient, type Prisma } from "../src/generated/prisma/client";
+import { PrismaClient } from "../src/generated/prisma/client";
 import { evaluateProblem } from "../src/modules/problems/quality";
 import { parseTemplateFields } from "../src/modules/problems/template-fields";
+import { publishSeedProblem } from "./publish-seed";
 import { starterProblems } from "./seed-data/launch";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
@@ -123,50 +124,7 @@ async function main() {
       continue;
     }
     // Stagger publish times by a minute so "Newest" has a stable, natural order.
-    const publishedAt = new Date(start - (plan.length - index) * 60_000);
-    const snapshot = {
-      title: p.title, summary: p.summary, description: p.description, currentBehavior: p.current, expectedBehavior: p.expected,
-      attempted: p.attempted, constraints: p.constraints ?? null, difficulty: p.difficulty, estimatedEffort: p.effort,
-      category: p.category, domain, technologyIds: [...techIds].sort(), templateVersion: template.version, templateData: p.template,
-      authorizationStatement: null, expectedOutcome: p.outcome, helpLevel: p.help, deadlineAt: null, criteria: p.criteria, clarifications: [],
-    };
-    await prisma.$transaction(async (tx) => {
-      await tx.problem.create({
-        data: {
-          id,
-          creatorId: owner.id,
-          categoryId: cId,
-          domainId: dId,
-          status: "OPEN",
-          title: p.title,
-          summary: p.summary,
-          description: p.description,
-          currentBehavior: p.current,
-          expectedBehavior: p.expected,
-          attempted: p.attempted,
-          constraints: p.constraints ?? null,
-          difficulty: p.difficulty,
-          estimatedEffort: p.effort,
-          templateId: template.id,
-          templateVersion: template.version,
-          templateData: p.template as Prisma.InputJsonValue,
-          expectedOutcome: p.outcome,
-          helpLevel: p.help,
-          publishedAt,
-          revisedAt: publishedAt,
-          lastActivityAt: publishedAt,
-          currentRevision: 1,
-          createdAt: publishedAt,
-          technologies: { create: techIds.map((technologyId) => ({ technologyId })) },
-          criteria: { create: p.criteria.map((text, order) => ({ text, order })) },
-        },
-      });
-      await tx.problemRevision.create({
-        data: { problemId: id, number: 1, authorId: owner.id, changeSummary: "Published", snapshot: snapshot as Prisma.InputJsonValue, createdAt: publishedAt },
-      });
-      await tx.problemActivity.create({ data: { problemId: id, actorId: owner.id, type: "PROBLEM_CREATED", createdAt: publishedAt } });
-      await tx.auditLog.create({ data: { actorId: null, action: "problems.problem.seed", targetType: "Problem", targetId: id, metadata: { owner: owner.username } } });
-    });
+    await publishSeedProblem(prisma, owner, id, new Date(start - (plan.length - index) * 60_000), { p, domain, dId, cId, techIds, template });
     created++;
   }
   console.log(`Starter problems: ${created} created, ${skipped} already present. Owner: @${owner.username}.`);

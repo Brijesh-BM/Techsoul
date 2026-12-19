@@ -25,6 +25,8 @@
     "user:role": "tsx scripts/set-role.ts",
     "jobs": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/run-jobs.ts",
     "db:seed:problems": "tsx prisma/seed-problems.ts",
+    "db:seed:challenges": "tsx --conditions=react-server --tsconfig tsconfig.json prisma/seed-challenges.ts",
+    "challenges:verify": "node scripts/verify-challenges.mjs",
     "test:integration": "vitest run --config vitest.integration.config.mts"
   },
   "dependencies": {

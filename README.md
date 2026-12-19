@@ -69,6 +69,8 @@ Issue import and pull request snapshots need no setup. They read public reposito
 | `npm run db:migrate` | Create/apply a migration after editing `prisma/schema.prisma` |
 | `npm run db:seed` | Seed the taxonomy (idempotent) |
 | `npm run db:seed:problems -- --owner <email>` | Publish the 60 curated launch problems (Software Engineering + AI/ML) under a verified owner account. Idempotent; `--dry-run` validates only. |
+| `npm run db:seed:challenges -- --owner <email>` | Publish the 15 practice challenges, each with its code and failing tests attached as a zip. Needs storage running. Idempotent; `--dry-run` validates only. |
+| `npm run challenges:verify` | Check that every practice challenge still fails as written (needs Python 3.10+ or Docker for the AI/ML ones). |
 | `npm run db:studio` | Browse the database |
 | `npm run db:reset` | Drop, re-migrate and re-seed the local database |
 
@@ -82,6 +84,7 @@ techsoul/
 │   ├── migrations/             One folder per change, applied in order
 │   ├── seed.ts                 Taxonomy, templates, licenses (npm run db:seed)
 │   ├── seed-problems.ts        Launch content (npm run db:seed:problems)
+│   ├── seed-challenges.ts      Practice challenges (code in challenges/)
 │   └── seed-data/
 │       ├── taxonomy.ts         Domains, problem types, technologies
 │       ├── templates.ts        Domain templates (E.5)

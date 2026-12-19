@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "src/generated/**",
+    // Practice challenges contain deliberately broken code.
+    "challenges/**",
     "playwright-report/**",
     "test-results/**",
   ]),

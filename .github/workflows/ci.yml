@@ -20,6 +20,7 @@ jobs:
       - run: npm ci
       - run: docker compose up -d --wait postgres
       - run: npm run check
+      - run: npm run challenges:verify
       - run: npm run test:integration
       - run: npm run db:deploy && npm run db:seed
       - run: npm run build
