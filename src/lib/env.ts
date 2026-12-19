@@ -30,6 +30,17 @@ const serverEnvSchema = z.object({
   /** Optional GitHub OAuth app for "Continue with GitHub". Both unset = the button is hidden. */
   GITHUB_CLIENT_ID: z.preprocess((v) => (v === "" ? undefined : v), z.string().optional()),
   GITHUB_CLIENT_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().optional()),
+  /** Optional GitHub token for public API reads (raises limit from 60 to 5,000 req/hr). */
+  GITHUB_TOKEN: z.preprocess((v) => (v === "" ? undefined : v), z.string().optional()),
+  /** Automated challenge verification runner: "off" (default), "docker" (local/VPS), or "remote". */
+  RUNNER_MODE: z.preprocess(
+    (v) => (v === "" || v === undefined ? "off" : v),
+    z.enum(["off", "docker", "remote"]),
+  ),
+  /** Remote runner HTTP endpoint (required when RUNNER_MODE="remote"). */
+  RUNNER_URL: z.preprocess((v) => (v === "" ? undefined : v), z.url().optional()),
+  /** Shared bearer secret for authenticating with RUNNER_URL. */
+  RUNNER_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(16).optional()),
   CLAMAV_HOST: z.preprocess((v) => (v === "" ? undefined : v), z.string().optional()),
   /** Production only: accept uploads without a malware scanner. Never set this on a public server. */
   ALLOW_UNSCANNED_UPLOADS: z.string().optional().transform((v) => v === "true"),

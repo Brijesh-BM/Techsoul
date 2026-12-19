@@ -80,6 +80,13 @@ export async function markUnderReview(solutionId: string) {
   );
 }
 
+/** Explicit creator action to mark a submitted/revised solution "Under review" (replaces GET side-effect). */
+export async function startReviewAction(formData: FormData): Promise<void> {
+  const solutionId = str(formData, "solutionId");
+  await markUnderReview(solutionId);
+  revalidatePath(`/solutions/${solutionId}`);
+}
+
 /** What the creator typed, so a refused submit doesn't wipe the form. */
 const typedValues = (formData: FormData) =>
   Object.fromEntries([...formData].filter((e): e is [string, string] => typeof e[1] === "string"));

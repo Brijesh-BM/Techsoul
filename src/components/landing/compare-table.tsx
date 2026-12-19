@@ -8,10 +8,13 @@ import { cn } from "@/lib/cn";
 const COLUMNS = ["Q&A sites", "AI chat", "Freelancing", "Techsoul"] as const;
 
 const ROWS: { label: string; values: [boolean | "partial", boolean | "partial", boolean | "partial", boolean | "partial"] }[] = [
+  { label: "Instant answer in seconds", values: [false, true, false, false] },
+  { label: "Guaranteed payout for the solver", values: [false, false, true, false] },
   { label: "A written definition of “solved” before work starts", values: [false, false, "partial", true] },
   { label: "Works with your real data, hardware and systems", values: [false, false, true, true] },
   { label: "Several independent attempts at the same problem", values: [true, false, false, true] },
   { label: "Evidence attached to every claim", values: [false, false, "partial", true] },
+  { label: "Automated test verification for practice challenges", values: [false, false, false, true] },
   { label: "Reviewed against criteria before it’s accepted", values: [false, false, "partial", true] },
   { label: "Rights settled up front, recorded on acceptance", values: [false, false, true, true] },
   { label: "Free to post", values: [true, "partial", false, true] },

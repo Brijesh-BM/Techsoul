@@ -122,9 +122,26 @@ async function removeContent(tx: Parameters<Parameters<typeof db.$transaction>[0
     await tx.problemActivity.updateMany({ where: { type: "DISCUSSION_STARTED", data: { path: ["commentId"], equals: id } }, data: { data: { commentId: id, deleted: true } } });
     await refreshProblemCounters(tx, c.problemId, false);
   } else if (type === "SOLUTION") {
-    const s = await tx.solution.update({ where: { id }, data: { removedAt: now, isPublished: false }, select: { problemId: true } });
+    const s = await tx.solution.update({ where: { id }, data: { removedAt: now, isPublished: false }, select: { problemId: true, solverId: true } });
     if (reason === "MALICIOUS_FILE") {
       await tx.fileObject.updateMany({ where: { solutionArtifacts: { some: { version: { solutionId: id } } } }, data: { scanStatus: "FLAGGED" } });
+    }
+    // Reverse any reputation previously awarded for this solution (append-only compensating rows).
+    const earned = await tx.reputationEvent.findMany({
+      where: { sourceType: "Solution", sourceId: id, userId: s.solverId, amount: { gt: 0 } },
+      select: { reason: true, amount: true },
+    });
+    if (earned.length) {
+      await awardReputation(
+        tx,
+        earned.map((e) => ({
+          userId: s.solverId,
+          amount: -e.amount,
+          reason: `REVERSED_${e.reason}`,
+          sourceType: "Solution",
+          sourceId: id,
+        })),
+      );
     }
     await refreshSolutionCount(tx, s.problemId);
     await refreshReviewState(tx, s.problemId);
@@ -159,7 +176,13 @@ export async function restoreContentAction(_prev: FormState, formData: FormData)
     } else if (type === "VERIFICATION") {
       await tx.verificationRecord.update({ where: { id }, data: { removedAt: null } });
     }
-    await tx.reputationEvent.deleteMany({ where: { reason: "CONTENT_REMOVED", sourceType: type, sourceId: id } });
+    await tx.reputationEvent.deleteMany({
+      where: {
+        sourceType: type,
+        sourceId: id,
+        OR: [{ reason: "CONTENT_REMOVED" }, { reason: { startsWith: "REVERSED_" } }],
+      },
+    });
     await recordAudit({ actorId: staff.id, action: "moderation.content.restore", targetType: type, targetId: id }, tx);
   });
   revalidatePath("/admin/problems");

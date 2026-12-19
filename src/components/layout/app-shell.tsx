@@ -9,7 +9,6 @@ import { MobileNav } from "./mobile-nav";
 import { NavList } from "./nav-list";
 import { SidebarNav } from "./sidebar-nav";
 import { PageTransition } from "@/components/motion/page-transition";
-import { SpaceLauncher } from "@/components/space/space-launcher";
 
 /**
  * Application frame (v1 §5): sidebar navigation on desktop,
@@ -71,9 +70,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           <PageTransition>{children}</PageTransition>
         </main>
       </div>
-      <Suspense fallback={null}>
-        <SpaceLauncher />
-      </Suspense>
     </div>
   );
 }

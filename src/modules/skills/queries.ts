@@ -57,3 +57,40 @@ export async function getSkillProfile(userId: string) {
   ];
   return buildSkills(evidence);
 }
+
+/** Lightweight public summary for embeddable SVG profile badges. */
+export async function getBadgeSummary(username: string) {
+  const key = username.trim().toLowerCase();
+  if (!key || key.length > 40) return null;
+  const user = await db.user.findUnique({
+    where: { usernameKey: key, status: "ACTIVE" },
+    select: { id: true, username: true },
+  });
+  if (!user) return null;
+
+  const [accepted, verifiedRuns] = await Promise.all([
+    db.solution.count({
+      where: {
+        solverId: user.id,
+        status: "ACCEPTED",
+        removedAt: null,
+        problem: { status: { in: PUBLIC_STATUSES }, visibility: "PUBLIC" },
+      },
+    }),
+    db.verificationRecord.count({
+      where: {
+        kind: "CONTROLLED_TEST",
+        passed: true,
+        removedAt: null,
+        version: {
+          solution: {
+            solverId: user.id,
+            removedAt: null,
+            problem: { status: { in: PUBLIC_STATUSES }, visibility: "PUBLIC" },
+          },
+        },
+      },
+    }),
+  ]);
+  return { username: user.username, accepted, verifiedRuns };
+}

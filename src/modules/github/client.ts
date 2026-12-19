@@ -1,19 +1,31 @@
 import "server-only";
+import { env } from "@/lib/env";
 import { summarizeChecks, sensitiveFiles, type CodeRef, type GithubSnapshot, type IssueRef, type RepoRef } from "./rules";
 
 const API = "https://api.github.com";
 
 /**
- * Reads public data only, without a token (GitHub allows 60 requests an hour per server address).
- * Returns null on any failure: GitHub being slow or down never blocks the person's own work.
+ * Reads public repository data. Uses GITHUB_TOKEN when configured (5,000 req/hr), otherwise falls
+ * back to unauthenticated requests (60 req/hr per server IP). Returns null on failure so GitHub
+ * outages never block core workflows.
  */
 async function get<T>(path: string): Promise<T | null> {
   try {
+    const headers: Record<string, string> = {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "techsoul",
+      "X-GitHub-Api-Version": "2022-11-28",
+    };
+    if (env.GITHUB_TOKEN) headers.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
     const res = await fetch(`${API}${path}`, {
-      headers: { Accept: "application/vnd.github+json", "User-Agent": "techsoul", "X-GitHub-Api-Version": "2022-11-28" },
+      headers,
       signal: AbortSignal.timeout(5000),
       cache: "no-store",
     });
+    if (res.status === 403 && res.headers.get("x-ratelimit-remaining") === "0") {
+      console.warn("[github] Rate limit exceeded. Configure GITHUB_TOKEN for higher limits.");
+      return null;
+    }
     return res.ok ? ((await res.json()) as T) : null;
   } catch {
     return null;

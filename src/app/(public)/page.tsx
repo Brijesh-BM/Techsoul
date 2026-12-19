@@ -85,7 +85,9 @@ export default function LandingPage({ searchParams }: PageProps<"/">) {
               </li>
             ))}
           </ol>
-          <p className="mt-4 text-[13px] text-muted">A level records what people did and reported. Techsoul does not run uploaded code.</p>
+          <p className="mt-4 text-[13px] text-muted">
+            Practice challenges can be verified automatically by the isolated Techsoul runner (when enabled) against canonical read-only tests. Open-ended community problems are human-reviewed.
+          </p>
         </div>
       </section>
 
