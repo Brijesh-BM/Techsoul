@@ -496,7 +496,37 @@
   transform: scaleX(1);
 }
 
+/* Shimmer highlight sweeping across Mull chip text ("Reading the problem…"). */
+@keyframes mull-text-shimmer {
+  from {
+    background-position: 180% center;
+  }
+  to {
+    background-position: -80% center;
+  }
+}
+.mull-shimmer-text {
+  background: linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.52) 0%,
+    rgb(255 255 255 / 0.52) 38%,
+    rgb(255 255 255 / 0.98) 50%,
+    rgb(255 255 255 / 0.52) 62%,
+    rgb(255 255 255 / 0.52) 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: mull-text-shimmer 2.8s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .mull-shimmer-text {
+    animation: none !important;
+    color: rgb(255 255 255 / 0.85);
+    background: none;
+  }
   .animate-tile-enter {
     animation: none !important;
     opacity: 1 !important;
