@@ -68,12 +68,17 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
 
   const isPublic = PUBLIC_STATUSES.includes(problem.status);
   const joinable = WORKSPACE_OPEN_STATUSES.includes(problem.status);
-  const [workspace, solutions, accepted] = isPublic
-    ? await Promise.all([getWorkspace(problem, user), listProblemSolutions(problem.id, user), getAcceptedSolution(problem.id, problem.resolvedSolutionId)])
-    : [null, [], null];
+  const [workspace, solutions, accepted, awaitingSet, contributions] = isPublic
+    ? await Promise.all([
+        getWorkspace(problem, user),
+        listProblemSolutions(problem.id, user),
+        getAcceptedSolution(problem.id, problem.resolvedSolutionId),
+        awaitingResponse([problem.id]),
+        listContributions(problem.id),
+      ])
+    : [null, [], null, new Set<string>(), []];
   const submittedCount = solutions.filter((s) => s.firstSubmittedAt).length;
-  const awaiting = isPublic && (await awaitingResponse([problem.id])).has(problem.id);
-  const contributions = isPublic ? await listContributions(problem.id) : [];
+  const awaiting = isPublic && awaitingSet.has(problem.id);
   const tab = typeof query.tab === "string" && ["overview", "investigation", "solutions", "discussion", "resources", "activity"].includes(query.tab) ? query.tab : "overview";
   const canDownload = Boolean(user?.emailVerified);
 

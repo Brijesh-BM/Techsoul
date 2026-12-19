@@ -122,14 +122,67 @@ async function removeContent(tx: Parameters<Parameters<typeof db.$transaction>[0
     await tx.problemActivity.updateMany({ where: { type: "DISCUSSION_STARTED", data: { path: ["commentId"], equals: id } }, data: { data: { commentId: id, deleted: true } } });
     await refreshProblemCounters(tx, c.problemId, false);
   } else if (type === "SOLUTION") {
-    const s = await tx.solution.update({ where: { id }, data: { removedAt: now, isPublished: false }, select: { problemId: true } });
+    const s = await tx.solution.update({
+      where: { id },
+      data: { removedAt: now, isPublished: false },
+      select: { problemId: true, solverId: true, status: true },
+    });
     if (reason === "MALICIOUS_FILE") {
       await tx.fileObject.updateMany({ where: { solutionArtifacts: { some: { version: { solutionId: id } } } }, data: { scanStatus: "FLAGGED" } });
     }
+    // Reverse any reputation previously awarded for this solution (append-only compensating rows).
+    const earned = await tx.reputationEvent.findMany({
+      where: { sourceType: "Solution", sourceId: id, userId: s.solverId, amount: { gt: 0 } },
+      select: { reason: true, amount: true },
+    });
+    const reversals = earned.map((e) => ({
+      userId: s.solverId,
+      amount: -e.amount,
+      reason: `REVERSED_${e.reason}`,
+      sourceType: "Solution",
+      sourceId: id,
+    }));
+    // If this was the accepted solution that resolved the problem, also reverse the creator's resolution bonus.
+    if (s.status === "ACCEPTED") {
+      const resolvedEvents = await tx.reputationEvent.findMany({
+        where: { sourceType: "Problem", sourceId: s.problemId, reason: "PROBLEM_RESOLVED", amount: { gt: 0 } },
+        select: { userId: true, amount: true },
+      });
+      for (const re of resolvedEvents) {
+        reversals.push({
+          userId: re.userId,
+          amount: -re.amount,
+          reason: "REVERSED_PROBLEM_RESOLVED",
+          sourceType: "Problem",
+          sourceId: s.problemId,
+        });
+      }
+    }
+    if (reversals.length) await awardReputation(tx, reversals);
     await refreshSolutionCount(tx, s.problemId);
     await refreshReviewState(tx, s.problemId);
   } else if (type === "CONTRIBUTION") {
-    await tx.contribution.update({ where: { id }, data: { removedAt: now } });
+    const c = await tx.contribution.update({
+      where: { id },
+      data: { removedAt: now },
+      select: { authorId: true },
+    });
+    const contribEvents = await tx.reputationEvent.findMany({
+      where: { sourceType: "Contribution", sourceId: id, userId: c.authorId, amount: { gt: 0 } },
+      select: { reason: true, amount: true },
+    });
+    if (contribEvents.length) {
+      await awardReputation(
+        tx,
+        contribEvents.map((e) => ({
+          userId: c.authorId,
+          amount: -e.amount,
+          reason: `REVERSED_${e.reason}`,
+          sourceType: "Contribution",
+          sourceId: id,
+        })),
+      );
+    }
   } else if (type === "VERIFICATION") {
     await tx.verificationRecord.update({ where: { id }, data: { removedAt: now } });
   } else {
@@ -152,14 +205,26 @@ export async function restoreContentAction(_prev: FormState, formData: FormData)
       const c = await tx.comment.update({ where: { id }, data: { removedAt: null }, select: { problemId: true } });
       await refreshProblemCounters(tx, c.problemId, false);
     } else if (type === "SOLUTION") {
-      const s = await tx.solution.update({ where: { id }, data: { removedAt: null }, select: { problemId: true } });
+      const s = await tx.solution.update({ where: { id }, data: { removedAt: null }, select: { problemId: true, status: true } });
       await refreshSolutionCount(tx, s.problemId);
+      await refreshReviewState(tx, s.problemId);
+      if (s.status === "ACCEPTED") {
+        await tx.reputationEvent.deleteMany({
+          where: { sourceType: "Problem", sourceId: s.problemId, reason: "REVERSED_PROBLEM_RESOLVED" },
+        });
+      }
     } else if (type === "CONTRIBUTION") {
       await tx.contribution.update({ where: { id }, data: { removedAt: null } });
     } else if (type === "VERIFICATION") {
       await tx.verificationRecord.update({ where: { id }, data: { removedAt: null } });
     }
-    await tx.reputationEvent.deleteMany({ where: { reason: "CONTENT_REMOVED", sourceType: type, sourceId: id } });
+    await tx.reputationEvent.deleteMany({
+      where: {
+        sourceType: type,
+        sourceId: id,
+        OR: [{ reason: "CONTENT_REMOVED" }, { reason: { startsWith: "REVERSED_" } }],
+      },
+    });
     await recordAudit({ actorId: staff.id, action: "moderation.content.restore", targetType: type, targetId: id }, tx);
   });
   revalidatePath("/admin/problems");

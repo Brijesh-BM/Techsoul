@@ -9,7 +9,7 @@ import { bool, str } from "@/lib/form-data";
 import { getCurrentUser } from "@/modules/auth/dal";
 import type { FormState } from "@/modules/auth/schemas";
 import { notify, type NotifyInput } from "@/modules/notifications/notify";
-import { ACCEPTING_STATUSES, PENDING_STATUSES } from "@/modules/solutions/rules";
+import { ACCEPTING_STATUSES, PENDING_STATUSES, scores } from "@/modules/solutions/rules";
 import { refreshReviewState, refreshSolutionCount, transition } from "@/modules/solutions/service";
 import { inactiveCutoff } from "@/modules/workspace/rules";
 import { awardReputation } from "@/modules/reputation/service";
@@ -80,6 +80,13 @@ export async function markUnderReview(solutionId: string) {
   );
 }
 
+/** Explicit creator action to mark a submitted/revised solution "Under review" (replaces GET side-effect). */
+export async function startReviewAction(formData: FormData): Promise<void> {
+  const solutionId = str(formData, "solutionId");
+  await markUnderReview(solutionId);
+  revalidatePath(`/solutions/${solutionId}`);
+}
+
 /** What the creator typed, so a refused submit doesn't wipe the form. */
 const typedValues = (formData: FormData) =>
   Object.fromEntries([...formData].filter((e): e is [string, string] => typeof e[1] === "string"));
@@ -139,7 +146,7 @@ async function acceptInTx(tx: Tx, s: Loaded, reviewerId: string, feedback: strin
   if (resolved.count !== 1) throw new Error("This problem is already finished. Reload and try again.");
 
   const others = await tx.solution.findMany({
-    where: { problemId: s.problem.id, id: { not: s.id }, status: { in: PENDING_STATUSES } },
+    where: { problemId: s.problem.id, id: { not: s.id }, status: { in: PENDING_STATUSES }, removedAt: null },
     select: { id: true, status: true, solverId: true },
   });
   for (const o of others) await transition(tx, o, "NOT_SELECTED", null, "The problem was resolved with another solution.");
@@ -316,8 +323,11 @@ export async function respondAppealAction(_prev: FormState, formData: FormData):
   if (outcome === "accept") {
     if (!ACCEPTING_STATUSES.includes(s.problem.status)) return { message: "This problem is already finished." };
     // The rejected scorecard still stands, so reversing to "accepted" is held to the same rule.
-    const scored = await db.criterionAssessment.findMany({ where: { versionId: s.version.id, by: "CREATOR" }, select: { criterionIndex: true, result: true } });
-    const results = s.criteria.map((_, i) => scored.find((a) => a.criterionIndex === i)?.result ?? null);
+    const scored = await db.criterionAssessment.findMany({
+      where: { versionId: s.version.id, by: "CREATOR" },
+      select: { criterionId: true, criterionText: true, result: true },
+    });
+    const results = s.criteria.map((c) => scored.find((a) => scores(a, c))?.result ?? null);
     const errors = unmetAcceptanceErrors(results, response, bool(formData, "acceptUnmet"), s.criteria.map((c) => c.required));
     if (Object.keys(errors).length) {
       return { fieldErrors: { ...errors, response: errors.feedback ?? "" }, message: errors.acceptUnmet ?? errors.feedback, values: typedValues(formData) };
@@ -360,7 +370,7 @@ export async function closeProblemAction(_prev: FormState, formData: FormData): 
   if (reason === "OTHER" && (!note || note.length < 10)) return { fieldErrors: { note: "Explain the reason in a sentence." } };
 
   const affected = await db.$transaction(async (tx) => {
-    const pending = await tx.solution.findMany({ where: { problemId: problem.id, status: { in: PENDING_STATUSES } }, select: { id: true, status: true, solverId: true } });
+    const pending = await tx.solution.findMany({ where: { problemId: problem.id, status: { in: PENDING_STATUSES }, removedAt: null }, select: { id: true, status: true, solverId: true } });
     for (const p of pending) await transition(tx, p, "NOT_SELECTED", user.id, `The problem was closed: ${CLOSE_REASONS[reason]}.`);
     await tx.appeal.updateMany({ where: { solutionId: { in: pending.map((p) => p.id) }, status: "OPEN" }, data: { status: "UNANSWERED" } });
     const now = new Date();

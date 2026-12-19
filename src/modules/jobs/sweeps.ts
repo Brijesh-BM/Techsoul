@@ -1,5 +1,7 @@
 import "server-only";
+import { Client } from "pg";
 import { db } from "@/lib/db";
+import { env } from "@/lib/env";
 import { notify, type NotifyInput } from "@/modules/notifications/notify";
 import { AWAITING_REVIEW, refreshReviewState, transition } from "@/modules/solutions/service";
 import { REMINDER_AFTER_DAYS } from "@/modules/workspace/rules";
@@ -8,6 +10,10 @@ import { refreshProblemCounters } from "@/modules/workspace/service";
 
 const DAY = 24 * 3600 * 1000;
 const ago = (days: number, now: Date) => new Date(now.getTime() - days * DAY);
+/** Bounds each sweep run so large backlogs drain safely across cron ticks without OOM. */
+const SWEEP_BATCH_SIZE = 200;
+/** Arbitrary stable 64-bit key for PostgreSQL advisory locking across overlapping cron runs. */
+const JOBS_ADVISORY_LOCK_KEY = BigInt("738291046519203847");
 
 /**
  * Review-timeout ladder (Blueprint D.9), part 1: reminders to the creator 3 and 7 days after a
@@ -16,6 +22,8 @@ const ago = (days: number, now: Date) => new Date(now.getTime() - days * DAY);
 export async function reviewReminders(now = new Date()) {
   const waiting = await db.solution.findMany({
     where: { status: { in: ["SUBMITTED", "UNDER_REVIEW", "REVISED"] }, lastSubmittedAt: { lte: ago(3, now) } },
+    orderBy: { lastSubmittedAt: "asc" },
+    take: SWEEP_BATCH_SIZE,
     select: { id: true, lastSubmittedAt: true, problem: { select: { creatorId: true, title: true } }, reviews: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } } },
   });
   const notes: NotifyInput[] = [];
@@ -49,12 +57,20 @@ export async function staleProblems(now = new Date()) {
       solutions: { some: { status: { in: AWAITING_REVIEW }, lastSubmittedAt: { lte: ago(30, now) } } },
       NOT: { activities: { some: { type: "PROBLEM_REACTIVATED", createdAt: { gte: ago(30, now) } } } },
     },
+    orderBy: { lastActivityAt: "asc" },
+    take: SWEEP_BATCH_SIZE,
     select: { id: true, title: true },
   });
+  if (candidates.length === 0) return 0;
+  // Single query instead of per-problem review.count (avoids N+1).
+  const recentlyReviewedRows = await db.review.findMany({
+    where: { createdAt: { gte: ago(30, now) }, solution: { problemId: { in: candidates.map((c) => c.id) } } },
+    select: { solution: { select: { problemId: true } } },
+  });
+  const recentlyReviewedIds = new Set(recentlyReviewedRows.map((r) => r.solution.problemId));
   let marked = 0;
   for (const p of candidates) {
-    const reviewedRecently = await db.review.count({ where: { solution: { problemId: p.id }, createdAt: { gte: ago(30, now) } } });
-    if (reviewedRecently) continue;
+    if (recentlyReviewedIds.has(p.id)) continue;
     const solvers = await db.$transaction(async (tx) => {
       const updated = await tx.problem.updateMany({ where: { id: p.id, status: "UNDER_REVIEW" }, data: { status: "STALE", staleAt: now } });
       if (updated.count !== 1) return [];
@@ -84,6 +100,8 @@ export async function staleProblems(now = new Date()) {
 export async function inactivity(now = new Date()) {
   const lapsing = await db.workspaceParticipant.findMany({
     where: { kind: "WORKING", leftAt: null, lastActivityAt: { lte: ago(REMINDER_AFTER_DAYS, now), gt: inactiveCutoff(now) } },
+    orderBy: { lastActivityAt: "asc" },
+    take: SWEEP_BATCH_SIZE,
     select: { id: true, userId: true, lastActivityAt: true, problem: { select: { id: true, title: true, status: true } } },
   });
   const sent = await notify(
@@ -98,8 +116,20 @@ export async function inactivity(now = new Date()) {
         dedupeKey: `inactivity:${p.id}:${p.lastActivityAt.getTime()}`,
       })),
   );
-  const inProgress = await db.problem.findMany({ where: { status: "IN_PROGRESS" }, select: { id: true } });
-  for (const p of inProgress) await db.$transaction((tx) => refreshProblemCounters(tx, p.id, false));
+  // Only refresh IN_PROGRESS problems that have NO active worker (avoids scanning every active problem).
+  const staleInProgress = await db.problem.findMany({
+    where: {
+      status: "IN_PROGRESS",
+      NOT: {
+        participants: {
+          some: { kind: "WORKING", leftAt: null, lastActivityAt: { gte: inactiveCutoff(now) } },
+        },
+      },
+    },
+    take: SWEEP_BATCH_SIZE,
+    select: { id: true },
+  });
+  for (const p of staleInProgress) await db.$transaction((tx) => refreshProblemCounters(tx, p.id, false));
   return sent;
 }
 
@@ -107,6 +137,8 @@ export async function inactivity(now = new Date()) {
 export async function unansweredAppeals(now = new Date()) {
   const due = await db.appeal.findMany({
     where: { status: "OPEN", dueAt: { lt: now } },
+    orderBy: { dueAt: "asc" },
+    take: SWEEP_BATCH_SIZE,
     select: { id: true, solution: { select: { id: true, status: true, problemId: true, solverId: true, problem: { select: { title: true } } } } },
   });
   for (const a of due) {
@@ -144,25 +176,61 @@ async function runStep(name: string, fn: () => Promise<number>): Promise<JobSwee
   }
 }
 
-/** Runs every sweep independently. Safe to run as often as you like (all steps are idempotent). */
+/**
+ * Runs every sweep independently under a session-scoped Postgres advisory lock held on a single
+ * dedicated pg.Client (never pooled across connections) so overlapping cron runs never collide
+ * and the lock can never leak onto another pooled connection.
+ */
 export async function runAllJobs(now = new Date()) {
-  const [reviewRemindersRes, staleProblemsRes, inactivityRes, unansweredAppealsRes] = await Promise.all([
-    runStep("reviewReminders", () => reviewReminders(now)),
-    runStep("staleProblems", () => staleProblems(now)),
-    runStep("inactivityReminders", () => inactivity(now)),
-    runStep("unansweredAppeals", () => unansweredAppeals(now)),
-  ]);
-  return {
-    reviewReminders: reviewRemindersRes.ok ? reviewRemindersRes.count : 0,
-    staleProblems: staleProblemsRes.ok ? staleProblemsRes.count : 0,
-    inactivityReminders: inactivityRes.ok ? inactivityRes.count : 0,
-    unansweredAppeals: unansweredAppealsRes.ok ? unansweredAppealsRes.count : 0,
-    ok: reviewRemindersRes.ok && staleProblemsRes.ok && inactivityRes.ok && unansweredAppealsRes.ok,
-    steps: {
-      reviewReminders: reviewRemindersRes,
-      staleProblems: staleProblemsRes,
-      inactivityReminders: inactivityRes,
-      unansweredAppeals: unansweredAppealsRes,
-    },
-  };
+  const lockClient = new Client({ connectionString: env.DATABASE_URL });
+  let locked = false;
+  await lockClient.connect();
+  try {
+    const lockRes = await lockClient.query<{ locked: boolean }>(
+      "SELECT pg_try_advisory_lock($1::bigint) AS locked",
+      [JOBS_ADVISORY_LOCK_KEY.toString()],
+    );
+    locked = Boolean(lockRes.rows[0]?.locked);
+    if (!locked) {
+      return {
+        reviewReminders: 0,
+        staleProblems: 0,
+        inactivityReminders: 0,
+        unansweredAppeals: 0,
+        ok: true,
+        skipped: true as const,
+        steps: {},
+      };
+    }
+
+    const [reviewRemindersRes, staleProblemsRes, inactivityRes, unansweredAppealsRes] = await Promise.all([
+      runStep("reviewReminders", () => reviewReminders(now)),
+      runStep("staleProblems", () => staleProblems(now)),
+      runStep("inactivityReminders", () => inactivity(now)),
+      runStep("unansweredAppeals", () => unansweredAppeals(now)),
+    ]);
+    return {
+      reviewReminders: reviewRemindersRes.ok ? reviewRemindersRes.count : 0,
+      staleProblems: staleProblemsRes.ok ? staleProblemsRes.count : 0,
+      inactivityReminders: inactivityRes.ok ? inactivityRes.count : 0,
+      unansweredAppeals: unansweredAppealsRes.ok ? unansweredAppealsRes.count : 0,
+      ok: reviewRemindersRes.ok && staleProblemsRes.ok && inactivityRes.ok && unansweredAppealsRes.ok,
+      skipped: false as const,
+      steps: {
+        reviewReminders: reviewRemindersRes,
+        staleProblems: staleProblemsRes,
+        inactivityReminders: inactivityRes,
+        unansweredAppeals: unansweredAppealsRes,
+      },
+    };
+  } finally {
+    if (locked) {
+      await lockClient
+        .query("SELECT pg_advisory_unlock($1::bigint)", [JOBS_ADVISORY_LOCK_KEY.toString()])
+        .catch((err) => {
+          console.error("[jobs] failed to release advisory lock:", err);
+        });
+    }
+    await lockClient.end().catch(() => {});
+  }
 }

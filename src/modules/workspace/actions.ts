@@ -192,8 +192,11 @@ export async function postCommentAction(_prev: FormState, formData: FormData): P
   const parentId = str(formData, "parentId") || null;
   let parentAuthorId: string | null = null;
   if (parentId) {
-    const parent = await db.comment.findFirst({ where: { id: parentId, problemId: problem.id }, select: { parentId: true, authorId: true } });
-    if (!parent) return { message: "The comment you replied to no longer exists." };
+    const parent = await db.comment.findFirst({
+      where: { id: parentId, problemId: problem.id },
+      select: { parentId: true, authorId: true, deletedAt: true, removedAt: true },
+    });
+    if (!parent || parent.deletedAt || parent.removedAt) return { message: "The comment you replied to no longer exists." };
     if (parent.parentId) return { message: "Replies can't be nested further." };
     parentAuthorId = parent.authorId;
   }

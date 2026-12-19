@@ -6,8 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { SolutionStatusBadge } from "@/components/ui/status-badge";
 import { avatarUrl } from "@/modules/profiles/avatar-url";
+import { getChallengeSpec } from "@/modules/runner/rules";
 import { startSolutionAction } from "@/modules/solutions/actions";
 import type { ProblemSolutionCard } from "@/modules/solutions/queries";
+import { QuickChallengeSubmit } from "./quick-challenge-submit";
 
 /** Solutions tab (v1 §8.4, Blueprint D.5–D.6, E.6). */
 export function SolutionsTab({
@@ -29,12 +31,20 @@ export function SolutionsTab({
   compareSlot?: React.ReactNode;
 }) {
   const now = new Date();
+  const challengeSpec = getChallengeSpec(problemId);
   const mine = viewer ? solutions.find((s) => s.solverId === viewer.id) : undefined;
   const others = solutions.filter((s) => s !== mine && s.latest);
 
   return (
     <div className="flex flex-col gap-6 pt-6">
-      {!isCreator && (
+      {!isCreator && !mine && accepting && !deadlinePassed && viewer?.verified && challengeSpec ? (
+        <QuickChallengeSubmit
+          problemId={problemId}
+          entryFile={challengeSpec.entryFile}
+          testFile={challengeSpec.testFile}
+          runtime={challengeSpec.runtime}
+        />
+      ) : !isCreator && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface px-4 py-3 text-sm">
           {mine ? (
             <>

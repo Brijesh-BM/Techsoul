@@ -12,6 +12,10 @@ import { SolutionStatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/cn";
 import { getCurrentUser } from "@/modules/auth/dal";
 import { VerificationSection } from "@/components/verification/verification-section";
+import { RunnerCheckButton } from "@/components/verification/runner-button";
+import { QuickChallengeRetry } from "@/components/solutions/quick-challenge-submit";
+import { getRunnerAvailability } from "@/modules/runner/executor";
+import { getChallengeSpec } from "@/modules/runner/rules";
 import { avatarUrl } from "@/modules/profiles/avatar-url";
 import { createRevisionAction, withdrawSolutionAction } from "@/modules/solutions/actions";
 import { canTransition } from "@/modules/solutions/rules";
@@ -20,7 +24,7 @@ import { AppealForm, AppealResponseForm, HonorableMentionForm, PublishToggle, Re
 import { ReviewHistory, WhatChanged } from "@/components/reviews/what-changed";
 import { formatDate } from "@/components/problems/problem-overview";
 import { ReportButton } from "@/components/moderation/report-button";
-import { markUnderReview } from "@/modules/reviews/actions";
+import { startReviewAction } from "@/modules/reviews/actions";
 import { canAppeal } from "@/modules/reviews/rules";
 import { ACCEPTING_STATUSES } from "@/modules/solutions/rules";
 
@@ -38,7 +42,6 @@ export default function SolutionPage({ params, searchParams }: PageProps<"/solut
 
 async function SolutionDetailView({ params, searchParams }: PageProps<"/solutions/[id]">) {
   const [{ id }, query, user] = await Promise.all([params, searchParams, getCurrentUser()]);
-  if (user) await markUnderReview(id); // D.6: the creator opening it starts the review
   const solution = await getSolutionForViewer(id, user);
   if (!solution || solution.versions.length === 0) notFound();
 
@@ -54,6 +57,8 @@ async function SolutionDetailView({ params, searchParams }: PageProps<"/solution
   const rejectedAt = solution.events.findLast((e) => e.to === "REJECTED")?.createdAt;
   const creatorScore = new Map(latestSubmitted?.assessments.filter((a) => a.by === "CREATOR").map((a) => [a.criterionIndex, a]) ?? []);
   const selfRows = latestSubmitted?.assessments.filter((a) => a.by === "SOLVER") ?? [];
+  const challengeSpec = getChallengeSpec(solution.problem.id);
+  const runnerAvailability = challengeSpec && insider ? getRunnerAvailability() : null;
 
   return (
     <>
@@ -71,9 +76,23 @@ async function SolutionDetailView({ params, searchParams }: PageProps<"/solution
       )}
 
       {query.submitted && solution.isSolver && (
-        <Alert tone="success" title="Submitted">
-          Your solution is sealed: only you and the problem creator can see it. You’ll be notified when it is reviewed. If it’s accepted on a public problem, it becomes public, including its files. You can unpublish it anytime.
-        </Alert>
+        query.check === "failed" ? (
+          <Alert tone="warning" title="Submitted — automated tests failed">
+            Your fix was saved, and the canonical test suite reported failures below. Update your code and submit a new version when ready.
+          </Alert>
+        ) : query.check === "error" ? (
+          <Alert tone="warning" title="Submitted — automated check could not run">
+            Your fix was saved, but the isolated test runner encountered an error. You can re-run automated tests below.
+          </Alert>
+        ) : query.check === "passed" ? (
+          <Alert tone="success" title="Submitted — all automated tests passed">
+            Every canonical test passed and Level 4 Verified was recorded. The creator has been notified for final review.
+          </Alert>
+        ) : (
+          <Alert tone="success" title="Submitted">
+            Your solution is sealed: only you and the problem creator can see it. You’ll be notified when it is reviewed. If it’s accepted on a public problem, it becomes public, including its files. You can unpublish it anytime.
+          </Alert>
+        )
       )}
 
       <header className="flex flex-col gap-3">
@@ -142,6 +161,13 @@ async function SolutionDetailView({ params, searchParams }: PageProps<"/solution
         </Alert>
       )}
 
+      {reviewable && ["SUBMITTED", "REVISED"].includes(solution.status) && (
+        <form action={startReviewAction} className="flex flex-wrap items-center justify-between gap-3 border border-border bg-surface p-3">
+          <p className="text-[13px] text-muted">Let the solver know you’ve started reviewing this version.</p>
+          <input type="hidden" name="solutionId" value={solution.id} />
+          <Button type="submit" variant="secondary" size="sm">Start review</Button>
+        </form>
+      )}
       {reviewable && (
         <ReviewPanel
           solutionId={solution.id}
@@ -174,6 +200,29 @@ async function SolutionDetailView({ params, searchParams }: PageProps<"/solution
       )}
 
       <VersionContent version={version} />
+
+      {challengeSpec && insider && version.submittedAt && !solution.removedAt && solution.status !== "WITHDRAWN" && runnerAvailability && (
+        <RunnerCheckButton
+          solutionId={solution.id}
+          versionId={version.id}
+          entryFile={challengeSpec.entryFile}
+          enabled={runnerAvailability.enabled}
+          disabledReason={runnerAvailability.enabled ? undefined : runnerAvailability.reason}
+        />
+      )}
+
+      {challengeSpec && solution.isSolver && problemActive && !solution.removedAt && !["ACCEPTED", "NOT_SELECTED", "DRAFT"].includes(solution.status) && (
+        <QuickChallengeRetry
+          solutionId={solution.id}
+          entryFile={challengeSpec.entryFile}
+          runtime={challengeSpec.runtime}
+          initialCode={
+            version.artifacts.find((a) => a.source === "SNIPPET" && a.label.trim().toLowerCase() === challengeSpec.entryFile.toLowerCase())?.snippet ??
+            version.artifacts.find((a) => a.source === "SNIPPET" && a.snippet)?.snippet ??
+            undefined
+          }
+        />
+      )}
 
       <VerificationSection
         solutionId={solution.id}

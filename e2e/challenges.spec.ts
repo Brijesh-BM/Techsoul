@@ -12,7 +12,7 @@ test("stage 5: a seeded challenge can be read and its code downloaded", async ({
 
   const seed = () => execSync(`npm run db:seed:challenges -- --owner ${owner.email}`, { encoding: "utf8" });
   expect(seed()).toMatch(/Challenges: \d+ created/);
-  expect(seed()).toContain("0 created, 15 already present");
+  expect(seed()).toContain("0 created, 21 already present");
 
   const visitor = await (await browser.newContext({ acceptDownloads: true })).newPage();
   await visitor.goto("/problems/challenge-webhook-idempotency");

@@ -69,11 +69,16 @@ async function Explore({ searchParams }: Pick<PageProps<"/explore">, "searchPara
             {results.total === 1 ? "problem" : "problems"}
             {query.q && <> for “{query.q}”</>}
           </h2>
-          {(activeFilterCount(query) > 0 || query.q) && (
-            <Link href="/explore" className="text-[13px] font-medium hover:underline">
-              Clear search and filters
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/space" className="text-[13px] text-muted hover:text-foreground hover:underline">
+              Open Space map
             </Link>
-          )}
+            {(activeFilterCount(query) > 0 || query.q) && (
+              <Link href="/explore" className="text-[13px] font-medium hover:underline">
+                Clear search and filters
+              </Link>
+            )}
+          </div>
         </div>
 
         {results.items.length === 0 ? (

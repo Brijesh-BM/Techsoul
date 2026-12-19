@@ -1,6 +1,6 @@
 # Practice challenges
 
-15 small programs, each with a real bug and a test file that fails until it is fixed. Eight are JavaScript (software engineering), seven are Python (AI/ML). None needs any installation.
+21 small programs, each with a real bug and a test file that fails until it is fixed. Eleven are JavaScript (software engineering), ten are Python (AI/ML). None needs any installation.
 
 Publish them on a running Techsoul, each with its code attached as a zip:
 
