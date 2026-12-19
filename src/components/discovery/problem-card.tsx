@@ -92,6 +92,8 @@ export function ProblemCard({
               <span aria-hidden>·</span>
               <span>{problem.category.name}</span>
               {unsolved && <Badge tone="accent">Needs a first solution</Badge>}
+              {problem._count.resources > 0 && <Badge tone="outline">Materials attached</Badge>}
+              {problem.reviewWithinDays && <Badge tone="outline">Reviews in {problem.reviewWithinDays} days</Badge>}
               {problem.awaitingResponse && <Badge tone="warning">Awaiting creator response</Badge>}
             </div>
             <h3 className="text-base leading-snug font-semibold tracking-[-0.01em] text-balance">

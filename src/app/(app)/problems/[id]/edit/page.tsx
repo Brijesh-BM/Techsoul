@@ -132,7 +132,8 @@ function describeDefaults(p: EditableProblem) {
 function outcomeDefaults(p: EditableProblem) {
   return {
     expectedOutcome: p.expectedOutcome,
-    criteria: p.criteria.map((c) => c.text),
+    criteria: p.criteria,
+    reviewWithinDays: p.reviewWithinDays,
     helpLevel: p.helpLevel,
     deadline: p.deadlineAt ? p.deadlineAt.toISOString().slice(0, 10) : "",
   };

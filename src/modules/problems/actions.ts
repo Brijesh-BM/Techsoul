@@ -19,7 +19,9 @@ import { notifyRequirementsChanged } from "@/modules/workspace/notify";
 import { notify } from "@/modules/notifications/notify";
 import { awardReputation } from "@/modules/reputation/service";
 import { LIMITS, MODERATION_PLACEHOLDER, requiresAuthorization, type WizardStep } from "./constants";
+import { zipCriteria } from "./criteria";
 import { evaluateProblem } from "./quality";
+import { QUICK_CRITERION, QUICK_OUTCOME, quickSummary } from "./quick";
 import {
   changeSummarySchema,
   linkResourceSchema,
@@ -38,6 +40,7 @@ import {
   isActive,
   needsModeration,
   problemEditInclude,
+  saveCriteria,
   snapshotOf,
   taxonomyExists,
   templateFieldsOf,
@@ -96,7 +99,8 @@ function parseDetails(formData: FormData) {
 function parseOutcome(formData: FormData) {
   return stepOutcomeSchema.safeParse({
     expectedOutcome: str(formData, "expectedOutcome"),
-    criteria: strings(formData, "criteria"),
+    criteria: zipCriteria(strings(formData, "criteria"), strings(formData, "criterionId"), strings(formData, "criterionRequired")),
+    reviewWithinDays: str(formData, "reviewWithinDays"),
     helpLevel: str(formData, "helpLevel"),
     deadline: str(formData, "deadline"),
   });
@@ -215,11 +219,10 @@ async function saveStep(problem: EditableProblem, step: WizardStep, formData: Fo
     const parsed = parseOutcome(formData);
     if (!parsed.success) return { fieldErrors: toFieldErrors(parsed.error) };
     const { criteria, deadline, ...rest } = parsed.data;
-    await db.$transaction([
-      db.problem.update({ where: { id: problem.id }, data: { ...rest, deadlineAt: deadline } }),
-      db.acceptanceCriterion.deleteMany({ where: { problemId: problem.id } }),
-      db.acceptanceCriterion.createMany({ data: criteria.map((text, order) => ({ problemId: problem.id, order, text })) }),
-    ]);
+    await db.$transaction(async (tx) => {
+      await tx.problem.update({ where: { id: problem.id }, data: { ...rest, deadlineAt: deadline } });
+      await saveCriteria(tx, problem.id, criteria);
+    });
     return null;
   }
 
@@ -237,6 +240,11 @@ export async function publishProblemAction(_prev: FormState, formData: FormData)
     return { fieldErrors: { confirmGuidelines: "Confirm the content guidelines and solution license terms." } };
   }
 
+  return publish(problem, user);
+}
+
+/** Runs the checklist and limits, then publishes a draft (or queues it for a first-time poster). */
+async function publish(problem: EditableProblem, user: { id: string; role: string }): Promise<FormState> {
   const trustLevel = await recomputeTrustLevel(user.id);
   const report = evaluate(problem, trustLevel);
   if (!report.canPublish) return { message: "Some required items are still missing. Check the list above." };
@@ -299,6 +307,81 @@ export async function deleteDraftAction(formData: FormData): Promise<void> {
   redirect("/my-problems?deleted=1");
 }
 
+// ── Quick problem: one form, published straight away ─────────
+
+export async function createQuickProblemAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireVerifiedUser("/problems/new/quick");
+  if (!bool(formData, "confirmGuidelines")) {
+    return { fieldErrors: { confirmGuidelines: "Confirm the content guidelines and solution license terms." } };
+  }
+  const type = parseType(formData);
+  if (!type.success) return { fieldErrors: toFieldErrors(type.error) };
+  if (!(await taxonomyExists(type.data))) return { message: "Some selections are no longer available. Refresh the page and try again." };
+
+  const codeUrl = str(formData, "codeUrl").trim();
+  const link = codeUrl ? linkResourceSchema.safeParse({ kind: "CODE", label: "Code", url: codeUrl }) : null;
+  if (link && !link.success) return { fieldErrors: { codeUrl: link.error.issues[0].message } };
+
+  const describe = stepDescribeSchema.safeParse({
+    title: str(formData, "title"),
+    summary: quickSummary(str(formData, "description")),
+    description: str(formData, "description"),
+    currentBehavior: str(formData, "currentBehavior"),
+    expectedBehavior: "",
+    attempted: str(formData, "attempted"),
+    constraints: "",
+    difficulty: "",
+    estimatedEffort: str(formData, "estimatedEffort"),
+  });
+  if (!describe.success) return { fieldErrors: toFieldErrors(describe.error) };
+
+  const [category, domain] = await Promise.all([
+    db.category.findUniqueOrThrow({ where: { id: type.data.categoryId }, select: { slug: true } }),
+    db.domain.findUniqueOrThrow({ where: { id: type.data.domainId }, select: { slug: true } }),
+  ]);
+  if (requiresAuthorization(category.slug, domain.slug)) {
+    return { message: "Security problems need an authorization statement. Please use the full form." };
+  }
+
+  const draft = {
+    ...describe.data,
+    isQuick: true,
+    expectedOutcome: QUICK_OUTCOME,
+    helpLevel: "EXPLANATION" as const,
+  };
+  // Check before saving anything, so an incomplete post doesn't leave stray drafts behind.
+  const report = evaluateProblem(
+    { ...draft, templateData: {}, authorizationStatement: null, authorizationConfirmedAt: null, deadlineAt: null, criteria: [QUICK_CRITERION], technologyCount: type.data.technologyIds.length, resourceCount: link ? 1 : 0 },
+    { templateFields: [], needsAuthorization: false, trustLevel: user.trustLevel },
+  );
+  const missing = report.items.filter((i) => i.level === "required" && !i.ok);
+  if (missing.length) return { message: `Still required: ${missing.map((i) => i.label.toLowerCase()).join("; ")}.` };
+
+  const limit = await consumeRateLimit(`problem-draft:${user.id}`, 20, 24 * 3600);
+  if (!limit.ok) return { message: `You've started many drafts today. Try again ${formatRetryAfter(limit.retryAfterSeconds)}.` };
+
+  const template = await getTemplateForDomain(type.data.domainId);
+  const { id } = await db.problem.create({
+    data: {
+      ...draft,
+      creatorId: user.id,
+      categoryId: type.data.categoryId,
+      domainId: type.data.domainId,
+      templateId: template?.id ?? null,
+      templateVersion: template?.version ?? null,
+      technologies: { create: type.data.technologyIds.map((technologyId) => ({ technologyId })) },
+      criteria: { create: [{ order: 0, text: QUICK_CRITERION }] },
+      resources: link ? { create: [{ ...link.data, order: 0 }] } : undefined,
+    },
+    select: { id: true },
+  });
+  const problem = await getOwnedProblem(id, user.id);
+  if (!problem) return { message: "Something went wrong. Please try again." };
+  const result = await publish(problem, user);
+  // publish() redirects on success; reaching here means it was refused, and the draft is kept.
+  return { ...result, message: `${result.message} Your draft was saved under My Problems.` };
+}
+
 // ── Editing a public problem (v1 §6.5, Blueprint E.3) ─────────
 
 export async function updateLiveProblemAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -318,7 +401,8 @@ export async function updateLiveProblemAction(_prev: FormState, formData: FormDa
   };
   if (technologyIds.length > LIMITS.technologies.max) fieldErrors.technologyIds = `Choose at most ${LIMITS.technologies.max} technologies.`;
   const fields = templateFieldsOf(problem);
-  const template = validateTemplateValues(fields, templateInput(formData), { requireAll: true });
+  const stillQuick = problem.isQuick && outcome.success && outcome.data.helpLevel === "EXPLANATION";
+  const template = validateTemplateValues(fields, templateInput(formData), { requireAll: !stillQuick });
   for (const [k, v] of Object.entries(template.errors)) fieldErrors[`t.${k}`] = v;
   if (!describe.success || !details.success || !outcome.success || Object.keys(fieldErrors).length) {
     return { fieldErrors, message: "Please fix the highlighted fields." };
@@ -338,7 +422,7 @@ export async function updateLiveProblemAction(_prev: FormState, formData: FormDa
     authorizationStatement: needsAuth ? details.data.authorizationStatement : null,
     authorizationConfirmedAt: needsAuth && details.data.authorizationConfirmed ? (problem.authorizationConfirmedAt ?? new Date()) : null,
     technologies: technologyIds.map((technologyId) => ({ technologyId })),
-    criteria: criteria.map((text, i) => ({ id: String(i), text })),
+    criteria,
   };
 
   const trustLevel = await recomputeTrustLevel(user.id);
@@ -350,14 +434,20 @@ export async function updateLiveProblemAction(_prev: FormState, formData: FormDa
   if (blocking.length) return { message: `Still required: ${blocking.map((i) => i.label.toLowerCase()).join("; ")}.` };
 
   const changes = changedFields(snapshotOf(problem), snapshotOf(next));
-  if (!changes.length) return { message: "Nothing changed." };
+  if (!changes.length) {
+    // The review promise isn't a requirement: changing only that needs no new revision.
+    if (outcomeRest.reviewWithinDays === problem.reviewWithinDays) return { message: "Nothing changed." };
+    await db.problem.update({ where: { id: problem.id }, data: { reviewWithinDays: outcomeRest.reviewWithinDays } });
+    revalidateProblem(problem.id);
+    redirect(`/problems/${problem.id}`);
+  }
   const summary = changeSummarySchema.safeParse(str(formData, "changeSummary"));
   if (!summary.success) return { fieldErrors: { changeSummary: summary.error.issues[0].message } };
 
   const number = problem.currentRevision + 1;
   const now = new Date();
-  await db.$transaction([
-    db.problem.update({
+  await db.$transaction(async (tx) => {
+    await tx.problem.update({
       where: { id: problem.id },
       data: {
         ...describe.data,
@@ -370,18 +460,17 @@ export async function updateLiveProblemAction(_prev: FormState, formData: FormDa
         revisedAt: now,
         lastActivityAt: now,
       },
-    }),
-    db.problemTechnology.deleteMany({ where: { problemId: problem.id } }),
-    db.problemTechnology.createMany({ data: technologyIds.map((technologyId) => ({ problemId: problem.id, technologyId })) }),
-    db.acceptanceCriterion.deleteMany({ where: { problemId: problem.id } }),
-    db.acceptanceCriterion.createMany({ data: criteria.map((text, order) => ({ problemId: problem.id, order, text })) }),
-    db.problemRevision.create({
+    });
+    await tx.problemTechnology.deleteMany({ where: { problemId: problem.id } });
+    await tx.problemTechnology.createMany({ data: technologyIds.map((technologyId) => ({ problemId: problem.id, technologyId })) });
+    await saveCriteria(tx, problem.id, criteria);
+    await tx.problemRevision.create({
       data: { problemId: problem.id, number, authorId: user.id, changeSummary: summary.data, snapshot: snapshotOf(next) as Prisma.InputJsonValue },
-    }),
-    db.problemActivity.create({
+    });
+    await tx.problemActivity.create({
       data: { problemId: problem.id, actorId: user.id, type: "PROBLEM_UPDATED", data: { revision: number, summary: summary.data, fields: changes }, createdAt: now },
-    }),
-  ]);
+    });
+  });
   // Tell people following the problem what changed (Blueprint D.4), after the response is sent.
   after(() => notifyRequirementsChanged(problem.id, number, summary.data, user.id));
   revalidateProblem(problem.id);

@@ -75,6 +75,8 @@ export function ProblemOverview({
           {problem.difficulty && <Meta label="Difficulty">{DIFFICULTY_LABELS[problem.difficulty]}</Meta>}
           {problem.helpLevel && <Meta label="Help needed">{HELP_LEVELS[problem.helpLevel].label}</Meta>}
           {problem.deadlineAt && <Meta label="Accepting solutions until">{formatDate(problem.deadlineAt)}</Meta>}
+          {problem.reviewWithinDays && <Meta label="Creator reviews within">{problem.reviewWithinDays} days</Meta>}
+          {problem.resources.length > 0 && <Meta label="Materials">Files or links attached</Meta>}
         </dl>
 
         {problem.technologies.length > 0 && (
@@ -101,10 +103,13 @@ export function ProblemOverview({
         {problem.description ? <Markdown>{problem.description}</Markdown> : <Empty />}
       </Section>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Box title="What is currently happening">{problem.currentBehavior || <Empty />}</Box>
-        <Box title="What should happen instead">{problem.expectedBehavior || <Empty />}</Box>
-      </div>
+      {/* A quick problem has no separate behavior fields unless the creator added them. */}
+      {(!problem.isQuick || problem.currentBehavior || problem.expectedBehavior) && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <Box title={problem.isQuick ? "Error message or log" : "What is currently happening"}>{problem.currentBehavior || <Empty />}</Box>
+          <Box title="What should happen instead">{problem.expectedBehavior || <Empty />}</Box>
+        </div>
+      )}
 
       <Section title="Already tried">
         <Prose>{problem.attempted || <Empty />}</Prose>
@@ -158,7 +163,10 @@ export function ProblemOverview({
             {problem.criteria.map((c, i) => (
               <li key={c.id} className="flex gap-3 text-sm">
                 <span className="w-5 shrink-0 text-right font-mono text-xs leading-5 text-muted">{i + 1}.</span>
-                <span className="leading-5">{c.text}</span>
+                <span className="leading-5">
+                  {c.text}
+                  {!c.required && <span className="ml-2 text-xs text-muted">(optional)</span>}
+                </span>
               </li>
             ))}
           </ol>

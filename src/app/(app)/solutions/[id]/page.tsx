@@ -146,6 +146,8 @@ async function SolutionDetailView({ params, searchParams }: PageProps<"/solution
           solutionId={solution.id}
           rows={selfRows.map((a) => ({
             text: a.criterionText,
+            required: a.required,
+            evidence: latestSubmitted.artifacts.filter((x) => a.criterionId && x.criterionIds.includes(a.criterionId)).map((x) => x.label),
             selfResult: a.result,
             selfNote: a.note,
             result: creatorScore.get(a.criterionIndex)?.result ?? null,

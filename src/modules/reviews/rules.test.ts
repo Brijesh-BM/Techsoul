@@ -17,6 +17,11 @@ describe("review decisions (Blueprint D.6, C11)", () => {
     }
   });
 
+  it("optional criteria may be left unmet", () => {
+    expect(validateReview("ACCEPT", ["MET", "NOT_MET"], "", 2, false, [true, false])).toEqual({});
+    expect(validateReview("ACCEPT", ["NOT_MET", "MET"], "", 2, false, [true, false])).toHaveProperty("acceptUnmet");
+  });
+
   it("request changes needs written feedback", () => {
     expect(validateReview("REQUEST_CHANGES", [], "ok", 2)).toHaveProperty("feedback");
     expect(validateReview("REQUEST_CHANGES", [], "Please add the benchmark script.", 2)).toEqual({});

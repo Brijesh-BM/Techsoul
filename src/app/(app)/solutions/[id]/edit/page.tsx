@@ -35,7 +35,7 @@ async function Editor({ params }: Pick<PageProps<"/solutions/[id]/edit">, "param
   }
   const { solution, version } = found;
   const licenses = await listLicenses();
-  const self = new Map(version.assessments.map((a) => [a.criterionText, a]));
+  const self = new Map(version.assessments.map((a) => [a.criterionId ?? a.criterionText, a]));
   const changeRequest = solution.status === "CHANGES_REQUESTED" ? await latestChangeRequest(solution.id) : null;
 
   return (
@@ -71,13 +71,13 @@ async function Editor({ params }: Pick<PageProps<"/solutions/[id]/edit">, "param
           licenseId: version.licenseId,
           changeNote: version.changeNote,
           selfCheck: solution.problem.criteria.map((c) => {
-            const a = self.get(c.text);
-            // A criterion edited since the self-check was saved must be checked again.
-            return a ? { result: a.result, note: a.note } : { result: null, note: null };
+            const a = self.get(c.id) ?? self.get(c.text);
+            // A criterion reworded since the self-check was saved must be checked again.
+            return a && a.criterionText === c.text ? { result: a.result, note: a.note } : { result: null, note: null };
           }),
         }}
       >
-        <ArtifactManager solutionId={solution.id} artifacts={version.artifacts} />
+        <ArtifactManager solutionId={solution.id} artifacts={version.artifacts} criteria={solution.problem.criteria} />
       </SolutionEditor>
       {solution.status === "DRAFT" && (
         <form action={withdrawSolutionAction} className="border-t border-border pt-5">

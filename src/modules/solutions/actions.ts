@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { AiDisclosure, ArtifactFamily, CriterionResult } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
-import { bool, str } from "@/lib/form-data";
+import { bool, str, strings } from "@/lib/form-data";
 import { getCurrentUser, requireVerifiedUser } from "@/modules/auth/dal";
 import { TERMS_VERSION, toFieldErrors, type FormState } from "@/modules/auth/schemas";
 import { deleteObject } from "@/modules/files/storage";
@@ -15,7 +15,7 @@ import { notify } from "@/modules/notifications/notify";
 import { isHttpUrl } from "@/modules/problems/template-fields";
 import { consumeRateLimit, formatRetryAfter } from "@/modules/rate-limit/service";
 import { refreshProblemCounters, touchParticipant } from "@/modules/workspace/service";
-import { ACCEPTING_STATUSES, evaluateSolution, SOLUTION_LIMITS as L } from "./rules";
+import { ACCEPTING_STATUSES, evaluateSolution, knownCriteria, SOLUTION_LIMITS as L } from "./rules";
 import { getEditableVersion, lockSolution, refreshReviewState, refreshSolutionCount, transition, withEditableVersion, type EditableSolution } from "./service";
 
 const editUrl = (id: string) => `/solutions/${id}/edit`;
@@ -83,12 +83,12 @@ const draftSchema = z.object({
 });
 
 /** Self-check inputs: sc.<index> = MET|PARTIAL|NOT_MET, scn.<index> = note. */
-function readSelfCheck(formData: FormData, criteria: { text: string }[]) {
+function readSelfCheck(formData: FormData, criteria: { id: string; text: string; required: boolean }[]) {
   return criteria.map((c, i) => {
     const r = str(formData, `sc.${i}`);
     const result = (Object.values(CriterionResult) as string[]).includes(r) ? (r as CriterionResult) : null;
     const note = str(formData, `scn.${i}`).trim().slice(0, L.assessmentNote.max) || null;
-    return { index: i, text: c.text, result, note };
+    return { index: i, id: c.id, required: c.required, text: c.text, result, note };
   });
 }
 
@@ -132,7 +132,7 @@ export async function saveSolutionAction(_prev: FormState, formData: FormData): 
     await tx.criterionAssessment.createMany({
       data: selfCheck
         .filter((s) => s.result)
-        .map((s) => ({ versionId: current.version.id, by: "SOLVER" as const, criterionIndex: s.index, criterionText: s.text, result: s.result!, note: s.note })),
+        .map((s) => ({ versionId: current.version.id, by: "SOLVER" as const, criterionIndex: s.index, criterionId: s.id, required: s.required, criterionText: s.text, result: s.result!, note: s.note })),
     });
     await touchParticipant(tx, current.solution.problemId, user.id); // a draft save keeps the attempt active (D.4)
     if (intent !== "submit") return { submitted: null };
@@ -225,7 +225,9 @@ export async function addArtifactAction(_prev: FormState, formData: FormData): P
   if (found.version.artifacts.length >= L.artifacts.max) return { message: `A version can have at most ${L.artifacts.max} artifacts.` };
 
   const source = str(formData, "source") === "SNIPPET" ? "SNIPPET" : "LINK";
-  const base = artifactBase.safeParse({ family: str(formData, "family"), label: str(formData, "label"), isEvidence: bool(formData, "isEvidence") });
+  // Tying an artifact to a criterion makes it evidence.
+  const criterionIds = knownCriteria(strings(formData, "criterionIds"), found.solution.problem.criteria);
+  const base = artifactBase.safeParse({ family: str(formData, "family"), label: str(formData, "label"), isEvidence: bool(formData, "isEvidence") || criterionIds.length > 0 });
   const values = { label: str(formData, "label"), url: str(formData, "url"), snippet: str(formData, "snippet"), language: str(formData, "language") };
   if (!base.success) return { fieldErrors: toFieldErrors(base.error), values };
 
@@ -233,12 +235,12 @@ export async function addArtifactAction(_prev: FormState, formData: FormData): P
   if (source === "LINK") {
     const url = values.url.trim();
     if (!isHttpUrl(url) || url.length > 1000) return { fieldErrors: { url: "Enter a full link starting with https://" }, values };
-    data = { versionId: found.version.id, source, ...base.data, url };
+    data = { versionId: found.version.id, source, ...base.data, criterionIds, url };
   } else {
     const snippet = values.snippet.replace(/\s+$/, "");
     if (snippet.trim().length < 2) return { fieldErrors: { snippet: "Paste the code." }, values };
     if (snippet.length > L.snippet.max) return { fieldErrors: { snippet: `Keep snippets under ${L.snippet.max.toLocaleString()} characters; upload larger files.` }, values };
-    data = { versionId: found.version.id, source, ...base.data, snippet, language: values.language.trim().slice(0, 30) || null };
+    data = { versionId: found.version.id, source, ...base.data, criterionIds, snippet, language: values.language.trim().slice(0, 30) || null };
   }
   const limit = await consumeRateLimit(`artifact:${user.id}`, 120, 3600);
   if (!limit.ok) return { message: `Too many changes. Try again ${formatRetryAfter(limit.retryAfterSeconds)}.`, values };
@@ -343,12 +345,12 @@ export async function createRevisionAction(formData: FormData): Promise<void> {
       },
     });
     await tx.solutionArtifact.createMany({
-      data: latest.artifacts.map(({ family, source, label, url, fileId, snippet, language, isEvidence, order }) => ({
-        versionId: next.id, family, source, label, url, fileId, snippet, language, isEvidence, order,
+      data: latest.artifacts.map(({ family, source, label, url, fileId, snippet, language, isEvidence, criterionIds, order }) => ({
+        versionId: next.id, family, source, label, url, fileId, snippet, language, isEvidence, criterionIds, order,
       })),
     });
     await tx.criterionAssessment.createMany({
-      data: latest.assessments.map(({ criterionIndex, criterionText, result, note }) => ({ versionId: next.id, by: "SOLVER" as const, criterionIndex, criterionText, result, note })),
+      data: latest.assessments.map(({ criterionIndex, criterionId, required, criterionText, result, note }) => ({ versionId: next.id, by: "SOLVER" as const, criterionIndex, criterionId, required, criterionText, result, note })),
     });
     await tx.solution.update({ where: { id: solution.id }, data: { currentVersion: next.number } });
   });

@@ -29,10 +29,10 @@ function Diff({ before, after }: { before: string; after: string }) {
 /** "What changed" between a version and the previous one (Blueprint D.7). */
 export function WhatChanged({ current, previous }: { current: Version; previous: Version }) {
   const { added, removed } = artifactChanges(previous.artifacts, current.artifacts);
-  const prevScore = new Map(previous.assessments.filter((a) => a.by === "CREATOR").map((a) => [a.criterionText, a.result]));
+  const prevScore = new Map(previous.assessments.filter((a) => a.by === "CREATOR").map((a) => [a.criterionId ?? a.criterionText, a.result]));
   const scoreChanges = current.assessments
-    .filter((a) => a.by === "CREATOR" && prevScore.has(a.criterionText) && prevScore.get(a.criterionText) !== a.result)
-    .map((a) => ({ text: a.criterionText, from: prevScore.get(a.criterionText)!, to: a.result }));
+    .filter((a) => a.by === "CREATOR" && prevScore.has(a.criterionId ?? a.criterionText) && prevScore.get(a.criterionId ?? a.criterionText) !== a.result)
+    .map((a) => ({ text: a.criterionText, from: prevScore.get(a.criterionId ?? a.criterionText)!, to: a.result }));
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="what-changed">

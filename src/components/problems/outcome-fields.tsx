@@ -3,15 +3,18 @@
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Textarea } from "@/components/ui/form";
+import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import type { HelpLevel } from "@/generated/prisma/enums";
 import { cn } from "@/lib/cn";
-import { COMPLETE_IMPLEMENTATION_MIN_TRUST, HELP_LEVELS, LIMITS } from "@/modules/problems/constants";
+import { COMPLETE_IMPLEMENTATION_MIN_TRUST, HELP_LEVELS, LIMITS, REVIEW_COMMITMENT_DAYS } from "@/modules/problems/constants";
 import { useFieldErrors } from "./form-context";
+
+type CriterionDefault = { id: string; text: string; required: boolean };
 
 export type OutcomeDefaults = {
   expectedOutcome: string;
-  criteria: string[];
+  criteria: CriterionDefault[];
+  reviewWithinDays: number | null;
   helpLevel: HelpLevel | null;
   deadline: string; // YYYY-MM-DD or ""
 };
@@ -68,6 +71,18 @@ export function OutcomeFields({ defaults, trustLevel }: { defaults: OutcomeDefau
       </fieldset>
 
       <Field
+        label="I will review submissions within"
+        htmlFor="reviewWithinDays"
+        hint="Optional. Solvers see this promise before they start, and late reviews are shown on the problem."
+        className="max-w-xs"
+      >
+        <Select id="reviewWithinDays" name="reviewWithinDays" defaultValue={defaults.reviewWithinDays ?? ""}>
+          <option value="">No promise</option>
+          {REVIEW_COMMITMENT_DAYS.map((d) => <option key={d} value={d}>{d} days</option>)}
+        </Select>
+      </Field>
+
+      <Field
         label="Accepting solutions until"
         htmlFor="deadline"
         error={errors.deadline}
@@ -83,8 +98,8 @@ export function OutcomeFields({ defaults, trustLevel }: { defaults: OutcomeDefau
 let nextKey = 0;
 
 /** 1–10 checklist items; these become the review scorecard in Phase 6. */
-function CriteriaEditor({ defaults, error }: { defaults: string[]; error?: string }) {
-  const [items, setItems] = useState(() => (defaults.length ? defaults : [""]).map((text) => ({ key: nextKey++, text })));
+function CriteriaEditor({ defaults, error }: { defaults: CriterionDefault[]; error?: string }) {
+  const [items, setItems] = useState(() => (defaults.length ? defaults : [{ id: "", text: "", required: true }]).map((c) => ({ ...c, key: nextKey++ })));
 
   return (
     <fieldset className="flex flex-col gap-3">
@@ -100,6 +115,7 @@ function CriteriaEditor({ defaults, error }: { defaults: string[]; error?: strin
         {items.map((item, i) => (
           <li key={item.key} className="flex items-center gap-2">
             <span className="w-5 shrink-0 text-right font-mono text-xs text-muted">{i + 1}.</span>
+            <input type="hidden" name="criterionId" value={item.id} />
             <Input
               name="criteria"
               aria-label={`Acceptance criterion ${i + 1}`}
@@ -108,6 +124,16 @@ function CriteriaEditor({ defaults, error }: { defaults: string[]; error?: strin
               invalid={!!error}
               onChange={(e) => setItems((list) => list.map((x) => (x.key === item.key ? { ...x, text: e.target.value } : x)))}
             />
+            <Select
+              name="criterionRequired"
+              aria-label={`Criterion ${i + 1} is required or optional`}
+              className="w-32 shrink-0"
+              value={item.required ? "1" : "0"}
+              onChange={(e) => setItems((list) => list.map((x) => (x.key === item.key ? { ...x, required: e.target.value === "1" } : x)))}
+            >
+              <option value="1">Required</option>
+              <option value="0">Optional</option>
+            </Select>
             <Button
               type="button"
               variant="ghost"
@@ -123,7 +149,7 @@ function CriteriaEditor({ defaults, error }: { defaults: string[]; error?: strin
       </ol>
       {items.length < LIMITS.criteria.max && (
         <div>
-          <Button type="button" variant="secondary" size="sm" onClick={() => setItems((list) => [...list, { key: nextKey++, text: "" }])}>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setItems((list) => [...list, { key: nextKey++, id: "", text: "", required: true }])}>
             <Plus aria-hidden /> Add criterion
           </Button>
         </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canTransition, evaluateSolution, isFinal, type SolutionDraft } from "./rules";
+import { canTransition, evaluateSolution, isFinal, reviewOverdue, type SolutionDraft } from "./rules";
 
 const complete: SolutionDraft = {
   title: "Tune keepalive and stream limits",
@@ -60,5 +60,16 @@ describe("submission checklist (Blueprint D.5, C5)", () => {
 
   it("requires a change note from version 2", () => {
     expect(failing(evaluateSolution({ ...complete, versionNumber: 2 }, { helpLevel: "TECHNICAL_SOLUTION", criteriaCount: 2 }))).toEqual(["change"]);
+  });
+});
+
+describe("review promise", () => {
+  const now = new Date("2026-12-18T12:00:00Z");
+  const waiting = (days: number, status = "SUBMITTED") => [{ status, lastSubmittedAt: new Date(now.getTime() - days * 86_400_000) }];
+  it("is late only after the promised days, while a decision is still pending", () => {
+    expect(reviewOverdue(2, waiting(3), now)).toBe(true);
+    expect(reviewOverdue(7, waiting(3), now)).toBe(false);
+    expect(reviewOverdue(2, waiting(3, "REJECTED"), now)).toBe(false);
+    expect(reviewOverdue(null, waiting(30), now)).toBe(false);
   });
 });

@@ -13,7 +13,7 @@ import { ACTIVE_STATUSES } from "@/modules/problems/constants";
  * Includes drafts and private content that only the user can see.
  */
 export async function exportUserData(userId: string) {
-  const [user, problems, solutions, comments, bookmarks, notifications, reputation, reports, participations] = await Promise.all([
+  const [user, problems, solutions, comments, bookmarks, contributions, notifications, reputation, reports, participations] = await Promise.all([
     db.user.findUnique({
       where: { id: userId },
       select: {
@@ -51,12 +51,13 @@ export async function exportUserData(userId: string) {
     }),
     db.comment.findMany({ where: { authorId: userId }, select: { problemId: true, kind: true, body: true, createdAt: true, editedAt: true, deletedAt: true } }),
     db.bookmark.findMany({ where: { userId }, select: { problemId: true, createdAt: true } }),
+    db.contribution.findMany({ where: { authorId: userId }, select: { problemId: true, kind: true, title: true, body: true, url: true, usefulAt: true, createdAt: true } }),
     db.notification.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 500, select: { type: true, title: true, body: true, url: true, readAt: true, createdAt: true } }),
     db.reputationEvent.findMany({ where: { userId }, select: { amount: true, reason: true, sourceType: true, sourceId: true, createdAt: true } }),
     db.report.findMany({ where: { reporterId: userId }, select: { targetType: true, targetId: true, reason: true, details: true, status: true, createdAt: true } }),
     db.workspaceParticipant.findMany({ where: { userId }, select: { problemId: true, kind: true, etaAt: true, planNote: true, startedAt: true, leftAt: true } }),
   ]);
-  return { exportedAt: new Date().toISOString(), format: "techsoul-export-v1", user, problems, solutions, comments, bookmarks, participations, notifications, reputation, reports };
+  return { exportedAt: new Date().toISOString(), format: "techsoul-export-v1", user, problems, solutions, comments, contributions, bookmarks, participations, notifications, reputation, reports };
 }
 
 /**

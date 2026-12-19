@@ -10,11 +10,13 @@ import { ReportButton } from "@/components/moderation/report-button";
 import { ParticipationPanel } from "@/components/workspace/participation-panel";
 import { ActivityTimeline, Clarifications, ParticipantList } from "@/components/workspace/workspace-sections";
 import { getWorkspace } from "@/modules/workspace/queries";
+import { Contributions } from "@/components/workspace/contributions";
+import { listContributions } from "@/modules/contributions/queries";
 import { SolutionsTab } from "@/components/solutions/solutions-tab";
 import { getAcceptedSolution, listProblemSolutions } from "@/modules/solutions/queries";
 import { AcceptedSolutionBanner, ClosedBanner } from "@/components/reviews/problem-outcome";
 import { CloseProblemForm, ReactivateProblemForm, ReopenProblemForm } from "@/components/reviews/review-forms";
-import { ACCEPTING_STATUSES } from "@/modules/solutions/rules";
+import { ACCEPTING_STATUSES, reviewOverdue } from "@/modules/solutions/rules";
 import { WORKSPACE_OPEN_STATUSES } from "@/modules/workspace/rules";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Alert, Skeleton } from "@/components/ui/states";
@@ -71,7 +73,8 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
     : [null, [], null];
   const submittedCount = solutions.filter((s) => s.firstSubmittedAt).length;
   const awaiting = isPublic && (await awaitingResponse([problem.id])).has(problem.id);
-  const tab = typeof query.tab === "string" && ["overview", "solutions", "discussion", "resources", "activity"].includes(query.tab) ? query.tab : "overview";
+  const contributions = isPublic ? await listContributions(problem.id) : [];
+  const tab = typeof query.tab === "string" && ["overview", "investigation", "solutions", "discussion", "resources", "activity"].includes(query.tab) ? query.tab : "overview";
   const canDownload = Boolean(user?.emailVerified);
 
   return (
@@ -101,6 +104,11 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
       {problem.status === "CLOSED" && <ClosedBanner reason={problem.closeReason} note={problem.closeNote} closedAt={problem.closedAt} />}
       {problem.isCreator && problem.status === "CLOSED" && <ReopenProblemForm problemId={problem.id} />}
       {problem.isCreator && problem.status === "STALE" && <ReactivateProblemForm problemId={problem.id} />}
+      {!awaiting && reviewOverdue(problem.reviewWithinDays, solutions) && (
+        <Alert tone="warning" title="Review is late">
+          The creator promised a review within {problem.reviewWithinDays} days, and a solution has waited longer than that.
+        </Alert>
+      )}
       {awaiting && (
         <Alert tone="warning" title="Awaiting creator response">
           A solution has waited more than 14 days for the creator{problem.isCreator ? " — please review it" : ""}. This shows on the creator’s track record.
@@ -137,6 +145,22 @@ async function Problem({ params, searchParams }: PageProps<"/problems/[id]">) {
                 {workspace && <ParticipantList working={workspace.working} isCreator={problem.isCreator} />}
                 {problem.isCreator && ACCEPTING_STATUSES.includes(problem.status) && <CloseProblemForm problemId={problem.id} />}
               </div>
+            ),
+          },
+          {
+            id: "investigation",
+            label: "Investigation",
+            count: contributions.length,
+            content: isPublic ? (
+              <Contributions
+                problemId={problem.id}
+                items={contributions}
+                viewer={user ? { id: user.id, verified: user.emailVerified } : null}
+                isCreator={problem.isCreator}
+                open={joinable}
+              />
+            ) : (
+              <p className="py-10 text-center text-sm text-muted">Contributions open once the problem is public.</p>
             ),
           },
           {

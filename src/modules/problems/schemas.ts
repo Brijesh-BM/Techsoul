@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { Difficulty, EstimatedEffort, HelpLevel, ResourceKind } from "@/generated/prisma/enums";
-import { LIMITS } from "./constants";
+import { LIMITS, REVIEW_COMMITMENT_DAYS } from "./constants";
 import { isHttpUrl } from "./template-fields";
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max.toLocaleString()} characters.`);
@@ -64,9 +64,12 @@ const deadlineSchema = z
 export const stepOutcomeSchema = z.object({
   expectedOutcome: text(LIMITS.expectedOutcome.max),
   criteria: z
-    .array(text(LIMITS.criterion.max))
-    .transform((list) => list.filter(Boolean))
-    .pipe(z.array(z.string()).max(LIMITS.criteria.max, `Use at most ${LIMITS.criteria.max} acceptance criteria.`)),
+    .array(z.object({ id: z.string().max(40), text: text(LIMITS.criterion.max), required: z.boolean() }))
+    .max(LIMITS.criteria.max, `Use at most ${LIMITS.criteria.max} acceptance criteria.`),
+  reviewWithinDays: z
+    .string()
+    .optional()
+    .transform((v) => REVIEW_COMMITMENT_DAYS.find((d) => String(d) === v) ?? null),
   helpLevel: optionalEnum(HelpLevel),
   deadline: deadlineSchema,
 });

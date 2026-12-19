@@ -103,7 +103,7 @@ export async function latestChangeRequest(solutionId: string): Promise<string | 
 export async function getComparison(problemId: string, creatorId: string) {
   const problem = await db.problem.findFirst({
     where: { id: problemId, creatorId },
-    select: { id: true, title: true, criteria: { orderBy: { order: "asc" }, select: { text: true } } },
+    select: { id: true, title: true, criteria: { orderBy: { order: "asc" }, select: { id: true, text: true } } },
   });
   if (!problem) return null;
   const solutions = await db.solution.findMany({

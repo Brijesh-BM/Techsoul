@@ -754,3 +754,14 @@ The owner approved a new direction (proof-of-skill: verified engineering work), 
 - **Checks:** `npm run test:integration` and a GitHub Actions workflow (`.github/workflows/ci.yml`).
 
 Still open (not part of stage 1): reputation points already awarded are not reversed when a solution is removed; resource changes are not in requirement snapshots; notifications have no retry; scheduled jobs are unbounded.
+
+## TechSoul 2.0 — Stage 2: core workflow
+
+- **Criteria** keep their id when edited (`modules/problems/criteria.ts`) and are **required or optional**. Only unmet required criteria need the acceptance override. Comparison marks scores given against earlier wording.
+- **Evidence** can be tied to specific criteria; the reviewer sees what was offered for each.
+- **Contributions** (`modules/contributions`, "Investigation" tab): public root causes, reproductions, partial fixes, tests and findings. The creator marks one useful: +15 reputation, at most 5 rewarded per creator–author pair. They can be reported, removed and exported.
+- **Quick problems** (`/problems/new/quick`): one form, explanation-level help only, lighter checklist. Asking for more brings back the full checklist. Security problems must use the full form.
+- **Review promise:** the creator can commit to 2, 7 or 14 days; shown on the problem and its card, with a "Review is late" warning.
+- **Migration:** `20261218154826_contributions_evidence_commitment` only adds columns and one table. Run `npm run db:migrate` on existing databases.
+
+Not done in stage 2: Explore filters for materials/review promise (stage 4), contributions on profiles (stage 3), reminders when a promised review is late.

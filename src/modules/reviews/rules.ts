@@ -42,13 +42,14 @@ export function validateReview(
   feedback: string,
   criteriaCount: number,
   acceptUnmet = false,
+  required: boolean[] = [],
 ): Record<string, string> {
   const errors: Record<string, string> = {};
   const complete = scorecard.length === criteriaCount && scorecard.every(Boolean);
   const text = feedback.trim();
   if (text.length > REVIEW_LIMITS.feedbackMax) errors.feedback = "Feedback is too long.";
   if (decision === "ACCEPT" && !complete) errors.scorecard = "Assess every criterion before accepting.";
-  if (decision === "ACCEPT" && complete) Object.assign(errors, unmetAcceptanceErrors(scorecard, text, acceptUnmet));
+  if (decision === "ACCEPT" && complete) Object.assign(errors, unmetAcceptanceErrors(scorecard, text, acceptUnmet, required));
   if (decision === "REQUEST_CHANGES" && text.length < REVIEW_LIMITS.changesFeedback) {
     errors.feedback = "Explain what should change.";
   }
@@ -60,8 +61,14 @@ export function validateReview(
 }
 
 /** Accepting work that misses a criterion is allowed only on purpose, with a recorded reason. */
-export function unmetAcceptanceErrors(scorecard: (CriterionResult | null)[], reason: string, confirmed: boolean): Record<string, string> {
-  if (scorecard.length > 0 && scorecard.every((r) => r === "MET")) return {};
+export function unmetAcceptanceErrors(
+  scorecard: (CriterionResult | null)[],
+  reason: string,
+  confirmed: boolean,
+  /** By position; a criterion counts as required unless explicitly false. */
+  required: boolean[] = [],
+): Record<string, string> {
+  if (scorecard.length > 0 && scorecard.every((r, i) => r === "MET" || required[i] === false)) return {};
   const errors: Record<string, string> = {};
   if (!confirmed) errors.acceptUnmet = "Not every criterion is met. Tick the box to accept anyway, or request changes.";
   if (reason.trim().length < REVIEW_LIMITS.overrideReason) {

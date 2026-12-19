@@ -60,7 +60,7 @@ export function VersionContent({ version }: { version: Version }) {
         )}
       </Block>
       <Block title="Self-check against the acceptance criteria">
-        <Assessments rows={selfCheck} />
+        <Assessments rows={selfCheck} evidence={evidence} />
       </Block>
       <div className="grid gap-4 text-sm sm:grid-cols-2">
         <div className="rounded-md border border-border p-4">
@@ -121,13 +121,25 @@ function Artifacts({ items, empty }: { items: Version["artifacts"]; empty?: stri
 }
 
 /** Criteria table: self-check (solver) or scorecard (creator). */
-export function Assessments({ rows }: { rows: { criterionIndex: number; criterionText: string; result: CriterionResult; note: string | null }[] }) {
+export function Assessments({
+  rows,
+  evidence,
+}: {
+  rows: { criterionIndex: number; criterionId?: string | null; criterionText: string; required?: boolean; result: CriterionResult; note: string | null }[];
+  /** When given, each row also says which evidence was offered for it. */
+  evidence?: { label: string; criterionIds: string[] }[];
+}) {
   if (rows.length === 0) return <p className="text-sm text-muted">Not filled in.</p>;
   return (
     <ol className="flex flex-col divide-y divide-border rounded-md border border-border">
       {rows.map((r) => (
         <li key={r.criterionIndex} className="flex flex-col gap-1 px-3 py-2.5 sm:flex-row sm:gap-4">
-          <span className="flex-1 text-sm"><span className="mr-2 font-mono text-xs text-muted">{r.criterionIndex + 1}.</span>{r.criterionText}</span>
+          <span className="flex-1 text-sm">
+            <span className="mr-2 font-mono text-xs text-muted">{r.criterionIndex + 1}.</span>
+            {r.criterionText}
+            {r.required === false && <span className="ml-2 text-xs text-muted">(optional)</span>}
+            {evidence && <span className="mt-0.5 block text-xs text-muted">{evidenceFor(evidence, r.criterionId)}</span>}
+          </span>
           <span className="flex flex-col sm:w-56 sm:items-end">
             <span className={cn("text-sm font-medium", resultTone[r.result])}>{RESULT_LABELS[r.result]}</span>
             {r.note && <span className="text-[13px] text-muted sm:text-right">{r.note}</span>}
@@ -136,6 +148,11 @@ export function Assessments({ rows }: { rows: { criterionIndex: number; criterio
       ))}
     </ol>
   );
+}
+
+function evidenceFor(evidence: { label: string; criterionIds: string[] }[], criterionId: string | null | undefined) {
+  const labels = criterionId ? evidence.filter((a) => a.criterionIds.includes(criterionId)).map((a) => a.label) : [];
+  return labels.length ? `Evidence: ${labels.join(", ")}` : "No evidence linked to this criterion.";
 }
 
 /** Status history (Blueprint E.2): every transition, never overwritten. */

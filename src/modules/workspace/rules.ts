@@ -121,6 +121,10 @@ export function describeActivity(type: ProblemActivityType, data: ActivityData):
       return "was marked stale — no review for 30 days";
     case "PROBLEM_REACTIVATED":
       return "reactivated the problem";
+    case "CONTRIBUTION_ADDED":
+      return "shared a contribution";
+    case "CONTRIBUTION_MARKED_USEFUL":
+      return "marked a contribution as useful";
   }
 }
 

@@ -28,6 +28,10 @@ export async function describeTarget(type: ReportTargetType, id: string): Promis
       ? { exists: true, title: c.deletedAt ? "Deleted comment" : `“${excerpt(c.body, 100)}”`, url: `/problems/${c.problemId}?tab=discussion#comment-${id}`, authorId: c.authorId, removed: Boolean(c.removedAt) }
       : missing;
   }
+  if (type === "CONTRIBUTION") {
+    const c = await db.contribution.findUnique({ where: { id }, select: { title: true, authorId: true, problemId: true, removedAt: true } });
+    return c ? { exists: true, title: c.title, url: `/problems/${c.problemId}?tab=investigation`, authorId: c.authorId, removed: Boolean(c.removedAt) } : missing;
+  }
   const u = await db.user.findUnique({ where: { id }, select: { username: true, status: true } });
   return u ? { exists: true, title: `@${u.username}`, url: `/u/${u.username}`, authorId: id, removed: u.status === "SUSPENDED" } : missing;
 }
@@ -36,6 +40,9 @@ export async function describeTarget(type: ReportTargetType, id: string): Promis
 export async function canReport(type: ReportTargetType, id: string, reporterId: string): Promise<boolean> {
   if (type === "PROBLEM") return (await db.problem.count({ where: { id, status: { in: PUBLIC_STATUSES } } })) > 0;
   if (type === "COMMENT") return (await db.comment.count({ where: { id, deletedAt: null, removedAt: null, problem: { status: { in: PUBLIC_STATUSES } } } })) > 0;
+  if (type === "CONTRIBUTION") {
+    return (await db.contribution.count({ where: { id, removedAt: null, problem: { status: { in: PUBLIC_STATUSES }, visibility: "PUBLIC" } } })) > 0;
+  }
   if (type === "USER") return id !== reporterId && (await db.user.count({ where: { id, status: "ACTIVE" } })) > 0;
   const s = await db.solution.findUnique({ where: { id }, select: { solverId: true, isPublished: true, firstSubmittedAt: true, problem: { select: { creatorId: true } } } });
   return Boolean(s && s.firstSubmittedAt && (s.isPublished || s.problem.creatorId === reporterId));

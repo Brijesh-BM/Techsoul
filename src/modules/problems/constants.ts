@@ -74,6 +74,9 @@ export const RESOURCE_KIND_LABELS: Record<ResourceKind, string> = {
 };
 
 /** Statuses visible to everyone (E.6). DRAFT and PENDING_REVIEW are owner/moderator only. */
+/** How soon a creator can promise a first review. */
+export const REVIEW_COMMITMENT_DAYS = [2, 7, 14] as const;
+
 export const PUBLIC_STATUSES: ProblemStatus[] = ["OPEN", "IN_PROGRESS", "UNDER_REVIEW", "RESOLVED", "CLOSED", "STALE"];
 
 /** E.1 "active" statuses — the creator can still edit requirements (with a revision). */

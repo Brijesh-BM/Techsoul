@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { MailCheck } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
 import { NewProblemForm } from "@/components/problems/new-problem-form";
 import { WizardProgress } from "@/components/problems/wizard-progress";
@@ -20,6 +21,10 @@ export default function NewProblemPage() {
         title="Post a Problem"
         description="Describe a hard technical problem so the right people can solve it. Your draft is saved as you go."
       />
+      <p className="-mt-4 text-[13px] text-muted">
+        Just want a bug or error explained?{" "}
+        <Link href="/problems/new/quick" className="font-medium underline underline-offset-2">Ask a quick question</Link> instead.
+      </p>
       <Suspense fallback={<Skeleton className="h-[36rem] w-full" />}>
         <NewProblem />
       </Suspense>

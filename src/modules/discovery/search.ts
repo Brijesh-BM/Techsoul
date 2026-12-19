@@ -84,6 +84,7 @@ const cardSelect = {
   helpLevel: true,
   deadlineAt: true,
   publishedAt: true,
+  reviewWithinDays: true,
   participantCount: true,
   solutionCount: true,
   commentCount: true,
@@ -92,7 +93,7 @@ const cardSelect = {
   category: { select: { name: true, slug: true } },
   technologies: { select: { technology: { select: { name: true, slug: true } } }, orderBy: { technology: { name: "asc" } }, take: 6 },
   creator: { select: { username: true, profile: { select: { displayName: true, avatarKey: true } } } },
-  _count: { select: { criteria: true } },
+  _count: { select: { criteria: true, resources: true } },
 } satisfies Prisma.ProblemSelect;
 
 export type ProblemCardData = Prisma.ProblemGetPayload<{ select: typeof cardSelect }> & {

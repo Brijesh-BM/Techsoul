@@ -22,7 +22,7 @@ export const solutionDetailInclude = {
       helpLevel: true,
       currentRevision: true,
       deadlineAt: true,
-      criteria: { orderBy: { order: "asc" }, select: { text: true } },
+      criteria: { orderBy: { order: "asc" }, select: { id: true, text: true, required: true } },
       creator: { select: { username: true, profile: { select: { displayName: true } } } },
     },
   },
@@ -108,7 +108,7 @@ export async function getEditableVersion(solutionId: string, solverId: string, c
   const solution = await client.solution.findFirst({
     where: { id: solutionId, solverId },
     include: {
-      problem: { select: { id: true, status: true, creatorId: true, helpLevel: true, currentRevision: true, deadlineAt: true, title: true, criteria: { orderBy: { order: "asc" }, select: { text: true } } } },
+      problem: { select: { id: true, status: true, creatorId: true, helpLevel: true, currentRevision: true, deadlineAt: true, title: true, criteria: { orderBy: { order: "asc" }, select: { id: true, text: true, required: true } } } },
       versions: {
         orderBy: { number: "desc" },
         take: 1,
@@ -174,7 +174,7 @@ export async function createFileArtifact(
   versionId: string,
   order: number,
   ownerId: string,
-  meta: { family: Prisma.SolutionArtifactCreateInput["family"]; label: string; isEvidence: boolean },
+  meta: { family: Prisma.SolutionArtifactCreateInput["family"]; label: string; isEvidence: boolean; criterionIds: string[] },
   stored: { key: string; originalName: string; extension: string; mimeType: string; size: number; sha256: string },
 ) {
   return tx.solutionArtifact.create({
@@ -184,6 +184,7 @@ export async function createFileArtifact(
       source: "FILE",
       label: meta.label,
       isEvidence: meta.isEvidence,
+      criterionIds: meta.criterionIds,
       order,
       file: { create: { ...stored, ownerId, scanStatus: "CLEAN" as const } },
     },

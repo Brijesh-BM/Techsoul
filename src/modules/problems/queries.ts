@@ -22,7 +22,7 @@ export async function getProblemForViewer(id: string, viewer: CurrentUser | null
       domain: { select: { slug: true, name: true, icon: true, launchStatus: true } },
       template: { select: { fields: true } },
       technologies: { select: { technology: { select: { id: true, name: true, kind: true } } }, orderBy: { technology: { name: "asc" } } },
-      criteria: { orderBy: { order: "asc" }, select: { id: true, text: true } },
+      criteria: { orderBy: { order: "asc" }, select: { id: true, text: true, required: true } },
       resources: {
         orderBy: [{ order: "asc" }, { createdAt: "asc" }],
         include: { file: { select: { id: true, originalName: true, extension: true, size: true, scanStatus: true } } },

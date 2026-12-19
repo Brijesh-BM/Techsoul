@@ -9,6 +9,8 @@ import { findPossibleSecrets, type SecretFinding } from "./secrets";
 import { validateTemplateValues, type TemplateField } from "./template-fields";
 
 export type ProblemDraft = {
+  /** Posted through the short form. */
+  isQuick?: boolean;
   title: string;
   summary: string;
   description: string;
@@ -25,6 +27,8 @@ export type ProblemDraft = {
   helpLevel: HelpLevel | null;
   deadlineAt: Date | null;
   criteria: string[];
+  /** How many criteria are marked optional. */
+  optionalCriteria?: number;
   technologyCount: number;
   resourceCount: number;
 };
@@ -57,6 +61,9 @@ export function evaluateProblem(
   const now = ctx.now ?? new Date();
   const template = validateTemplateValues(ctx.templateFields, p.templateData, { requireAll: true });
   const criteria = p.criteria.map((c) => c.trim()).filter(Boolean);
+  // The short form's lighter checklist applies only while it asks for an explanation.
+  const quick = Boolean(p.isQuick) && p.helpLevel === "EXPLANATION";
+  const skippedWhenQuick = ["summary", "behavior", "template"];
 
   const items: ChecklistItem[] = [
     { id: "title", level: "required", step: 2, ok: within(p.title, LIMITS.title), label: `Title is ${LIMITS.title.min}–${LIMITS.title.max} characters` },
@@ -83,6 +90,9 @@ export function evaluateProblem(
     { id: "criteria", level: "required", step: 4, ok: criteria.length >= LIMITS.criteria.min && criteria.length <= LIMITS.criteria.max, label: `${LIMITS.criteria.min}–${LIMITS.criteria.max} acceptance criteria` },
     { id: "help", level: "required", step: 4, ok: p.helpLevel !== null, label: "Type of help required is chosen" },
   );
+  if (criteria.length && p.optionalCriteria) {
+    items.push({ id: "required-criterion", level: "required", step: 4, ok: p.optionalCriteria < criteria.length, label: "At least one acceptance criterion is required, not optional" });
+  }
 
   if (p.helpLevel === "COMPLETE_IMPLEMENTATION") {
     items.push({
@@ -114,5 +124,6 @@ export function evaluateProblem(
     "Domain details": Object.values(p.templateData).flat().join("\n"),
   });
 
-  return { items, secrets, canPublish: items.every((i) => i.level !== "required" || i.ok) };
+  const applicable = quick ? items.filter((i) => !skippedWhenQuick.includes(i.id)) : items;
+  return { items: applicable, secrets, canPublish: applicable.every((i) => i.level !== "required" || i.ok) };
 }

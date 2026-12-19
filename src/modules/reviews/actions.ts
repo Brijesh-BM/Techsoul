@@ -31,12 +31,15 @@ async function loadForCreator(solutionId: string, creatorId: string) {
   const solution = await db.solution.findUnique({
     where: { id: solutionId },
     include: {
-      problem: { select: { id: true, title: true, status: true, creatorId: true, criteria: { orderBy: { order: "asc" }, select: { text: true } } } },
+      problem: { select: { id: true, title: true, status: true, creatorId: true, criteria: { orderBy: { order: "asc" }, select: { id: true, text: true, required: true } } } },
       versions: {
         where: { submittedAt: { not: null } },
         orderBy: { number: "desc" },
         take: 1,
-        include: { license: true, assessments: { where: { by: "SOLVER" }, orderBy: { criterionIndex: "asc" }, select: { criterionText: true } } },
+        include: {
+          license: true,
+          assessments: { where: { by: "SOLVER" }, orderBy: { criterionIndex: "asc" }, select: { criterionText: true, criterionId: true, required: true } },
+        },
       },
       solver: { select: { id: true } },
     },
@@ -44,7 +47,9 @@ async function loadForCreator(solutionId: string, creatorId: string) {
   if (!solution || solution.removedAt || solution.problem.creatorId !== creatorId || !solution.versions[0]) return null;
   const version = solution.versions[0];
   // E.3: review against the criteria the version was submitted under (copied into its self-check).
-  const criteria = version.assessments.length ? version.assessments.map((a) => ({ text: a.criterionText })) : solution.problem.criteria;
+  const criteria = version.assessments.length
+    ? version.assessments.map((a) => ({ id: a.criterionId, text: a.criterionText, required: a.required }))
+    : solution.problem.criteria;
   return { ...solution, version, criteria };
 }
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadForCreator>>>;
@@ -80,11 +85,13 @@ const typedValues = (formData: FormData) =>
   Object.fromEntries([...formData].filter((e): e is [string, string] => typeof e[1] === "string"));
 
 /** Scorecard rows from the form: sc.<i> and scn.<i>. */
-function readScorecard(formData: FormData, criteria: { text: string }[]) {
+function readScorecard(formData: FormData, criteria: { id: string | null; text: string; required: boolean }[]) {
   return criteria.map((c, i) => {
     const r = str(formData, `sc.${i}`);
     return {
       index: i,
+      id: c.id,
+      required: c.required,
       text: c.text,
       result: (Object.values(CriterionResult) as string[]).includes(r) ? (r as CriterionResult) : null,
       note: str(formData, `scn.${i}`).trim().slice(0, 500) || null,
@@ -97,7 +104,7 @@ async function saveScorecard(tx: Tx, versionId: string, rows: ReturnType<typeof 
   await tx.criterionAssessment.createMany({
     data: rows
       .filter((r) => r.result)
-      .map((r) => ({ versionId, by: "CREATOR" as const, criterionIndex: r.index, criterionText: r.text, result: r.result!, note: r.note })),
+      .map((r) => ({ versionId, by: "CREATOR" as const, criterionIndex: r.index, criterionId: r.id, required: r.required, criterionText: r.text, result: r.result!, note: r.note })),
   });
 }
 
@@ -180,7 +187,7 @@ export async function reviewSolutionAction(_prev: FormState, formData: FormData)
   if (!["ACCEPT", "REQUEST_CHANGES", "REJECT"].includes(decision)) return { message: "Choose a decision." };
   const scorecard = readScorecard(formData, s.criteria);
   const feedback = str(formData, "feedback").trim();
-  const errors = validateReview(decision, scorecard.map((r) => r.result), feedback, s.criteria.length, bool(formData, "acceptUnmet"));
+  const errors = validateReview(decision, scorecard.map((r) => r.result), feedback, s.criteria.length, bool(formData, "acceptUnmet"), s.criteria.map((c) => c.required));
   if (Object.keys(errors).length) return { fieldErrors: errors, message: Object.values(errors)[0], values: typedValues(formData) };
 
   const notes = await db.$transaction(async (tx): Promise<NotifyInput[]> => {
@@ -304,7 +311,7 @@ export async function respondAppealAction(_prev: FormState, formData: FormData):
     // The rejected scorecard still stands, so reversing to "accepted" is held to the same rule.
     const scored = await db.criterionAssessment.findMany({ where: { versionId: s.version.id, by: "CREATOR" }, select: { criterionIndex: true, result: true } });
     const results = s.criteria.map((_, i) => scored.find((a) => a.criterionIndex === i)?.result ?? null);
-    const errors = unmetAcceptanceErrors(results, response, bool(formData, "acceptUnmet"));
+    const errors = unmetAcceptanceErrors(results, response, bool(formData, "acceptUnmet"), s.criteria.map((c) => c.required));
     if (Object.keys(errors).length) {
       return { fieldErrors: { ...errors, response: errors.feedback ?? "" }, message: errors.acceptUnmet ?? errors.feedback, values: typedValues(formData) };
     }

@@ -58,13 +58,32 @@ export const SOLUTION_STATUS_LABELS: Record<SolutionStatus, string> = {
 };
 
 /** Problem statuses that accept new submissions and revisions (E.1 "active"). */
-/**
- * Rows for the compare view: the current criteria, then any wording a compared version was
- * scored against that has since changed. Scores are matched by text, never by position.
- */
-export function comparisonCriteria(current: string[], scored: string[]): { text: string; current: boolean }[] {
-  const earlier = [...new Set(scored)].filter((text) => !current.includes(text));
-  return [...current.map((text) => ({ text, current: true })), ...earlier.map((text) => ({ text, current: false }))];
+type Scored = { criterionId: string | null; criterionText: string };
+
+/** A score belongs to a criterion by id (kept across edits), or by identical wording. Never by position. */
+export const scores = (a: Scored, c: { id: string | null; text: string }) => (a.criterionId !== null && a.criterionId === c.id) || a.criterionText === c.text;
+
+/** Rows for the compare view: the current criteria, then criteria since removed that a compared version was scored on. */
+export function comparisonCriteria(current: { id: string; text: string }[], scored: Scored[]): { id: string | null; text: string; current: boolean }[] {
+  const rows = current.map((c) => ({ id: c.id as string | null, text: c.text, current: true }));
+  for (const a of scored) {
+    if (!rows.some((r) => scores(a, r))) rows.push({ id: a.criterionId, text: a.criterionText, current: false });
+  }
+  return rows;
+}
+
+/** Keeps only ids that name a criterion of this problem. */
+export const knownCriteria = (ids: string[], criteria: { id: string }[]) => criteria.map((c) => c.id).filter((id) => ids.includes(id));
+
+/** Whether a submission has waited longer than the creator promised (their first decision). */
+export function reviewOverdue(
+  withinDays: number | null,
+  solutions: { status: string; lastSubmittedAt: Date | null }[],
+  now = new Date(),
+): boolean {
+  if (!withinDays) return false;
+  const cutoff = now.getTime() - withinDays * 86_400_000;
+  return solutions.some((s) => ["SUBMITTED", "UNDER_REVIEW", "REVISED"].includes(s.status) && s.lastSubmittedAt !== null && s.lastSubmittedAt.getTime() < cutoff);
 }
 
 export const ACCEPTING_STATUSES: ProblemStatus[] = ["OPEN", "IN_PROGRESS", "UNDER_REVIEW", "STALE"];

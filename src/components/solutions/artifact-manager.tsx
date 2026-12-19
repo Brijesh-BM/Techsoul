@@ -21,13 +21,14 @@ export type ArtifactItem = {
   url: string | null;
   language: string | null;
   isEvidence: boolean;
+  criterionIds: string[];
   file: { originalName: string; extension: string; size: number } | null;
 };
 
 const FAMILIES = Object.entries(FAMILY_LABELS) as [ArtifactFamily, string][];
 
 /** Deliverables of the draft version (v1 §9.1–9.3): uploads, links and code snippets. */
-export function ArtifactManager({ solutionId, artifacts }: { solutionId: string; artifacts: ArtifactItem[] }) {
+export function ArtifactManager({ solutionId, artifacts, criteria }: { solutionId: string; artifacts: ArtifactItem[]; criteria: Criteria }) {
   const [mode, setMode] = useState<"FILE" | "LINK" | "SNIPPET">("FILE");
   return (
     <div className="flex flex-col gap-4">
@@ -41,6 +42,7 @@ export function ArtifactManager({ solutionId, artifacts }: { solutionId: string;
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="flex items-center gap-2 truncate text-sm font-medium">
                     {a.label} {a.isEvidence && <Badge tone="accent">Evidence</Badge>}
+                    {criteria.flatMap((c, i) => (a.criterionIds.includes(c.id) ? [<Badge key={c.id} tone="outline">Criterion {i + 1}</Badge>] : []))}
                   </span>
                   <span className="truncate text-xs text-muted">
                     {FAMILY_LABELS[a.family]} ·{" "}
@@ -85,7 +87,7 @@ export function ArtifactManager({ solutionId, artifacts }: { solutionId: string;
               </button>
             ))}
           </div>
-          {mode === "FILE" ? <UploadForm solutionId={solutionId} /> : <LinkOrSnippetForm solutionId={solutionId} source={mode} key={mode} />}
+          {mode === "FILE" ? <UploadForm solutionId={solutionId} criteria={criteria} /> : <LinkOrSnippetForm solutionId={solutionId} source={mode} key={mode} criteria={criteria} />}
         </div>
       )}
     </div>
@@ -110,7 +112,25 @@ function CommonFields({ prefix, defaultFamily }: { prefix: string; defaultFamily
   );
 }
 
-function UploadForm({ solutionId }: { solutionId: string }) {
+type Criteria = { id: string; text: string }[];
+
+/** Which requirements this piece of evidence backs up. */
+function ProvesCriteria({ criteria }: { criteria: Criteria }) {
+  if (!criteria.length) return null;
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className="mb-1 text-[13px] text-muted">Proves which criteria? (optional — ticking one marks this as evidence)</legend>
+      {criteria.map((c, i) => (
+        <label key={c.id} className="flex items-start gap-2 text-[13px]">
+          <Checkbox name="criterionIds" value={c.id} />
+          <span>{i + 1}. {c.text}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function UploadForm({ solutionId, criteria }: { solutionId: string; criteria: Criteria }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -143,12 +163,13 @@ function UploadForm({ solutionId }: { solutionId: string }) {
         <input id="artifact-file" name="file" type="file" accept={ACCEPT_ATTRIBUTE} className="text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-panel file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-surface" />
       </Field>
       <CommonFields prefix="upload" defaultFamily="CODE" />
+      <ProvesCriteria criteria={criteria} />
       <div><Button type="submit" size="sm" variant="secondary" loading={busy}>Upload</Button></div>
     </form>
   );
 }
 
-function LinkOrSnippetForm({ solutionId, source }: { solutionId: string; source: "LINK" | "SNIPPET" }) {
+function LinkOrSnippetForm({ solutionId, source, criteria }: { solutionId: string; source: "LINK" | "SNIPPET"; criteria: Criteria }) {
   const [state, action, pending] = useActionState(addArtifactAction, initialFormState);
   const e = state.fieldErrors ?? {};
   return (
@@ -171,6 +192,7 @@ function LinkOrSnippetForm({ solutionId, source }: { solutionId: string; source:
         </>
       )}
       <CommonFields prefix={source.toLowerCase()} defaultFamily={source === "LINK" ? "PROJECT" : "CODE"} />
+      <ProvesCriteria criteria={criteria} />
       {e.label && <p className="text-[13px] text-danger" role="alert">{e.label}</p>}
       <div><Button type="submit" size="sm" variant="secondary" loading={pending}>{source === "LINK" ? "Add link" : "Add code"}</Button></div>
     </form>

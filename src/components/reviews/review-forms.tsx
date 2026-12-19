@@ -20,7 +20,7 @@ import {
 import { CLOSE_REASONS, REVIEW_LIMITS } from "@/modules/reviews/rules";
 import { RESULT_LABELS } from "@/modules/solutions/rules";
 
-type Row = { text: string; selfResult: CriterionResult | null; selfNote: string | null; result: CriterionResult | null; note: string | null };
+type Row = { text: string; required: boolean; evidence: string[]; selfResult: CriterionResult | null; selfNote: string | null; result: CriterionResult | null; note: string | null };
 
 /** The creator's scorecard and decision (Blueprint D.6). Judged against the criteria, never other entries. */
 export function ReviewPanel({ solutionId, rows }: { solutionId: string; rows: Row[] }) {
@@ -43,7 +43,12 @@ export function ReviewPanel({ solutionId, rows }: { solutionId: string; rows: Ro
         <ol className={cn("flex flex-col gap-3", e.scorecard && "rounded-md ring-1 ring-danger")} aria-label="Scorecard">
           {rows.map((r, i) => (
             <li key={i} className="flex flex-col gap-2 rounded-md border border-border p-3">
-              <p className="text-sm"><span className="mr-2 font-mono text-xs text-muted">{i + 1}.</span>{r.text}</p>
+              <p className="text-sm">
+                <span className="mr-2 font-mono text-xs text-muted">{i + 1}.</span>
+                {r.text}
+                {!r.required && <span className="ml-2 text-xs text-muted">(optional)</span>}
+              </p>
+              <p className="text-xs text-muted">{r.evidence.length ? `Evidence offered: ${r.evidence.join(", ")}` : "No evidence linked to this criterion."}</p>
               <p className="text-xs text-muted">
                 Solver’s self-check: {r.selfResult ? RESULT_LABELS[r.selfResult] : "—"}
                 {r.selfNote && ` · “${r.selfNote}”`}

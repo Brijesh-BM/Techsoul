@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { canonicalJson } from "@/lib/json";
 import { recordAudit } from "@/modules/audit/service";
 import { ACTIVE_STATUSES, requiresAuthorization } from "./constants";
+import { planCriteria, type CriterionInput } from "./criteria";
 import { evaluateProblem, type ProblemDraft, type QualityReport } from "./quality";
 import { parseTemplateFields, type TemplateField } from "./template-fields";
 
@@ -14,7 +15,7 @@ export const problemEditInclude = {
   domain: { select: { id: true, slug: true, name: true } },
   template: { select: { id: true, version: true, fields: true } },
   technologies: { select: { technologyId: true } },
-  criteria: { orderBy: { order: "asc" }, select: { id: true, text: true } },
+  criteria: { orderBy: { order: "asc" }, select: { id: true, text: true, required: true } },
   resources: {
     orderBy: [{ order: "asc" }, { createdAt: "asc" }],
     include: { file: { select: { id: true, originalName: true, extension: true, size: true, scanStatus: true } } },
@@ -54,6 +55,7 @@ export function templateDataOf(problem: Pick<EditableProblem, "templateData">): 
 
 export function toDraft(problem: EditableProblem): ProblemDraft {
   return {
+    isQuick: problem.isQuick,
     title: problem.title,
     summary: problem.summary,
     description: problem.description,
@@ -70,6 +72,7 @@ export function toDraft(problem: EditableProblem): ProblemDraft {
     helpLevel: problem.helpLevel,
     deadlineAt: problem.deadlineAt,
     criteria: problem.criteria.map((c) => c.text),
+    optionalCriteria: problem.criteria.filter((c) => !c.required).length,
     technologyCount: problem.technologies.length,
     resourceCount: problem.resources.length,
   };
@@ -108,6 +111,7 @@ export function snapshotOf(problem: EditableProblem) {
     helpLevel: problem.helpLevel,
     deadlineAt: problem.deadlineAt?.toISOString() ?? null,
     criteria: problem.criteria.map((c) => c.text),
+    optionalCriteria: problem.criteria.filter((c) => !c.required).map((c) => c.text),
     clarifications: problem.clarifications.map((c) => c.comment.body),
   };
 }
@@ -119,6 +123,15 @@ export function changedFields(before: ProblemSnapshot, after: ProblemSnapshot): 
   return (Object.keys(after) as (keyof ProblemSnapshot)[]).filter(
     (k) => canonicalJson(before[k]) !== canonicalJson(after[k]),
   );
+}
+
+/** Applies an edited criteria list, updating kept rows in place so their ids survive. */
+export async function saveCriteria(tx: Prisma.TransactionClient, problemId: string, next: CriterionInput[]) {
+  const existing = await tx.acceptanceCriterion.findMany({ where: { problemId }, select: { id: true } });
+  const plan = planCriteria(existing.map((c) => c.id), next);
+  if (plan.remove.length) await tx.acceptanceCriterion.deleteMany({ where: { problemId, id: { in: plan.remove } } });
+  for (const { id, ...data } of plan.update) await tx.acceptanceCriterion.update({ where: { id }, data });
+  if (plan.create.length) await tx.acceptanceCriterion.createMany({ data: plan.create.map((c) => ({ ...c, problemId })) });
 }
 
 /** Validates referenced taxonomy ids (active / approved only). */

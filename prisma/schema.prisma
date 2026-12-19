@@ -194,6 +194,7 @@ model User {
   comments              Comment[]                @relation("CommentAuthor")
   pinnedClarifications  Clarification[]          @relation("ClarificationPinnedBy")
   solutions             Solution[]               @relation("Solver")
+  contributions         Contribution[]
   solutionEvents        SolutionStatusEvent[]
   reviews               Review[]                 @relation("Reviewer")
   reputationEvents      ReputationEvent[]
@@ -379,6 +380,10 @@ model Problem {
   domainId   String
   status     ProblemStatus     @default(DRAFT)
   visibility ProblemVisibility @default(PUBLIC)
+  /// Posted through the short form: fewer required fields, explanation-level help only.
+  isQuick    Boolean           @default(false)
+  /// The creator's promise: submissions get a first review within this many days.
+  reviewWithinDays Int?
 
   // v1 §6.2 A/B, Blueprint D.2 step 2. Text fields are empty strings while drafting.
   title            String           @default("")
@@ -450,6 +455,7 @@ model Problem {
   comments       Comment[]
   clarifications Clarification[]
   solutions      Solution[]
+  contributions  Contribution[]
 
   @@index([creatorId, status])
   @@index([status, publishedAt])
@@ -479,6 +485,8 @@ model AcceptanceCriterion {
   problemId String
   order     Int
   text      String
+  /// Optional criteria may be left unmet without overriding the acceptance rule.
+  required  Boolean @default(true)
 
   problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
 
@@ -547,6 +555,8 @@ enum ProblemActivityType {
   APPEAL_DECIDED
   PROBLEM_STALE
   PROBLEM_REACTIVATED
+  CONTRIBUTION_ADDED
+  CONTRIBUTION_MARKED_USEFUL
 }
 
 /// Public activity timeline of a problem (v1 §8.7). Phase 4 adds more event types.
@@ -917,6 +927,8 @@ model SolutionArtifact {
   language   String?
   /// Counts as evidence (test output, metrics, screenshot, demo) — Blueprint C5.
   isEvidence Boolean        @default(false)
+  /// Acceptance criteria this evidence is offered for.
+  criterionIds String[]     @default([])
   order      Int            @default(0)
   createdAt  DateTime       @default(now())
 
@@ -936,6 +948,10 @@ model CriterionAssessment {
   by             AssessmentBy
   criterionIndex Int
   criterionText  String
+  /// The AcceptanceCriterion this scored. The row keeps its id across edits (not a foreign key:
+  /// removing a criterion must not erase history).
+  criterionId    String?
+  required       Boolean         @default(true)
   result         CriterionResult
   note           String?
   createdAt      DateTime        @default(now())
@@ -1082,6 +1098,7 @@ enum ReportTargetType {
   SOLUTION
   COMMENT
   USER
+  CONTRIBUTION
 }
 
 /// D.12 reasons (v1 §17.2 plus copyright and undisclosed AI).
@@ -1124,4 +1141,38 @@ model Report {
   @@index([targetType, targetId])
   @@index([reporterId, createdAt])
   @@map("reports")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Partial contributions (TechSoul 2.0): public findings that others can build on.
+// ─────────────────────────────────────────────────────────────
+
+enum ContributionKind {
+  ROOT_CAUSE
+  REPRODUCTION
+  PARTIAL_FIX
+  TEST
+  FINDING
+}
+
+model Contribution {
+  id        String           @id @default(cuid())
+  problemId String
+  authorId  String
+  kind      ContributionKind
+  title     String
+  /// Markdown.
+  body      String
+  url       String?
+  /// Set when the problem creator marks it useful. Awards reputation once.
+  usefulAt  DateTime?
+  removedAt DateTime?
+  createdAt DateTime         @default(now())
+
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  author  User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([problemId, createdAt])
+  @@index([authorId])
+  @@map("contributions")
 }
