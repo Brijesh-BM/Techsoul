@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { ProblemStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
+import { env } from "@/lib/env";
 import { canonicalJson } from "@/lib/json";
 import { recordAudit } from "@/modules/audit/service";
 import { ACTIVE_STATUSES, requiresAuthorization } from "./constants";
@@ -145,10 +146,12 @@ export async function taxonomyExists(input: { categoryId: string; domainId: stri
 }
 
 /**
- * First-post moderation (Blueprint C10): a user's problems go to the queue until one has been
- * approved. Moderators and admins publish directly.
+ * First-post moderation (Blueprint C10): opt-in via FIRST_POST_MODERATION=true.
+ * By default, verified users passing the automated quality checklist publish directly so
+ * Day-1 activation isn't blocked on manual staff review. Moderators and admins always bypass it.
  */
 export async function needsModeration(userId: string, role: string): Promise<boolean> {
+  if (!env.FIRST_POST_MODERATION) return false;
   if (role === "MODERATOR" || role === "ADMIN") return false;
   const approved = await db.problem.count({ where: { creatorId: userId, publishedAt: { not: null } } });
   return approved === 0;

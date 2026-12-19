@@ -33,6 +33,14 @@ const serverEnvSchema = z.object({
   CLAMAV_HOST: z.preprocess((v) => (v === "" ? undefined : v), z.string().optional()),
   /** Production only: accept uploads without a malware scanner. Never set this on a public server. */
   ALLOW_UNSCANNED_UPLOADS: z.string().optional().transform((v) => v === "true"),
+  /**
+   * Optional manual moderation queue for a user's very first problem.
+   * Defaults to false so verified creators passing the quality checklist publish immediately.
+   */
+  FIRST_POST_MODERATION: z.preprocess(
+    (v) => v === "true" || v === "1",
+    z.boolean().default(false),
+  ),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

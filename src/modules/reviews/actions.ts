@@ -31,7 +31,7 @@ async function loadForCreator(solutionId: string, creatorId: string) {
   const solution = await db.solution.findUnique({
     where: { id: solutionId },
     include: {
-      problem: { select: { id: true, title: true, status: true, creatorId: true, criteria: { orderBy: { order: "asc" }, select: { id: true, text: true, required: true } } } },
+      problem: { select: { id: true, title: true, status: true, visibility: true, creatorId: true, criteria: { orderBy: { order: "asc" }, select: { id: true, text: true, required: true } } } },
       versions: {
         where: { submittedAt: { not: null } },
         orderBy: { number: "desc" },
@@ -126,7 +126,11 @@ async function acceptInTx(tx: Tx, s: Loaded, reviewerId: string, feedback: strin
       licenseSnapshot: license ? { id: license.id, name: license.name, summary: license.summary, url: license.url, grantedAt: now.toISOString() } : undefined,
     },
   });
-  await transition(tx, s, "ACCEPTED", reviewerId, feedback || null, { acceptedAt: now });
+  const autoPublish = s.problem.visibility === "PUBLIC";
+  await transition(tx, s, "ACCEPTED", reviewerId, feedback || null, {
+    acceptedAt: now,
+    ...(autoPublish ? { isPublished: true, publishedAt: s.publishedAt ?? now } : {}),
+  });
   // Conditional write: two acceptances at the same moment must not both win.
   const resolved = await tx.problem.updateMany({
     where: { id: s.problem.id, status: { in: ACCEPTING_STATUSES } },
@@ -150,6 +154,7 @@ async function acceptInTx(tx: Tx, s: Loaded, reviewerId: string, feedback: strin
   await refreshSolutionCount(tx, s.problem.id);
   await awardReputation(tx, [
     { userId: s.solverId, amount: 100, reason: "SOLUTION_ACCEPTED", sourceType: "Solution", sourceId: s.id },
+    ...(autoPublish && !s.publishedAt ? [{ userId: s.solverId, amount: 10, reason: "SOLUTION_PUBLISHED", sourceType: "Solution", sourceId: s.id }] : []),
     { userId: reviewerId, amount: 15, reason: "PROBLEM_RESOLVED", sourceType: "Problem", sourceId: s.problem.id },
   ]);
 
@@ -158,7 +163,9 @@ async function acceptInTx(tx: Tx, s: Loaded, reviewerId: string, feedback: strin
       userId: s.solverId,
       type: "solution.accepted",
       title: `Your solution was accepted 🎉`,
-      body: `the creator of “${s.problem.title}” accepted your solution. It now appears in your portfolio, and you can choose to publish it.`,
+      body: autoPublish
+        ? `the creator of “${s.problem.title}” accepted your solution. It is now live in your public portfolio (you can unpublish it anytime).`
+        : `the creator of “${s.problem.title}” accepted your solution. It now appears in your portfolio, and you can choose to publish it.`,
       url: `/solutions/${s.id}`,
       email: true,
     },

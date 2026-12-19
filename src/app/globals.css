@@ -355,3 +355,48 @@
   --radius-2xl: 0px;
   --radius-3xl: 0px;
 }
+
+/* Syntax highlighting (rehype-highlight) aligned with Techsoul's editorial palette. */
+.hljs { color: var(--color-foreground); }
+.hljs-comment,
+.hljs-quote { color: var(--color-subtle); font-style: italic; }
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-subst,
+.hljs-meta .hljs-keyword { color: #7c3aed; font-weight: 500; }
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag .hljs-attr { color: #0f766e; }
+.hljs-string,
+.hljs-doctag,
+.hljs-regexp { color: var(--color-accent); }
+.hljs-title,
+.hljs-section,
+.hljs-selector-id,
+.hljs-function .hljs-title { color: #1d4ed8; font-weight: 500; }
+.hljs-type,
+.hljs-class .hljs-title,
+.hljs-built_in { color: #b45309; }
+.hljs-addition { color: var(--color-success); background-color: var(--color-accent-surface); }
+.hljs-deletion { color: var(--color-danger); background-color: var(--color-danger-surface); }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 600; }
+
+.theme-night .hljs-keyword,
+.theme-night .hljs-selector-tag,
+.theme-night .hljs-subst,
+.theme-night .hljs-meta .hljs-keyword { color: #c4b5fd; }
+.theme-night .hljs-number,
+.theme-night .hljs-literal,
+.theme-night .hljs-variable,
+.theme-night .hljs-template-variable,
+.theme-night .hljs-tag .hljs-attr { color: #5eead4; }
+.theme-night .hljs-title,
+.theme-night .hljs-section,
+.theme-night .hljs-selector-id,
+.theme-night .hljs-function .hljs-title { color: #93c5fd; }
+.theme-night .hljs-type,
+.theme-night .hljs-class .hljs-title,
+.theme-night .hljs-built_in { color: #fcd34d; }

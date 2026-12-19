@@ -1,4 +1,5 @@
 import ReactMarkdown, { type Components } from "react-markdown";
+import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/cn";
 import { splitMentions } from "@/modules/workspace/rules";
@@ -89,6 +90,7 @@ export function Markdown({ children, className, mentions }: { children: string; 
     <div className={cn("text-sm leading-relaxed break-words text-foreground", className)}>
       <ReactMarkdown
         remarkPlugins={plugins}
+        rehypePlugins={[[rehypeHighlight, { detect: false, ignoreMissing: true }]]}
         skipHtml
         urlTransform={(url) => (SAFE_URL.test(url.trim()) ? url : "")}
         components={components}

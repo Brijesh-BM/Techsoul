@@ -13,7 +13,7 @@ const NOW = [
   ["Several people, one problem", "Many solvers can work independently. You compare complete solutions side by side, each scored against your criteria."],
   ["Evidence, not promises", "Technical solutions come with logs, metrics, screenshots or test output, plus run instructions and a self-check against every criterion."],
   ["Clear rights on acceptance", "You receive the license the solver chose: MIT, Apache-2.0, CC BY 4.0 or a private, creator-only license. It is recorded with the acceptance and never changes."],
-  ["Sealed by default", "Only you and the solver see a solution. Resource files download only for verified accounts, through short-lived links. Uploaded code is never run on Techsoul."],
+  ["Sealed during review", "Only you and the solver see a solution until you accept it; accepted solutions to public problems become public. Resource files download only for verified accounts, through short-lived links. Uploaded code is never run on Techsoul."],
   ["See who is proven", "Every solver has a public portfolio of accepted work, a tier and a reliability score, so you can see who delivers in your domain."],
 ] as const;
 

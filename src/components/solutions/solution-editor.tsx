@@ -213,7 +213,7 @@ export function SolutionEditor({
         <p className="text-[13px] text-muted">
           Help requested: <strong className="font-medium text-foreground">{helpLevel ? HELP_LEVELS[helpLevel].label : "Not specified"}</strong>.
           After submitting, your solution is <strong className="font-medium text-foreground">sealed</strong>: only you and the
-          creator can see it.
+          creator can see it. If it’s accepted on a public problem, it becomes public, including its files. You can unpublish it anytime.
         </p>
         <label className="flex items-start gap-3 text-sm">
           <Checkbox name="confirmTerms" form={formId} className="mt-0.5" />

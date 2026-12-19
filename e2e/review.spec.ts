@@ -137,20 +137,16 @@ test("review: changes, revision diff, reject + appeal, honorable mention, accept
     await expect.poll(async () => (await listSubjects(u.s3.email)).some((s) => s.includes("was resolved"))).toBe(true);
   });
 
-  await test.step("public sees the accepted summary; full solution only after the solver publishes", async () => {
-    await anon.goto(problemUrl);
-    const banner = anon.getByRole("region", { name: "Accepted solution" });
-    await expect(banner).toContainText("Remove the timestamp from the key — a summary");
-    await expect(banner.getByRole("link", { name: "Remove the timestamp from the key" })).toHaveCount(0);
-    await anon.goto(sol.s1);
-    await expect(anon.getByText("Page not found")).toBeVisible();
-
-    await s1.goto(sol.s1);
-    await s1.getByRole("button", { name: "Publish my solution" }).click();
-    await expect(s1.getByText(/Published — anyone can now read/)).toBeVisible();
+  await test.step("an accepted solution on a public problem is public until the solver unpublishes it", async () => {
     await anon.goto(sol.s1);
     await expect(anon.getByRole("heading", { name: "Remove the timestamp from the key" })).toBeVisible();
     await expect(anon.getByRole("heading", { name: "Reviews" })).toHaveCount(0); // review feedback stays private
+
+    await s1.goto(sol.s1);
+    await s1.getByRole("button", { name: "Unpublish" }).click();
+    await expect(s1.getByText("Unpublished.")).toBeVisible();
+    await anon.goto(sol.s1);
+    await expect(anon.getByText("Page not found")).toBeVisible();
   });
 
   await test.step("close with a reason, then reopen", async () => {

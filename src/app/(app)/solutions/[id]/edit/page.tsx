@@ -46,7 +46,7 @@ async function Editor({ params }: Pick<PageProps<"/solutions/[id]/edit">, "param
         </ButtonLink>
         <PageHeader
           title={version.number > 1 ? `Revise your solution (version ${version.number})` : "Your solution"}
-          description="Your draft saves automatically and stays private. After you submit, only you and the problem creator can see it."
+          description="Your draft saves automatically and stays private. After you submit, only you and the problem creator can see it. If it’s accepted on a public problem, it becomes public, including its files. You can unpublish it anytime."
         />
       </div>
       {changeRequest && (

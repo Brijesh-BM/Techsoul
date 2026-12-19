@@ -23,7 +23,7 @@ export type ValidatedSession = {
 function cookieOptions(expiresAt: Date) {
   return {
     httpOnly: true,
-    secure: env.NODE_ENV === "production",
+    secure: env.NEXT_PUBLIC_APP_URL.startsWith("https://"),
     sameSite: "lax" as const,
     path: "/",
     expires: expiresAt,

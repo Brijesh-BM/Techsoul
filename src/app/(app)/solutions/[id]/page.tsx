@@ -72,7 +72,7 @@ async function SolutionDetailView({ params, searchParams }: PageProps<"/solution
 
       {query.submitted && solution.isSolver && (
         <Alert tone="success" title="Submitted">
-          Your solution is sealed: only you and the problem creator can see it. You’ll be notified when it is reviewed.
+          Your solution is sealed: only you and the problem creator can see it. You’ll be notified when it is reviewed. If it’s accepted on a public problem, it becomes public, including its files. You can unpublish it anytime.
         </Alert>
       )}
 

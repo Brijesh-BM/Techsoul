@@ -23,7 +23,7 @@ export function proxy(request: NextRequest) {
   if (token && request.method === "GET") {
     response.cookies.set(SESSION_COOKIE, token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: (process.env.NEXT_PUBLIC_APP_URL ?? "").startsWith("https://"),
       sameSite: "lax",
       path: "/",
       maxAge: SESSION_DAYS * 24 * 60 * 60,

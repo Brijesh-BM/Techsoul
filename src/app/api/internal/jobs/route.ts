@@ -15,5 +15,5 @@ export async function POST(request: NextRequest) {
   const expected = Buffer.from(`Bearer ${secret}`);
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return new Response("Unauthorized", { status: 401 });
   const result = await runAllJobs();
-  return Response.json({ ok: true, ...result }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json(result, { status: result.ok ? 200 : 500, headers: { "Cache-Control": "no-store" } });
 }

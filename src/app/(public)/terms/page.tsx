@@ -15,14 +15,14 @@ export default function TermsPage() {
         <li>You keep ownership of the problems, comments and solutions you post.</li>
         <li>
           Solutions are <strong>sealed</strong>: only you, the problem creator and moderators (for safety reviews, which are logged)
-          can see their contents. A creator may use a solution that is not accepted <strong>only to evaluate it</strong>.
+          can see their contents, unless a solution is published as described below. A creator may use a solution that is not accepted <strong>only to evaluate it</strong>.
         </li>
         <li>
           When your solution is accepted, the creator receives the license you chose when you submitted it — MIT, CC BY 4.0,
           Apache-2.0 or a creator-only, non-exclusive private-use license. The grant is recorded with the acceptance and
           does not change later.
         </li>
-        <li>After a problem is resolved or closed, you may publish your solution publicly under the same license. Publishing is optional and off by default.</li>
+        <li>A solution accepted on a public problem is published automatically, including its files; you can unpublish it at any time. Other solutions may be published by you after the problem is resolved or closed, which is optional and off by default. Published solutions keep the same license.</li>
         <li>Each submission records the version of these terms it was made under. Changes never apply retroactively.</li>
       </ul>
 

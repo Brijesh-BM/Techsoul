@@ -130,12 +130,39 @@ export async function unansweredAppeals(now = new Date()) {
   return due.length;
 }
 
-/** Runs every sweep. Safe to run as often as you like (all steps are idempotent). */
+export type JobSweepResult = { ok: true; count: number; durationMs: number } | { ok: false; error: string; durationMs: number };
+
+async function runStep(name: string, fn: () => Promise<number>): Promise<JobSweepResult> {
+  const started = Date.now();
+  try {
+    const count = await fn();
+    return { ok: true, count, durationMs: Date.now() - started };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`[jobs] ${name} failed:`, err);
+    return { ok: false, error: message, durationMs: Date.now() - started };
+  }
+}
+
+/** Runs every sweep independently. Safe to run as often as you like (all steps are idempotent). */
 export async function runAllJobs(now = new Date()) {
+  const [reviewRemindersRes, staleProblemsRes, inactivityRes, unansweredAppealsRes] = await Promise.all([
+    runStep("reviewReminders", () => reviewReminders(now)),
+    runStep("staleProblems", () => staleProblems(now)),
+    runStep("inactivityReminders", () => inactivity(now)),
+    runStep("unansweredAppeals", () => unansweredAppeals(now)),
+  ]);
   return {
-    reviewReminders: await reviewReminders(now),
-    staleProblems: await staleProblems(now),
-    inactivityReminders: await inactivity(now),
-    unansweredAppeals: await unansweredAppeals(now),
+    reviewReminders: reviewRemindersRes.ok ? reviewRemindersRes.count : 0,
+    staleProblems: staleProblemsRes.ok ? staleProblemsRes.count : 0,
+    inactivityReminders: inactivityRes.ok ? inactivityRes.count : 0,
+    unansweredAppeals: unansweredAppealsRes.ok ? unansweredAppealsRes.count : 0,
+    ok: reviewRemindersRes.ok && staleProblemsRes.ok && inactivityRes.ok && unansweredAppealsRes.ok,
+    steps: {
+      reviewReminders: reviewRemindersRes,
+      staleProblems: staleProblemsRes,
+      inactivityReminders: inactivityRes,
+      unansweredAppeals: unansweredAppealsRes,
+    },
   };
 }

@@ -19,7 +19,7 @@ export default function PrivacyPage() {
       <h2>What is public</h2>
       <p>
         Your profile (you can hide location and links), public problems, comments, solution titles and statuses, and
-        solutions you choose to publish. Your email address is never shown. Solution contents are sealed (see the Terms). Checks
+        published solutions (including accepted solutions to public problems, unless you unpublish them). Your email address is never shown. Solution contents are sealed (see the Terms). Checks
         you record on a solution are shown with your name to whoever can see that solution.
       </p>
 

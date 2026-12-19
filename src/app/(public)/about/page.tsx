@@ -10,16 +10,16 @@ export const metadata: Metadata = {
 };
 
 const STEPS = [
-  { icon: SquarePlus, title: "Post a problem", text: "Choose the type and domain, describe what happens and what should happen, say what you already tried (including AI), and write acceptance criteria. Your first problem is checked by a moderator." },
+  { icon: SquarePlus, title: "Post a problem", text: "Choose the type and domain, describe what happens and what should happen, say what you already tried (including AI), and write acceptance criteria." },
   { icon: Eye, title: "Solvers find it", text: "Problems are searchable by domain, technology, difficulty and effort. Unsolved problems get a visibility boost, and every card shows the creator’s track record." },
   { icon: MessagesSquare, title: "Clarify together", text: "Solvers follow or start working and ask questions. Answers the creator pins become part of the requirements, and everyone following is told." },
   { icon: FileCheck2, title: "Submit a solution", text: "A solution is a package: explanation, files, links, code, evidence, run instructions, a self-check against each criterion, an AI-use disclosure and the license offered on acceptance." },
   { icon: Scale, title: "Review against the criteria", text: "The creator scores each criterion, then accepts, requests changes or rejects with written feedback. Rejections can be appealed once. Good work that isn’t chosen can get an honorable mention." },
-  { icon: Award, title: "Resolve and build your portfolio", text: "Acceptance resolves the problem, grants the license and adds the solution to the solver’s portfolio and reputation. Solvers can publish their solution for everyone to learn from." },
+  { icon: Award, title: "Resolve and build your portfolio", text: "Acceptance resolves the problem, grants the license and adds the solution to the solver’s portfolio and reputation. Accepted solutions to public problems become public for everyone to learn from, and the solver can unpublish them." },
 ];
 
 const PRINCIPLES = [
-  { icon: Lock, title: "Sealed solutions", text: "Only the solver and the problem creator can see a solution’s contents. Solvers keep all rights unless their solution is accepted." },
+  { icon: Lock, title: "Sealed solutions", text: "Until a solution is accepted or published, only the solver and the problem creator can see its contents. Solvers keep all rights unless their solution is accepted." },
   { icon: BadgeCheck, title: "Honest track records", text: "Acceptance rates, review speed and problems left waiting are public, so solvers can decide where to spend their time." },
   { icon: Sparkles, title: "AI disclosed, not hidden", text: "Every solution states whether AI was used. Evidence is required for technical solutions." },
   { icon: ShieldCheck, title: "Safe by default", text: "Uploads are checked by type and content, downloads are short-lived and authorized, and uploaded code is never executed on the platform." },

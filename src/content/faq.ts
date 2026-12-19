@@ -84,7 +84,7 @@ export const FAQ: FaqGroup[] = [
         q: "Who can see my problem and the solutions?",
         a: [
           "Problems are public so the right people can find them. Resource files can be downloaded only by verified accounts.",
-          "Solutions are sealed: only you and the solver see their contents. A solver may publish their solution after the problem is resolved, which is optional and off by default.",
+          "Solutions are sealed: only you and the solver see their contents. A solution accepted on a public problem becomes public, including its files, and the solver can unpublish it. Publishing any other solution is optional and off by default.",
         ],
       },
       {
@@ -96,7 +96,7 @@ export const FAQ: FaqGroup[] = [
       {
         q: "How do you keep quality high?",
         a: [
-          "Every problem needs acceptance criteria and a “what have you already tried” section. A new member’s first problem is checked by a moderator before it goes public. New accounts have rate limits that relax as they earn trust.",
+          "Every problem needs acceptance criteria and a “what have you already tried” section. New accounts have rate limits that relax as they earn trust.",
         ],
       },
     ],

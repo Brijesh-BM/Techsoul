@@ -211,7 +211,7 @@ function Empty() {
 
 export function SealedNote({ isPublished }: { isPublished: boolean }) {
   return isPublished ? (
-    <Badge tone="accent">Published by the solver</Badge>
+    <Badge tone="accent">Public solution</Badge>
   ) : (
     <span className="text-xs text-muted">
       Sealed: visible only to the solver and the problem creator.{" "}
